@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
+import { HeroArt } from "./art/HeroArt";
 import { CTA_LABEL, PRIMARY_CTA } from "./content";
 import { MOTION_OK, useIntroDone } from "./motion";
 import { ObsFrame } from "./ObsFrame";
@@ -75,6 +76,8 @@ export function Hero() {
             </a>
           </div>
           <p className="text-sm text-ink-3">Gratis, tanpa akun.</p>
+          {/* Ringkasan alur dalam gambar: susun bubble, lalu salin CSS. Teksnya sudah ada di paragraf di atas. */}
+          <HeroArt className="mt-2 max-w-[320px]" />
         </div>
 
         {/* Asimetris: kolom teks sempit (4 dari 12), bingkai lebar yang menembus tepi kanan kontainer sampai tepi layar,

@@ -2,6 +2,7 @@ import { Chapter } from "./Chapter";
 import { CHAPTERS, INSTALL } from "./content";
 import { DrawOnView } from "./DrawOnView";
 import { InstallArt } from "./InstallArt";
+import { InstallCableArt } from "./art/InstallCableArt";
 
 // Lebar ilustrasi per langkah: langkah 3 dan 4 paling besar karena di situ orang paling sering salah
 // (link chat popout, kolom Custom CSS yang belum dikosongkan).
@@ -11,9 +12,12 @@ export function InstallChapter() {
   return (
     <Chapter {...CHAPTERS[2]}>
       <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 md:pb-28">
-        <p className="mt-6 max-w-[48ch] text-lg text-pretty text-ink-2 md:mt-8 md:text-xl">
-          Sekali saja. Setelah itu cukup salin ulang CSS setiap kali desainnya kamu ubah.
-        </p>
+        <div className="mt-6 flex flex-wrap items-end justify-between gap-8 md:mt-8">
+          <p className="max-w-[48ch] text-lg text-pretty text-ink-2 md:text-xl">
+            Sekali saja. Setelah itu cukup salin ulang CSS setiap kali desainnya kamu ubah.
+          </p>
+          <InstallCableArt className="max-w-[340px]" />
+        </div>
         <ol className="mt-12 md:mt-16">
           {INSTALL.map((s, i) => (
             <li

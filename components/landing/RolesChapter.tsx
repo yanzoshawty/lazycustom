@@ -10,6 +10,7 @@ import { demoDesign } from "./demo-design";
 import { LivePreview } from "./LivePreview";
 import { MOTION_OK } from "./motion";
 import { ObsFrame } from "./ObsFrame";
+import { RolesArt } from "./art/RolesArt";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -60,16 +61,19 @@ export function RolesChapter() {
             </div>
           </div>
         </div>
-        <ol className="grid gap-2 lg:pb-[30vh] lg:pt-[30vh]">
-          {STEPS.map((s, i) => (
-            <li key={s.kind} className="role-step grid gap-3 border-t border-line py-8 md:py-12" aria-current={i === active ? "step" : undefined}>
-              <h3 className={`font-head text-2xl font-semibold tracking-[-0.02em] transition-colors duration-300 md:text-4xl ${i === active ? "text-accent" : "text-ink"}`}>
-                {s.title}
-              </h3>
-              <p className={`max-w-[48ch] text-lg leading-relaxed transition-colors duration-300 ${i === active ? "text-ink" : "text-ink-3"}`}>{s.body}</p>
-            </li>
-          ))}
-        </ol>
+        <div className="grid content-start gap-10 lg:pt-[12vh]">
+          <RolesArt className="max-w-[360px]" />
+          <ol className="grid gap-2 lg:pb-[30vh] lg:pt-[12vh]">
+            {STEPS.map((s, i) => (
+              <li key={s.kind} className="role-step grid gap-3 border-t border-line py-8 md:py-12" aria-current={i === active ? "step" : undefined}>
+                <h3 className={`font-head text-2xl font-semibold tracking-[-0.02em] transition-colors duration-300 md:text-4xl ${i === active ? "text-accent" : "text-ink"}`}>
+                  {s.title}
+                </h3>
+                <p className={`max-w-[48ch] text-lg leading-relaxed transition-colors duration-300 ${i === active ? "text-ink" : "text-ink-3"}`}>{s.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </Chapter>
   );

@@ -10,6 +10,7 @@ import { Chapter } from "./Chapter";
 import { CHAPTERS, TEMPLATE_FAMILIES } from "./content";
 import { FINE_POINTER } from "./motion";
 import { ProductShot } from "./ProductShot";
+import { TemplatesArt } from "./art/TemplatesArt";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -84,13 +85,6 @@ export function TemplatesChapter() {
           st.scroll(st.start + (d ? x / d : 0) * (st.end - st.start));
         };
         sc.addEventListener("focusin", onFocus);
-        // Gambar di dalam kartu bergeser sedikit berlawanan arah geser daftar: kesan kedalaman yang memberi
-        // tahu bahwa daftar sedang bergerak, tanpa menambah elemen. Diperbesar 8% supaya tepinya tidak terlihat.
-        gsap.fromTo(
-          gsap.utils.toArray<HTMLElement>("li img", tr),
-          { xPercent: -3, scale: 1.08 },
-          { xPercent: 3, ease: "none", scrollTrigger: { trigger: pin.current, start: "top 64px", end: () => `+=${distance()}`, scrub: 0.6, invalidateOnRefresh: true } },
-        );
         return () => sc.removeEventListener("focusin", onFocus);
       });
       // Kartu condong sedikit ke arah kursor (maks 4 derajat): tanda bahwa kartu ini bisa dipilih. Hanya mouse.
@@ -129,10 +123,11 @@ export function TemplatesChapter() {
 
   return (
     <Chapter {...CHAPTERS[1]}>
-      <div className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 md:mt-8">
+      <div className="mx-auto mt-6 flex max-w-7xl flex-wrap items-end justify-between gap-8 px-4 sm:px-6 md:mt-8">
         <p className="max-w-[52ch] text-lg text-ink-2 md:text-xl">
           {TEMPLATES.length} template, dikelompokkan per gaya. Pilih satu, lalu ubah warna, font, dan bentuk bubble-nya di editor.
         </p>
+        <TemplatesArt className="max-w-[280px]" />
       </div>
       <div ref={pin} className="flex flex-col justify-center py-10 md:py-14 pinnable:h-[calc(100svh-64px)] pinnable:py-6">
         <div

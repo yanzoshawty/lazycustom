@@ -96,13 +96,12 @@ describe("bab template", () => {
     vi.spyOn(gsap, "matchMedia").mockImplementation(() => ({ add: (q: string, cb: () => void) => added.push([q, cb]), revert() {}, kill() {} }) as unknown as gsap.MatchMedia);
     const scroll = vi.fn();
     const to = vi.spyOn(gsap, "to").mockImplementation(() => ({ scrollTrigger: { start: 1000, end: 3000, scroll } }) as unknown as gsap.core.Tween);
-    // Geser gambar berlawanan arah pin: tween terpisah pada pin yang sama.
-    const fromTo = vi.spyOn(gsap, "fromTo").mockImplementation(() => ({}) as gsap.core.Tween);
     render(<TemplatesChapter />);
-    // Pin, lalu tilt kartu yang hanya untuk pointer halus.
-    expect(added).toHaveLength(2);
-    expect(added[1][0]).toContain("(pointer: fine)");
-    const [query, cb] = added[0];
+    // Pin, lalu tilt kartu yang hanya untuk pointer halus (art bab juga mendaftar media sendiri).
+    const pins = added.filter(([q]) => q.includes("min-width"));
+    expect(pins).toHaveLength(1);
+    expect(added.some(([q]) => q.includes("(pointer: fine)"))).toBe(true);
+    const [query, cb] = pins[0];
     expect(query).toContain("(min-width: 1024px)");
     expect(query).toContain("(prefers-reduced-motion: no-preference)");
     expect(to).not.toHaveBeenCalled();
@@ -112,7 +111,6 @@ describe("bab template", () => {
     expect(st!.scrub).toBe(0.6);
     expect(st!.invalidateOnRefresh).toBe(true);
     expect(typeof st!.end).toBe("function");
-    expect(fromTo).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ xPercent: -3 }), expect.objectContaining({ xPercent: 3, scrollTrigger: expect.objectContaining({ trigger: st!.trigger, scrub: 0.6 }) }));
 
     // Fokus ke kartu jauh: offsetLeft kartu dipetakan ke progres pin lalu ke posisi scroll halaman.
     // Jarak geser 3000 - 1000 = 2000; kartu 200px di x=1200 ditengahkan -> x 800 -> progres 0.4 -> 1000 + 0.4 * 2000.

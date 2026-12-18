@@ -1,9 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { TEMPLATES } from "@/lib/design/templates";
 import ScrollReveal from "../reactbits/ScrollReveal";
-import { Thumb } from "../TemplatesPanel";
 import { Chapter } from "./Chapter";
 import { CHAPTERS, CTA_LABEL, INSTALL, PRIMARY_CTA } from "./content";
 import { Footer } from "./Footer";
@@ -12,6 +10,7 @@ import { Intro } from "./Intro";
 import { Nav } from "./Nav";
 import { RolesChapter } from "./RolesChapter";
 import { SmoothScroll } from "./SmoothScroll";
+import { TemplatesChapter } from "./TemplatesChapter";
 
 function Why() {
   return (
@@ -27,36 +26,6 @@ function Why() {
         Custom CSS berbayar sering di luar jangkauan streamer yang masih menabung. Lazycustom Livechat dibuat supaya siapa pun bisa punya chat overlay yang rapi tanpa keluar uang.
       </ScrollReveal>
     </section>
-  );
-}
-
-function Templates() {
-  return (
-    <div className="py-20 md:py-28">
-      <div className="mx-auto grid max-w-7xl gap-3 px-4 sm:px-6">
-        <h3 className="font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
-          {TEMPLATES.length} template untuk mulai
-        </h3>
-        <p className="max-w-[56ch] text-lg text-ink-2">Pilih satu, lalu ubah sesukamu. Setiap kartu membuka editor dengan desain baru dari template itu.</p>
-      </div>
-      {/* Padding mengikuti tepi kontainer max-w-7xl supaya kartu pertama sejajar dengan judul. */}
-      <ul className="mt-10 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto pb-4" style={{ paddingInline: "max(1rem, calc((100% - 80rem) / 2 + 1.5rem))" }}>
-        {TEMPLATES.map((t) => (
-          <li key={t.id} className="w-[260px] shrink-0 snap-start sm:w-[300px]">
-            <Link
-              href={`/editor?template=${t.id}`}
-              className="bubble-tail group grid h-full content-start gap-3 border border-line bg-surface p-3 transition hover:border-accent"
-            >
-              <Thumb design={t.design} className="h-[132px] rounded-[14px]" />
-              <span className="grid gap-0.5 px-1">
-                <span className="font-display text-lg font-semibold text-ink group-hover:text-accent">{t.name}</span>
-                <span className="line-clamp-2 text-sm text-ink-2">{t.tagline}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 
@@ -109,9 +78,7 @@ export function Landing() {
         <Hero />
         <RolesChapter />
         <Why />
-        <Chapter {...CHAPTERS[1]}>
-          <Templates />
-        </Chapter>
+        <TemplatesChapter />
         <Chapter {...CHAPTERS[2]}>
           <Install />
         </Chapter>

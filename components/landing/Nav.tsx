@@ -19,8 +19,11 @@ export function Nav() {
   useGSAP(
     () => {
       CHAPTERS.forEach(({ id }) => {
+        // Elemen asli, bukan selector: di dalam scope useGSAP selector hanya dicari di dalam nav.
+        const trigger = document.getElementById(id);
+        if (!trigger) return;
         ScrollTrigger.create({
-          trigger: `#${id}`,
+          trigger,
           start: "top center",
           end: "bottom center",
           onToggle: (self) => setActive((cur) => (self.isActive ? id : cur === id ? null : cur)),

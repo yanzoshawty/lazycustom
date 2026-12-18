@@ -56,7 +56,33 @@ satu layar: ini generator CSS chat YouTube untuk OBS, gratis, tanpa akun.
 - Gambar: tangkapan dari komponen `LivePreview` dengan template asli, disimpan WebP di `public/landing/`, ditambah
   latar `backdrop-gameplay.webp` yang sudah ada dan ilustrasi SVG sederhana untuk langkah pasang. Pembuatannya lewat skrip
   tunggal yang bisa dijalankan ulang (e2e Playwright yang sudah ada di repo).
-- Loading: penghitung 000 sampai 100 + tiga bubble masuk, lalu tirai naik. Kunci sesi `INTRO_KEY` dan pengaman 6 detik dipertahankan.
+- Loading: tiga bubble masuk, nama produk, garis crystal blue yang maju sesuai pemuatan nyata (`document.fonts.ready` dan
+  event `load`, bukan hitungan palsu), lalu tirai naik. Maksimal 2 detik. Kunci sesi `INTRO_KEY` dan pengaman 6 detik dipertahankan.
+
+## Arah desain dan antislop (ditambahkan 2026-12-18 atas permintaan pemilik: "tulisan dan desain jangan slop")
+Mode antislop: selama pengerjaan, ditambah Delivery Gate dengan laporan PASS/FAIL di Task 8.
+Design Read: halaman perkenalan alat streamer, untuk streamer dan VTuber Indonesia, bahasa visual editorial hangat,
+dial **ENERGY 3 / RHYTHM 3 / MOTION 2**.
+- Motif identitas (satu, diulang): sudut bubble chat (kiri bawah kecil) pada gambar produk, tombol utama, dan nomor bab. Bukan klon Editions:
+  yang dipinjam hanya struktur bab dan kecepatan baca, bukan font, aset, atau layout persisnya (R-30).
+- Satu aksen: crystal blue hanya di tombol utama, penanda bab aktif, garis loading, dan satu kata di judul. Selebihnya gading dan zaitun (R-29).
+- Tanpa: bento grid, blok "3 langkah" bulat, pil di atas H1, glow, glass, panah dekoratif di tombol, emoji, statistik atau testimoni karangan,
+  FAQ, bar "Trusted by", nav ke halaman yang tidak ada (R-05, R-08, R-09, R-10, R-13, R-17, R-18, R-24, R-28).
+- Irama bab sengaja berbeda: hero tipografi penuh, bab Peran dua kolom dengan preview menempel, bab Template dikelompokkan per keluarga gaya
+  (bukan 16 kartu kembar), bab Pasang berupa daftar bernomor besar dengan gambar yang ukurannya berbeda, penutup satu kalimat.
+- Teks: Bahasa Indonesia, konkret, subjek manusia ("kamu", "kami"), tanpa kata sakti (revolusioner, mulus, canggih), tanpa em dash,
+  tanpa pola "bukan cuma X, tapi Y", CTA spesifik ("Buka editor", "Pakai template ini").
+
+## Alasan keputusan (R-31)
+| Keputusan | Alasan satu baris |
+|---|---|
+| Gading hangat + zaitun | Terbaca nyaman lama, dan tidak sama dengan pesaing yang pastel atau neon |
+| Crystal blue sebagai aksen tunggal | Pilihan pemilik; dingin dan kontras terhadap gading, sekaligus tetap terbaca di gelap |
+| Hanken Grotesk + Instrument Serif miring | Grotesk rapat untuk judul besar; serif miring memberi satu suara manusia pada satu kata |
+| Bab bernomor | Pengunjung memindai: tiga hal yang perlu diketahui sebelum membuka editor |
+| Render produk asli, bukan ilustrasi | Produknya adalah tampilan chat; gambar harus bukti, bukan hiasan (R-22, C-5) |
+| Template per keluarga gaya | Memilih gaya adalah keputusan pertama pengguna; 16 kartu sama rata menyembunyikannya (R-14) |
+| Garis loading sesuai pemuatan nyata | Penghitung persen palsu berbohong soal kemajuan (R-17, R-38) |
 - Aksesibilitas: `prefers-reduced-motion` mematikan intro dan reveal; fokus terlihat; target sentuh 44px.
 
 ## Diserahkan ke pembangun

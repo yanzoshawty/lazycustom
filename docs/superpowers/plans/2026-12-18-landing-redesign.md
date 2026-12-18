@@ -21,6 +21,7 @@
 - Tanpa gambar AI. Tanpa dependensi animasi baru. Tanpa Rust di rencana ini.
 - Intro: sekali per sesi (`INTRO_KEY`), bisa dilewati (tombol, Escape), mati untuk `prefers-reduced-motion`, pengaman 6 detik tetap.
 - Semua teks tampil dalam Bahasa Indonesia, nada seperti teks sekarang.
+- Antislop (permintaan pemilik, aturan lengkap di spec bagian "Arah desain dan antislop"): dial ENERGY 3 / RHYTHM 3 / MOTION 2; satu aksen crystal blue; tanpa bento, pil di atas H1, glow, glass, panah dekoratif di tombol, emoji, statistik/testimoni/FAQ karangan, penghitung persen palsu; irama tiap bab berbeda; teks konkret tanpa kata sakti, tanpa pola "bukan cuma X, tapi Y", tanpa em dash; tiap keputusan visual baru punya alasan satu baris di komentar kode atau laporan.
 
 ## Review Focus
 
@@ -84,7 +85,7 @@
 
 - [ ] **Step 1:** Tes dengan `document.documentElement.classList.add("intro-pending")`: `it("Escape melepas intro-pending dan menyimpan kunci sesi")`; `it("tombol Lewati intro bisa difokus dan menyelesaikan intro")`; `it("tanpa sessionStorage tidak melempar")` (stub `Storage.prototype.setItem` melempar, intro tetap melepas kelas). Mock `gsap` timeline hanya bila perlu agar `onComplete` bisa dipanggil sinkron.
 - [ ] **Step 2:** Jalankan; Expected: FAIL pada tes yang belum cocok dengan perilaku baru (bila semua sudah lulus karena kode lama, lanjut ke Step 3 untuk perubahan visual saja).
-- [ ] **Step 3:** Desain baru dalam satu timeline berlabel: penghitung `000` ke `100` (satu elemen teks, `gsap.to` pada objek proksi, `snap: 1`), tiga bubble masuk bergantian saat hitungan melewati 30/60/90, nama produk dengan kata "Livechat" di Instrument Serif miring, lalu tirai naik (`yPercent: -100`). Total maksimal 2.4 detik. Warna dari token baru (`bg`, `text`, `crystal` untuk bubble kanan). `Lewati intro` tetap tombol pertama di urutan fokus (DOM pertama).
+- [ ] **Step 3:** Desain baru dalam satu timeline berlabel: tiga bubble masuk bergantian, nama produk dengan kata "Livechat" di Instrument Serif miring, garis crystal blue di bawahnya yang maju sesuai pemuatan NYATA (maju pelan sampai 85%, selesai ke 100% hanya setelah `document.fonts.ready` dan event `window load` keduanya terjadi; tanpa angka persen), lalu tirai naik (`yPercent: -100`). Total maksimal 2 detik; bila pemuatan nyata lebih lambat, garis tetap di 85% dan pengaman 6 detik berlaku. Tes tambahan: `it("garis tidak penuh sebelum load")`. Warna dari token baru (`bg`, `text`, `crystal` untuk bubble kanan). `Lewati intro` tetap tombol pertama di urutan fokus (DOM pertama).
 - [ ] **Step 4:** `npx vitest run tests/landing-intro.test.tsx`; Expected: PASS. Lalu uji manual di dev server: kunjungan pertama memutar, reload di sesi sama tidak.
 - [ ] **Step 5:** Commit: `feat(landing): loading animasi hitung 000-100 dan tirai`.
 
@@ -117,7 +118,7 @@
 
 - [ ] **Step 1:** Tes (mock LivePreview/Intro/SmoothScroll): `it("hero: h1 memuat 'chat live YouTube' dan satu CTA ke /editor")`; `it("hero: gambar produk punya alt dan width/height")`; `it("peran: enam langkah, aria-current berpindah saat state berubah")` bila bisa diuji, jika tidak cukup uji enam `li` dan teks `STEPS`.
 - [ ] **Step 2:** Jalankan; Expected: FAIL.
-- [ ] **Step 3:** Hero: judul sangat besar (Hanken Grotesk, `clamp`), satu kata aksen dalam Instrument Serif miring berwarna `accent`, satu render `hero` di dalam `ObsFrame`, penanda "Gratis, tanpa akun". Judul tidak lagi dua kolom; render lebar di bawah judul. Masuk lewat timeline GSAP di dalam `gsap.matchMedia()` (hanya `no-preference`). RolesChapter: pertahankan logika preview menempel + ScrollTrigger `onToggle` yang sekarang, bungkus preview di `ObsFrame`, ganti kelas warna ke token baru.
+- [ ] **Step 3:** Hero: judul sangat besar (Hanken Grotesk, `clamp`), satu kata aksen dalam Instrument Serif miring berwarna `accent`, satu render `hero` di dalam `ObsFrame`, satu baris "Gratis, tanpa akun" sebagai teks biasa (bukan pil/badge), tombol utama tanpa ikon panah, tanpa pil di atas judul. Judul tidak lagi dua kolom; render lebar di bawah judul. Masuk lewat timeline GSAP di dalam `gsap.matchMedia()` (hanya `no-preference`). RolesChapter: pertahankan logika preview menempel + ScrollTrigger `onToggle` yang sekarang, bungkus preview di `ObsFrame`, ganti kelas warna ke token baru.
 - [ ] **Step 4:** `npx vitest run tests/landing-hero-roles.test.tsx`; Expected: PASS. Cek manual 1440 dan 360 di dua tema (Review Focus 3).
 - [ ] **Step 5:** Commit: `feat(landing): hero editorial dan bab per peran`.
 
@@ -134,7 +135,7 @@
 
 - [ ] **Step 1:** Tes: `it("satu kartu per template dengan tautan /editor?template=<id>")`; `it("kartu berisi gambar, nama, tagline")`; `it("tanpa gerak minimal tidak ada pin: kontainer tetap overflow-x-auto")` dengan `matchMedia` distub `prefers-reduced-motion: reduce`.
 - [ ] **Step 2:** Jalankan; Expected: FAIL.
-- [ ] **Step 3:** Kartu seragam: gambar `tpl-<id>`, nama, tagline dua baris, tautan teks "Pakai template ini". Di dalam `gsap.matchMedia()`: `(min-width: 1024px) and (prefers-reduced-motion: no-preference)` mem-pin bab dan menggeser daftar horizontal dengan `ScrollTrigger` (`scrub: 0.6`, `end` dihitung dari `scrollWidth - clientWidth`, `invalidateOnRefresh: true`); selain itu daftar tetap `overflow-x-auto snap-x` native. Revert otomatis oleh `matchMedia`.
+- [ ] **Step 3:** Kelompokkan per keluarga gaya (Glass, VTuber/pastel, Editorial/retro, Esports/gaming, Netral; pemetaan id ke keluarga disimpan di `components/landing/content.ts` sebagai `TEMPLATE_FAMILIES`, dari daftar di README), tiap kelompok dengan label dan satu baris deskripsi, ukuran kartu berbeda antar kelompok (bukan 16 kartu kembar). Kartu: gambar `tpl-<id>`, nama, tagline dua baris, tautan teks "Pakai template ini", tanpa panah dekoratif. Di dalam `gsap.matchMedia()`: `(min-width: 1024px) and (prefers-reduced-motion: no-preference)` mem-pin bab dan menggeser daftar horizontal dengan `ScrollTrigger` (`scrub: 0.6`, `end` dihitung dari `scrollWidth - clientWidth`, `invalidateOnRefresh: true`); selain itu daftar tetap `overflow-x-auto snap-x` native. Revert otomatis oleh `matchMedia`.
 - [ ] **Step 4:** `npx vitest run tests/landing-templates.test.tsx`; Expected: PASS. Manual: gulir penuh di 1440; geser jari di 360.
 - [ ] **Step 5:** Commit: `feat(landing): bab template dengan pin horizontal`.
 
@@ -150,7 +151,7 @@
 
 - [ ] **Step 1:** Tes: `it("empat langkah pasang berurutan dengan judul dari INSTALL")`; `it("ilustrasi aria-hidden")`; `it("penutup punya satu CTA ke /editor")`.
 - [ ] **Step 2:** Jalankan; Expected: FAIL.
-- [ ] **Step 3:** Empat langkah dalam kartu seragam bernomor besar dengan `InstallArt`; `Why` tetap memakai `ScrollReveal` dengan teks yang sama, tipografi baru; `Closing` judul besar + CTA. Hapus kode mati dari `Landing.tsx` dan `BubbleField` bila tidak dipakai lagi di landing (jangan hapus berkasnya jika editor memakainya).
+- [ ] **Step 3:** Empat langkah sebagai daftar bernomor besar (bukan kartu kembar, bukan bulatan berikon): angka berukuran tipografi besar, `InstallArt` berukuran berbeda per langkah sesuai bobotnya (langkah 3 dan 4 paling besar karena paling sering salah); `Why` tetap memakai `ScrollReveal` dengan teks yang sama, tipografi baru; `Closing` judul besar + CTA. Hapus kode mati dari `Landing.tsx` dan `BubbleField` bila tidak dipakai lagi di landing (jangan hapus berkasnya jika editor memakainya).
 - [ ] **Step 4:** `npx vitest run tests/landing-install.test.tsx`; Expected: PASS.
 - [ ] **Step 5:** Commit: `feat(landing): bab pasang, pernyataan, penutup`.
 
@@ -162,6 +163,7 @@
 - [ ] **Step 2:** `npm.cmd run build && npm.cmd run start`; tangkapan layar `/` di 360, 768, 1440 terang dan gelap dengan Playwright; lihat hasilnya satu per satu (kontras, luapan, bubble berpotongan).
 - [ ] **Step 3:** Tes manual Review Focus 1, 2, 5 (reduced motion lewat emulasi, `sessionStorage` diblokir lewat devtools, Tab + klik nav). Jalankan `e2e/core.js` dan `e2e/mobile.js`; Expected: lulus (editor tidak rusak).
 - [ ] **Step 4:** Lighthouse mobile pada `/`: catat skor kinerja/aksesibilitas dan CLS; CLS target di bawah 0.1.
+- [ ] **Step 4b: Delivery Gate antislop.** Tulis `.superpowers/sdd/2026-12-18-landing-redesign/delivery-gate.md`: laporan PASS/FAIL per butir Blok 1 sampai 4 skill antislop (path `C:\Users\yeet\.claude\skills\antislop\SKILL.md`) plus `antislop-copywriting` dan `antislop-ui` checklist, tiap PASS dengan bukti (berkas:baris atau hasil klik per elemen sesuai R-35). Ada FAIL berarti perbaiki dulu, jangan lanjut.
 - [ ] **Step 5:** Perbarui `README.md` (bagian demo/fitur bila teksnya berubah) dan commit: `chore(landing): verifikasi akhir redesign`. Jangan push atau deploy tanpa persetujuan pemilik.
 
 ---

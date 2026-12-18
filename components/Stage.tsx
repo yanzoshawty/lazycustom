@@ -10,21 +10,12 @@ import { report } from "@/lib/report";
 import { ErrorNotice } from "./ErrorNotice";
 import { Segmented, ToggleField } from "./controls";
 
-type Backdrop = "dark" | "light" | "photo" | "checker";
+type Backdrop = "dark" | "light" | "checker";
 type Width = 320 | 400 | 520;
 
 const BACKDROP_STYLE: Record<Backdrop, { className?: string; style?: React.CSSProperties }> = {
   dark: { style: { background: "linear-gradient(160deg, #1a1d26, #0d0f14)" } },
   light: { style: { background: "linear-gradient(160deg, #eef0f5, #d8dce6)" } },
-  // Foto acak berbasis seed tetap. Hanya diminta saat pilihan ini dipakai.
-  photo: {
-    style: {
-      backgroundImage:
-        "url(/backdrop-gameplay.webp), linear-gradient(135deg, #2c5364, #203a43, #0f2027)",
-      backgroundSize: "cover",
-      backgroundPosition: "center",
-    },
-  },
   checker: { className: "checker" },
 };
 
@@ -299,7 +290,6 @@ export function Stage({
           >
             <option value="dark">Dark</option>
             <option value="light">Light</option>
-            <option value="photo">Photo</option>
             <option value="checker">Checker</option>
           </select>
         </label>
@@ -344,7 +334,6 @@ export function Stage({
           >
             <option value="dark">Dark</option>
             <option value="light">Light</option>
-            <option value="photo">Photo</option>
             <option value="checker">Checker</option>
           </select>
         </label>

@@ -2,44 +2,46 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Token desain Lazycustom Livechat. Arah: pop VTuber cerah.
- * Palet: putih susu keunguan sebagai dasar, ungu tinta untuk teks, satu aksen hot pink.
+ * Token desain Lazycustom Livechat. Arah: editorial gading.
+ * Palet: gading hangat sebagai dasar, tinta zaitun gelap untuk teks, satu aksen biru (crystal untuk isian dekoratif).
  * Warna-warni lain datang dari tema chat di area preview, bukan dari UI editor.
  * Bentuk: panel 20px, kolom isian dan tombol 12px, chip kecil pil. Motif identitas: sudut
  * ekor balon chat (kiri bawah kecil) pada elemen yang mewakili satu pesan atau satu aksi utama.
  */
 :root {
-  --bg: #fbf9fe;
-  --surface: #ffffff;
-  --surface-2: #f3eef9;
-  --line: #e6dfef;
-  --line-strong: #8a8098;
-  --text: #1c1626;
-  --text-2: #4a4258;
-  --text-3: #5f566e;
-  --accent: #cf1a69;
+  --bg: #f7f7ee;
+  --surface: #fcfcf6;
+  --surface-2: #eeeee3;
+  --line: #dcdcd0;
+  --line-strong: #7a7a6a;
+  --text: #292919;
+  --text-2: #4a4a38;
+  --text-3: #5c5c48;
+  --accent: #0a6ea8;
   --on-accent: #ffffff;
-  --accent-soft: #ffeef5;
+  --accent-soft: #dff0fa;
+  --crystal: #57c1f0;
   --danger: #b3261e;
   --danger-soft: #fbe6e4;
   --warn: #8a5a00;
   --warn-soft: #fbefd2;
-  --shadow: rgba(76, 32, 92, 0.1);
+  --shadow: rgba(41, 41, 25, 0.1);
   color-scheme: light;
 }
 
 .dark {
-  --bg: #15111c;
-  --surface: #1c1725;
-  --surface-2: #251f31;
-  --line: #352d44;
-  --line-strong: #7e7392;
-  --text: #f6f1fb;
-  --text-2: #cec5db;
-  --text-3: #aba1bd;
-  --accent: #ff6fab;
-  --on-accent: #2a0716;
-  --accent-soft: #3b1529;
+  --bg: #14140d;
+  --surface: #1c1c13;
+  --surface-2: #26261b;
+  --line: #36362a;
+  --line-strong: #7d7d6b;
+  --text: #f7f7ee;
+  --text-2: #d0d0c0;
+  --text-3: #a9a99a;
+  --accent: #7fd6ff;
+  --on-accent: #08202e;
+  --accent-soft: #12303f;
+  --crystal: #57c1f0;
   --danger: #ff9b93;
   --danger-soft: #3a1917;
   --warn: #f2c96b;
@@ -60,6 +62,7 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-accent-soft: var(--accent-soft);
+  --color-crystal: var(--crystal);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-warn: var(--warn);
@@ -67,6 +70,8 @@
   /* Outfit: geometri bulat yang serumpun dengan bentuk bubble chat dan stiker, tetap jelas di ukuran kecil. */
   --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-head: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-serif-accent: var(--font-accent), ui-serif, Georgia, serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --radius-field: 12px;
   --radius-panel: 20px;

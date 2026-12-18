@@ -134,7 +134,7 @@ function ChatLinkBuilder() {
 }
 
 /** Canvas tidak membaca variabel CSS: dua nilai aksen (terang dan gelap) terlihat di kedua tema. */
-const SPARK = ["#CF1A69", "#FF6FAB"];
+const SPARK = ["#0A6EA8", "#7FD6FF"];
 
 /** Satu langkah pasang. Label berupa kata kerja, nomor hanya penanda urutan untuk pembaca layar dan mata. */
 function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {

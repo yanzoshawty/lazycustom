@@ -15,7 +15,8 @@ gsap.registerPlugin(ScrollTrigger);
 export function SmoothScroll() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const lenis = new Lenis({ anchors: { offset: -72 }, autoRaf: false });
+    // Jarak di bawah nav diambil Lenis dari scroll-margin-top bab (scroll-mt-[72px]); offset di sini akan menggandakannya.
+    const lenis = new Lenis({ anchors: true, autoRaf: false });
     lenis.on("scroll", ScrollTrigger.update);
     const tick = (time: number) => lenis.raf(time * 1000);
     gsap.ticker.add(tick);

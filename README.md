@@ -30,8 +30,8 @@ kanan). Lihat docs/screenshot.png -->
 - **Intro dan tur**: halaman utama dibuka dengan intro singkat (sekali per sesi, bisa dilewati dengan tombol
   atau Escape). Editor menampilkan tur lima langkah saat pertama dibuka, dan bisa diputar ulang dari tombol ?
   di header. Keduanya tidak tampil untuk `prefers-reduced-motion` (intro) dan tidak mengunci halaman (tur).
-- **Latar balon chat melayang**: canvas 2D di halaman utama dan editor (lebih redup di editor), bergeser
-  sedikit mengikuti kursor, berhenti saat tab tidak terlihat, diam untuk gerak minimal.
+- **Latar balon chat melayang** di editor: canvas 2D yang redup, bergeser sedikit mengikuti kursor, berhenti
+  saat tab tidak terlihat, diam untuk gerak minimal.
 - **Badge sejajar nama**: ikon member, verified, dan moderator setinggi huruf nama (1em) dan berada tepat di
   tengah baris nama, termasuk saat skala otomatis mengecilkan chat.
 - **16 template siap pakai**, dirombak dengan palet dan dekorasi baru, dari beberapa gaya berbeda:
@@ -76,10 +76,12 @@ npm run check        # typecheck, lint, tes unit, build (jalankan sebelum deploy
 
 ## Halaman
 
-- `/`: halaman utama. Smooth scroll [Lenis](https://github.com/darkroomengineering/lenis) yang digerakkan
-  ticker GSAP, ScrollTrigger untuk cerita per peran, dan komponen [React Bits](https://reactbits.dev)
-  (SplitText, ScrollReveal). Preview di halaman ini adalah simulator yang sama dengan editor. Semua gerak
-  mati untuk `prefers-reduced-motion`.
+- `/`: halaman utama dengan tiga bab bernomor (Per peran, Template, Cara pasang). Smooth scroll
+  [Lenis](https://github.com/darkroomengineering/lenis) yang digerakkan ticker GSAP, ScrollTrigger untuk
+  cerita per peran dan bab Template yang menempel lalu bergeser ke samping di layar lebar, dan ScrollReveal
+  dari [React Bits](https://reactbits.dev). Preview di bab Per peran adalah simulator yang sama dengan
+  editor; gambar template di `public/landing/` ditangkap dari simulator itu lewat `npm run shots`. Semua
+  gerak mati untuk `prefers-reduced-motion`.
 - `/editor`: editor. Tanpa Lenis karena panelnya punya scroll sendiri dan gambar bisa digeser di canvas.
   `?template=<id>` membuat desain baru dari template itu (dipakai galeri di halaman utama). Link Share lama
   (`/#d=...`) otomatis diteruskan ke `/editor`.

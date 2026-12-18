@@ -62,14 +62,41 @@ async function main() {
     // Screenshot lewat clip halaman (bukan elemen) supaya iframe tidak dihitung ulang saat capture.
     const snap = async (p, loc) => { const b = await loc.boundingBox(); return p.screenshot({ clip: b }); };
 
+    // Hero: preview asli bab Per peran, dengan latar transparan supaya chat mengapung di atas latar ObsFrame.
     const h = await ctx.newPage();
     await h.goto(BASE, { waitUntil: "load" });
-    const hf = h.locator(".hero-preview iframe").first();
+    const hf = h.locator("#peran iframe").first();
+    await h.locator("#peran").scrollIntoViewIfNeeded();
     await hf.waitFor();
-    await waitMessages(hf, 4);
     await hf.scrollIntoViewIfNeeded();
-    await h.waitForTimeout(400); // jeda singkat: animasi masuk pesan terakhir selesai
-    log("hero", await toWebp(await snap(h, hf), "hero"));
+    await waitMessages(hf, 1, "hero");
+    await h.waitForTimeout(600); // ScrollTrigger selesai memilih peran sebelum isi chat diatur
+    // Bingkai ditinggikan sementara supaya empat pesan muat utuh.
+    await h.setViewportSize({ width: 1440, height: 1300 }); // clip di luar viewport terpotong
+    await h.evaluate(() => { document.querySelector("#peran iframe").parentElement.style.height = "760px"; });
+    await hf.scrollIntoViewIfNeeded();
+    // Isi tetap dan tidak terpotong: hentikan aliran, kirim empat jenis pesan, buang pesan teratas yang terpotong.
+    const top = await (await frameOf(hf)).evaluate(async () => {
+      const lc = window.__lc;
+      const items = document.getElementById("items");
+      const list = document.getElementById("list");
+      lc.pause();
+      lc.setFocus(null);
+      await new Promise((r) => setTimeout(r, 1500)); // pesan pembuka yang masih terjadwal selesai dulu
+      lc.pause();
+      items.innerHTML = "";
+      for (const k of ["viewer", "member", "moderator", "superchat"]) lc.add(k);
+      await new Promise((r) => setTimeout(r, 900));
+      while (items.children.length > 1 && items.getBoundingClientRect().height > list.clientHeight) items.removeChild(items.firstElementChild);
+      return items.firstElementChild.getBoundingClientRect().top;
+    });
+    // Semua latar halaman dilepas; omitBackground membuat sisa kanvas transparan.
+    await h.addStyleTag({ content: "*,html,body{background:transparent!important;box-shadow:none!important}" });
+    await h.waitForTimeout(200);
+    const fb = await hf.boundingBox();
+    const cut = Math.max(0, top - 12);
+    const png = await h.screenshot({ clip: { x: fb.x, y: fb.y + cut, width: fb.width, height: fb.height - cut }, omitBackground: true });
+    log("hero", await toWebp(png, "hero"));
     await h.close();
 
     for (const id of ids) {

@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/components/landing/Intro", () => ({ Intro: () => null }));
 vi.mock("@/components/landing/SmoothScroll", () => ({ SmoothScroll: () => null }));
 vi.mock("@/components/landing/LivePreview", () => ({ LivePreview: () => null }));
-vi.mock("@/components/BubbleField", () => ({ BubbleField: () => null }));
 
 import { Landing } from "@/components/landing/Landing";
 

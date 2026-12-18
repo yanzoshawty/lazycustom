@@ -44,21 +44,21 @@ export function Hero() {
 
   return (
     <section ref={root} aria-labelledby="hero-title" className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6 md:pb-28 md:pt-20">
-      {/* Judul tipografi penuh sebagai fokus layar. Patahan baris dipaksa hanya di desktop supaya baris terakhir
-          pendek dan bingkai produk bisa naik ke ruang kosong di sebelahnya. */}
+      {/* Judul tipografi penuh sebagai fokus layar. text-balance membagi baris sama panjang (dua baris di desktop),
+          jadi tidak ada satu kata yatim di baris terakhir. */}
       <h1
         id="hero-title"
-        className="relative z-10 font-head text-[clamp(2.75rem,7.6vw,7.25rem)] font-semibold leading-[0.95] tracking-[-0.04em] text-ink"
+        className="relative z-10 font-head text-[clamp(2.6rem,7vw,6.75rem)] font-semibold text-balance leading-[0.95] tracking-[-0.04em] text-ink"
       >
-        <span className={W}>Chat</span> <span className={W}>live</span> <span className={W}>YouTube</span>
-        <br className="hidden lg:inline" /> <span className={W}>yang</span> <span className={W}>terasa</span>{" "}
+        <span className={W}>Chat</span> <span className={W}>live</span> <span className={W}>YouTube</span>{" "}
+        <span className={W}>yang</span> <span className={W}>terasa</span>{" "}
         {/* Satu kata dalam serif miring beraksen: suara manusia di judul, satu-satunya kata yang diberi warna. */}
-        <span className={`${W} pr-[0.06em] font-serif-accent font-normal italic tracking-[-0.01em] text-accent`}>punyamu</span>
-        <br className="hidden lg:inline" /> <span className={W}>sendiri</span>
+        <span className={`${W} font-serif-accent font-normal italic tracking-[-0.01em] text-accent`}>punyamu</span>{" "}
+        <span className={W}>sendiri</span>
       </h1>
 
-      <div className="mt-10 grid gap-12 lg:mt-0 lg:grid-cols-12 lg:gap-8">
-        <div className="grid content-start gap-7 lg:col-span-4 lg:pt-14">
+      <div className="mt-10 grid gap-12 lg:mt-14 lg:grid-cols-12 lg:gap-8">
+        <div className="grid content-start gap-7 lg:col-span-4 lg:pt-12">
           <p className="max-w-[38ch] text-lg leading-relaxed text-ink-2">
             Atur bubble chat untuk viewer, member, moderator, dan owner di editor. Salin <span className="whitespace-nowrap">CSS-nya</span>, lalu tempel di Browser Source OBS.
           </p>
@@ -77,20 +77,20 @@ export function Hero() {
           <p className="text-sm text-ink-3">Gratis, tanpa akun.</p>
         </div>
 
-        {/* Asimetris: bingkai naik ke baris terakhir judul dan melebar sampai tepi layar kanan, jadi produk
-            memotong grid dan terbaca sebagai lanjutan judul, bukan kolom kembar di sebelahnya. */}
-        <figure className="hero-frame grid gap-3 lg:col-span-8 lg:-mr-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))] lg:-mt-[min(5.2vw,5rem)]">
+        {/* Asimetris: kolom teks sempit (4 dari 12), bingkai lebar yang menembus tepi kanan kontainer sampai tepi layar,
+            jadi produk memotong grid dan bukan kolom kembar di sebelah teks. */}
+        <figure className="hero-frame grid gap-3 lg:col-span-8 lg:-mr-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))]">
           <ObsFrame label="Browser Source: chat YouTube">
             <div className="aspect-[4/5] sm:aspect-[16/10]">
               <ProductShot
                 name="hero"
                 priority
-                alt="Simulasi chat live YouTube: bubble putih untuk viewer, bubble hijau mint untuk member, dan kartu Super Chat Rp20.000 berwarna merah muda"
-                className="absolute right-[5%] top-1/2 h-auto w-[66%] -translate-y-1/2 rounded-md sm:w-[36%]"
+                alt="Simulasi chat live YouTube: bubble putih untuk viewer, bubble hijau mint untuk member, bubble biru muda untuk moderator, dan kartu Super Chat berwarna merah muda"
+                className="absolute bottom-[6%] right-[5%] h-auto w-[66%] sm:w-[34%]"
               />
             </div>
           </ObsFrame>
-          <figcaption className="text-sm text-ink-3">Template Sticker dengan bubble khusus member, dirender langsung dari editor.</figcaption>
+          <figcaption className="text-sm text-ink-3">Template Sticker dengan bubble khusus per peran, ditangkap dari simulator chat yang sama dengan editor.</figcaption>
         </figure>
       </div>
     </section>

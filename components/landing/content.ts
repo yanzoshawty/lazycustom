@@ -4,7 +4,7 @@ export const REPO = "https://github.com/yanzoshawty/lazycustom";
 
 /** Satu label untuk satu niat: semua ajakan membuka editor memakai teks yang sama. */
 export const CTA_LABEL = "Buka editor";
-/** Tombol utama: satu-satunya isian aksen besar di halaman, bersudut ekor balon (motif identitas). */
+/** Tombol utama "Buka editor" (hero dan penutup): isian aksen penuh, bersudut ekor balon (motif identitas). */
 export const PRIMARY_CTA =
   "bubble-tail inline-flex h-12 items-center justify-center whitespace-nowrap bg-accent px-6 text-base font-semibold text-on-accent transition hover:brightness-110 active:translate-y-px";
 

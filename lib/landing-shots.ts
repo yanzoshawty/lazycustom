@@ -2,7 +2,7 @@
 export type ShotName = "hero" | `tpl-${string}`;
 
 export const SHOTS: Record<ShotName, { src: string; width: number; height: number }> = {
-  "hero": { src: "/landing/hero.webp", width: 840, height: 1116 },
+  "hero": { src: "/landing/hero.webp", width: 840, height: 984 },
   "tpl-crystal": { src: "/landing/tpl-crystal.webp", width: 800, height: 1184 },
   "tpl-aurora": { src: "/landing/tpl-aurora.webp", width: 800, height: 1184 },
   "tpl-sticker-pop": { src: "/landing/tpl-sticker-pop.webp", width: 800, height: 1184 },

@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { TEMPLATES } from "@/lib/design/templates";
-import { BubbleField } from "../BubbleField";
 import ScrollReveal from "../reactbits/ScrollReveal";
 import { Thumb } from "../TemplatesPanel";
 import { Chapter } from "./Chapter";
@@ -105,7 +104,6 @@ export function Landing() {
     <>
       <Intro />
       <SmoothScroll />
-      <BubbleField />
       <Nav />
       <main className="w-full max-w-full overflow-x-clip">
         <Hero />

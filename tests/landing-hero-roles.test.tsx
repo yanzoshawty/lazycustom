@@ -1,11 +1,11 @@
 import { act, render, screen, within } from "@testing-library/react";
+import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/landing/Intro", () => ({ Intro: () => null }));
 vi.mock("@/components/landing/SmoothScroll", () => ({ SmoothScroll: () => null }));
 vi.mock("@/components/landing/LivePreview", () => ({ LivePreview: ({ title }: { title: string }) => <div data-testid="live-preview">{title}</div> }));
-vi.mock("@/components/BubbleField", () => ({ BubbleField: () => null }));
 
 import { Hero } from "@/components/landing/Hero";
 import { RolesChapter } from "@/components/landing/RolesChapter";
@@ -37,6 +37,34 @@ describe("hero", () => {
     expect(img.getAttribute("alt")).toMatch(/viewer/);
     expect(img).toHaveAttribute("width");
     expect(img).toHaveAttribute("height");
+  });
+});
+
+describe("hero: gerak minimal", () => {
+  const stubMotion = (reduce: boolean) =>
+    vi.stubGlobal("matchMedia", (q: string) => ({
+      matches: q.includes("no-preference") ? !reduce : q.includes("reduce") ? reduce : false,
+      media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false,
+    }));
+
+  it("tanpa preferensi gerak: timeline masuk dibuat", () => {
+    stubMotion(false);
+    const timeline = vi.spyOn(gsap, "timeline");
+    render(<Hero />);
+    expect(timeline).toHaveBeenCalled();
+    timeline.mockRestore();
+  });
+
+  it("gerak minimal: tidak ada timeline, judul tanpa transform, CTA tidak disembunyikan", () => {
+    stubMotion(true);
+    const timeline = vi.spyOn(gsap, "timeline");
+    const { container } = render(<Hero />);
+    expect(timeline).not.toHaveBeenCalled();
+    for (const el of container.querySelectorAll<HTMLElement>(".hero-word, .hero-frame")) expect(el.style.transform).toBe("");
+    const cta = screen.getByRole("link", { name: "Buka editor" });
+    expect(cta.style.opacity).not.toBe("0");
+    expect(cta.style.visibility).not.toBe("hidden");
+    timeline.mockRestore();
   });
 });
 

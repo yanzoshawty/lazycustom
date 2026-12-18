@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
-import { LogoMark } from "../Logo";
 import { INTRO_KEY } from "./intro-boot";
 
 gsap.registerPlugin(useGSAP);
@@ -15,8 +14,9 @@ const LINES = [
 ] as const;
 
 /**
- * Intro singkat: tiga balon chat muncul seperti percakapan, lalu nama produk, lalu lapisan naik membuka halaman.
- * Urutan memakai satu timeline dengan label supaya waktunya mudah diatur. Bisa dilewati (tombol atau Escape).
+ * Intro singkat: tiga balon chat bergantian, nama produk, lalu tirai naik. Garis di bawah nama maju pelan
+ * sampai 85% dan baru penuh setelah font dan halaman benar-benar selesai dimuat (tanpa angka palsu).
+ * Satu timeline berlabel; berhenti di label "hold" sampai pemuatan nyata selesai. Bisa dilewati (tombol atau Escape).
  */
 export function Intro() {
   const root = useRef<HTMLDivElement>(null);
@@ -32,23 +32,40 @@ export function Intro() {
   }, []);
 
   const skip = useCallback(() => {
-    if (tl.current && tl.current.progress() < 1) tl.current.seek("exit").play();
+    if (tl.current && tl.current.progress() < 1) tl.current.seek("done").play();
     else finish();
   }, [finish]);
 
   useGSAP(
     () => {
       if (!document.documentElement.classList.contains("intro-pending")) return;
-      const t = gsap.timeline({ defaults: { ease: "back.out(1.6)", duration: 0.45 }, onComplete: finish });
-      t.from(".intro-mark", { scale: 0.4, autoAlpha: 0, duration: 0.5 })
-        .addLabel("bubbles", "+=0.05")
-        .from(".intro-bubble", { y: 18, scale: 0.85, autoAlpha: 0, stagger: 0.32 }, "bubbles")
-        .addLabel("brand", "+=0.15")
-        .from(".intro-brand", { y: 14, autoAlpha: 0, duration: 0.5, ease: "power3.out" }, "brand")
-        .addLabel("exit", "+=0.55")
-        .to(".intro-stage", { y: -24, autoAlpha: 0, duration: 0.35, ease: "power2.in" }, "exit")
-        .to(root.current, { yPercent: -100, duration: 0.6, ease: "power3.inOut" }, "exit+=0.15");
+      let loaded = false;
+      const resume = () => {
+        // Hanya melanjutkan bila timeline sudah sampai label "hold"; kalau belum, jeda di "hold" akan lewat sendiri.
+        const t = tl.current;
+        if (loaded && t && t.paused() && t.time() >= t.labels.hold) t.play();
+      };
+      const t = gsap.timeline({ defaults: { ease: "power3.out", duration: 0.4 }, onComplete: finish });
+      t.from(".intro-bubble", { y: 14, autoAlpha: 0, stagger: 0.22 }, "bubbles")
+        .from(".intro-brand", { y: 12, autoAlpha: 0 }, "bubbles+=0.6")
+        .fromTo(".intro-line", { scaleX: 0 }, { scaleX: 0.85, duration: 1.1, ease: "power2.out" }, "bubbles")
+        .addLabel("hold", ">")
+        .addPause("hold", resume)
+        .addLabel("done")
+        .to(".intro-line", { scaleX: 1, duration: 0.2, ease: "power1.out" }, "done")
+        .to(".intro-stage", { y: -16, autoAlpha: 0, duration: 0.25, ease: "power2.in" }, "done+=0.25")
+        .to(root.current, { yPercent: -100, duration: 0.5, ease: "power3.inOut" }, "done+=0.3");
       tl.current = t;
+
+      const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
+      const pageLoaded = new Promise<void>((r) => {
+        if (document.readyState === "complete") r();
+        else window.addEventListener("load", () => r(), { once: true });
+      });
+      Promise.all([fontsReady, pageLoaded]).then(() => {
+        loaded = true;
+        resume();
+      });
     },
     { scope: root },
   );
@@ -64,24 +81,24 @@ export function Intro() {
   return (
     <div ref={root} className="intro-overlay fixed inset-0 z-50 hidden flex-col items-center justify-center bg-bg px-4" role="presentation">
       <div className="intro-stage grid w-full max-w-sm gap-3" aria-hidden="true">
-        <div className="intro-mark mx-auto">
-          <LogoMark size={56} />
-        </div>
-        <ul className="mt-4 grid gap-2.5">
+        <ul className="grid gap-2.5">
           {LINES.map((l) => (
             <li
               key={l.text}
               className={`intro-bubble w-fit max-w-[85%] px-4 py-2.5 text-base font-semibold ${
-                l.side === "left" ? "bubble-tail border border-line bg-surface text-ink" : "ml-auto rounded-[20px_20px_6px_20px] bg-accent text-on-accent"
+                l.side === "left" ? "bubble-tail border border-line bg-surface text-ink" : "ml-auto rounded-[20px_20px_6px_20px] bg-crystal text-ink"
               }`}
             >
               {l.text}
             </li>
           ))}
         </ul>
-        <p className="intro-brand mt-6 text-center font-display text-3xl tracking-tight text-ink">
-          <span className="font-bold">Lazycustom</span> <span className="font-medium text-ink-2">Livechat</span>
+        <p className="intro-brand mt-8 font-head text-3xl font-bold tracking-tight text-ink">
+          Lazycustom <span className="font-serif-accent font-normal italic">Livechat</span>
         </p>
+        <div className="h-0.5 bg-line">
+          <div className="intro-line h-full origin-left bg-crystal" />
+        </div>
       </div>
       <button
         type="button"

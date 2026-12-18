@@ -1,5 +1,6 @@
 import { Chapter } from "./Chapter";
 import { CHAPTERS, INSTALL } from "./content";
+import { DrawOnView } from "./DrawOnView";
 import { InstallArt } from "./InstallArt";
 
 // Lebar ilustrasi per langkah: langkah 3 dan 4 paling besar karena di situ orang paling sering salah
@@ -27,9 +28,9 @@ export function InstallChapter() {
                 <h3 className="font-head text-2xl font-semibold tracking-[-0.02em] text-ink md:text-4xl">{s.title}</h3>
                 <p className="max-w-[40ch] text-lg leading-relaxed text-ink-2">{s.body}</p>
               </div>
-              <div className={`w-full text-ink-2 md:col-start-2 lg:col-start-3 ${ART_W[i]}`}>
+              <DrawOnView className={`w-full text-ink-2 md:col-start-2 lg:col-start-3 ${ART_W[i]}`}>
                 <InstallArt step={i as 0 | 1 | 2 | 3} />
-              </div>
+              </DrawOnView>
             </li>
           ))}
         </ol>

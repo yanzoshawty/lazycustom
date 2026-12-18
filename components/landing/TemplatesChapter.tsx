@@ -8,6 +8,7 @@ import { useGSAP } from "@gsap/react";
 import { TEMPLATES } from "@/lib/design/templates";
 import { Chapter } from "./Chapter";
 import { CHAPTERS, TEMPLATE_FAMILIES } from "./content";
+import { FINE_POINTER } from "./motion";
 import { ProductShot } from "./ProductShot";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -83,7 +84,38 @@ export function TemplatesChapter() {
           st.scroll(st.start + (d ? x / d : 0) * (st.end - st.start));
         };
         sc.addEventListener("focusin", onFocus);
+        // Gambar di dalam kartu bergeser sedikit berlawanan arah geser daftar: kesan kedalaman yang memberi
+        // tahu bahwa daftar sedang bergerak, tanpa menambah elemen. Diperbesar 8% supaya tepinya tidak terlihat.
+        gsap.fromTo(
+          gsap.utils.toArray<HTMLElement>("li img", tr),
+          { xPercent: -3, scale: 1.08 },
+          { xPercent: 3, ease: "none", scrollTrigger: { trigger: pin.current, start: "top 64px", end: () => `+=${distance()}`, scrub: 0.6, invalidateOnRefresh: true } },
+        );
         return () => sc.removeEventListener("focusin", onFocus);
+      });
+      // Kartu condong sedikit ke arah kursor (maks 4 derajat): tanda bahwa kartu ini bisa dipilih. Hanya mouse.
+      mm.add(FINE_POINTER, () => {
+        const offs = gsap.utils.toArray<HTMLElement>("li", track.current).map((li) => {
+          gsap.set(li, { transformPerspective: 900 });
+          const rx = gsap.quickTo(li, "rotationX", { duration: 0.5, ease: "power3" });
+          const ry = gsap.quickTo(li, "rotationY", { duration: 0.5, ease: "power3" });
+          const move = (e: PointerEvent) => {
+            const r = li.getBoundingClientRect();
+            ry(((e.clientX - r.left) / r.width - 0.5) * 8);
+            rx(-((e.clientY - r.top) / r.height - 0.5) * 8);
+          };
+          const leave = () => {
+            rx(0);
+            ry(0);
+          };
+          li.addEventListener("pointermove", move);
+          li.addEventListener("pointerleave", leave);
+          return () => {
+            li.removeEventListener("pointermove", move);
+            li.removeEventListener("pointerleave", leave);
+          };
+        });
+        return () => offs.forEach((off) => off());
       });
       // Lebar kartu ikut berubah setelah font web selesai dimuat; jarak pin dihitung ulang sekali.
       let live = true;

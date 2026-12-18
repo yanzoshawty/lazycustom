@@ -8,12 +8,14 @@ import { Chapter } from "./Chapter";
 import { CHAPTERS, STEPS } from "./content";
 import { demoDesign } from "./demo-design";
 import { LivePreview } from "./LivePreview";
+import { MOTION_OK } from "./motion";
 import { ObsFrame } from "./ObsFrame";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 export function RolesChapter() {
   const root = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const design = useMemo(() => demoDesign(), []);
   const [active, setActive] = useState(0);
 
@@ -24,6 +26,11 @@ export function RolesChapter() {
     () => {
       gsap.utils.toArray<HTMLElement>(".role-step").forEach((el, i) => {
         ScrollTrigger.create({ trigger: el, start: "top center", end: "bottom center", onToggle: (self) => self.isActive && setActive(i) });
+      });
+      // Bingkai siaran masuk sekali (fade + skala 0.98 ke 1) saat bab mulai terlihat: menandai "ini produknya".
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_OK, () => {
+        gsap.from(frame.current, { opacity: 0, scale: 0.98, duration: 0.9, ease: "power3.out", clearProps: "opacity,transform", scrollTrigger: { trigger: frame.current, start: "top 85%", once: true } });
       });
     },
     { scope: root },
@@ -39,16 +46,18 @@ export function RolesChapter() {
             Satu desain untuk semua, bubble khusus per peran
           </h3>
           <div className="sticky top-16 z-10 -mx-4 bg-bg px-4 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:mt-8 lg:p-0">
-            <ObsFrame label="Browser Source: chat YouTube">
-              {/* Latar ungu bawaan preview dilepas: bubble tampil langsung di atas gameplay, seperti di siaran. */}
-              <LivePreview
-                design={design}
-                lazy
-                focus={STEPS[active].kind}
-                title={`Simulasi chat: ${STEPS[active].title}`}
-                className="h-[220px] !bg-transparent sm:h-[300px] lg:h-[440px]"
-              />
-            </ObsFrame>
+            <div ref={frame}>
+              <ObsFrame label="Browser Source: chat YouTube">
+                {/* Latar ungu bawaan preview dilepas: bubble tampil langsung di atas kanvas siaran. */}
+                <LivePreview
+                  design={design}
+                  lazy
+                  focus={STEPS[active].kind}
+                  title={`Simulasi chat: ${STEPS[active].title}`}
+                  className="h-[220px] !bg-transparent sm:h-[300px] lg:h-[440px]"
+                />
+              </ObsFrame>
+            </div>
           </div>
         </div>
         <ol className="grid gap-2 lg:pb-[30vh] lg:pt-[30vh]">

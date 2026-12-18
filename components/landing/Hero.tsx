@@ -1,42 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useSyncExternalStore } from "react";
+import { useRef } from "react";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { CTA_LABEL, PRIMARY_CTA } from "./content";
+import { MOTION_OK, useIntroDone } from "./motion";
 import { ObsFrame } from "./ObsFrame";
 import { ProductShot } from "./ProductShot";
 
 gsap.registerPlugin(useGSAP);
 
-/** Intro masih menutupi halaman selama <html> bertanda intro-pending (dipasang dan dilepas oleh Intro). */
-function subscribeIntro(onChange: () => void): () => void {
-  const observer = new MutationObserver(onChange);
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-  return () => observer.disconnect();
-}
-const introDoneSnapshot = () => !document.documentElement.classList.contains("intro-pending");
-const introDoneServer = () => true;
+// Batas bawah tiap bubble pada hero.webp (pecahan tinggi gambar, diukur dari kanal alfa).
+// shortcut: angka tetap untuk gambar sekarang, ukur ulang bila hero.webp dirender ulang.
+const HERO_ROWS = [0.264, 0.447, 0.691, 0.98];
 
 const W = "hero-word inline-block";
 
 export function Hero() {
   const root = useRef<HTMLElement>(null);
   // Animasi masuk menunggu intro selesai, supaya pengunjung baru benar-benar melihatnya.
-  const introDone = useSyncExternalStore(subscribeIntro, introDoneSnapshot, introDoneServer);
+  const introDone = useIntroDone();
 
-  // Hanya geser posisi, tanpa opacity: semua isi hero terlihat dan tombol bisa diklik sejak frame pertama,
-  // gerakannya sekadar membawa mata dari judul turun ke gambar produk.
+  // Judul dan bingkai hanya bergeser (tanpa opacity): tombol bisa diklik sejak frame pertama. Lalu bubble di
+  // gambar terbuka satu per satu dari atas (clip per baris), seperti pesan chat yang masuk bergantian.
   useGSAP(
     () => {
       if (!introDone) return;
       const mm = gsap.matchMedia();
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        gsap
+      mm.add(MOTION_OK, () => {
+        const tl = gsap
           .timeline({ defaults: { ease: "power3.out" } })
           .from(".hero-word", { yPercent: 22, duration: 0.8, stagger: 0.05 }, 0)
           .from(".hero-frame", { y: 56, duration: 1.1 }, 0.15);
+        const shot = ".hero-shot";
+        tl.set(shot, { clipPath: "inset(0 0 100% 0)" }, 0);
+        HERO_ROWS.forEach((b, i) => tl.to(shot, { clipPath: `inset(0 0 ${((1 - b) * 100).toFixed(1)}% 0)`, duration: 0.4, ease: "power2.out" }, 0.7 + i * 0.38));
+        tl.set(shot, { clearProps: "clipPath" });
       });
     },
     { scope: root, dependencies: [introDone] },
@@ -86,7 +86,7 @@ export function Hero() {
                 name="hero"
                 priority
                 alt="Simulasi chat live YouTube: bubble putih untuk viewer, bubble hijau mint untuk member, bubble biru muda untuk moderator, dan kartu Super Chat berwarna merah muda"
-                className="absolute bottom-[6%] right-[5%] h-auto w-[66%] sm:w-[34%]"
+                className="hero-shot absolute bottom-[6%] right-[5%] h-auto w-[66%] sm:w-[34%]"
               />
             </div>
           </ObsFrame>

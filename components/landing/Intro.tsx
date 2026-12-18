@@ -7,6 +7,8 @@ import { INTRO_KEY } from "./intro-boot";
 
 gsap.registerPlugin(useGSAP);
 
+const LOAD_CAP_MS = 4000;
+
 const LINES = [
   { text: "Halo! Baru mulai streaming?", side: "left" },
   { text: "Chat-nya mau dibikin beda per peran", side: "right" },
@@ -40,10 +42,10 @@ export function Intro() {
     () => {
       if (!document.documentElement.classList.contains("intro-pending")) return;
       let loaded = false;
+      let cancelled = false;
       const resume = () => {
         // Hanya melanjutkan bila timeline sudah sampai label "hold"; kalau belum, jeda di "hold" akan lewat sendiri.
-        const t = tl.current;
-        if (loaded && t && t.paused() && t.time() >= t.labels.hold) t.play();
+        if (loaded && !cancelled && t.paused() && t.time() >= t.labels.hold) t.play();
       };
       const t = gsap.timeline({ defaults: { ease: "power3.out", duration: 0.4 }, onComplete: finish });
       t.from(".intro-bubble", { y: 14, autoAlpha: 0, stagger: 0.22 }, "bubbles")
@@ -58,14 +60,26 @@ export function Intro() {
       tl.current = t;
 
       const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
+      let onLoad: (() => void) | undefined;
       const pageLoaded = new Promise<void>((r) => {
         if (document.readyState === "complete") r();
-        else window.addEventListener("load", () => r(), { once: true });
+        else {
+          onLoad = () => r();
+          window.addEventListener("load", onLoad, { once: true });
+        }
       });
-      Promise.all([fontsReady, pageLoaded]).then(() => {
+      const open = () => {
         loaded = true;
         resume();
-      });
+      };
+      Promise.all([fontsReady, pageLoaded]).then(() => !cancelled && open());
+      // Tunggu dibatasi supaya scroll (dikunci oleh intro-pending) tidak terkunci bila load macet.
+      const cap = window.setTimeout(() => !cancelled && open(), LOAD_CAP_MS);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(cap);
+        if (onLoad) window.removeEventListener("load", onLoad);
+      };
     },
     { scope: root },
   );

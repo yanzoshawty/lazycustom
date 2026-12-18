@@ -65,14 +65,18 @@ describe("intro", () => {
     const { container } = render(<Intro />);
     const line = container.querySelector(".intro-line") as HTMLElement;
     await new Promise((r) => setTimeout(r, 150)); // setara beberapa detik, jauh melewati 2 detik
-    expect(Number(gsap.getProperty(line, "scaleX"))).toBeLessThanOrEqual(0.85);
+    const x = Number(gsap.getProperty(line, "scaleX"));
+    expect(x).toBeGreaterThan(0.8);
+    expect(x).toBeLessThanOrEqual(0.85);
     expect(html.classList.contains("intro-pending")).toBe(true);
 
     await act(async () => {
       resolveFonts(); // font siap, load belum
     });
     await new Promise((r) => setTimeout(r, 100));
-    expect(Number(gsap.getProperty(line, "scaleX"))).toBeLessThanOrEqual(0.85);
+    const x2 = Number(gsap.getProperty(line, "scaleX"));
+    expect(x2).toBeGreaterThan(0.8);
+    expect(x2).toBeLessThanOrEqual(0.85);
     expect(html.classList.contains("intro-pending")).toBe(true);
 
     await act(async () => {
@@ -81,5 +85,26 @@ describe("intro", () => {
     });
     await waitFor(() => expect(html.classList.contains("intro-pending")).toBe(false));
     expect(Number(gsap.getProperty(line, "scaleX"))).toBe(1);
+  });
+
+  it("jalur cepat: font dan load sudah siap, intro selesai sendiri", async () => {
+    resolveFonts();
+    render(<Intro />);
+    await waitFor(() => expect(html.classList.contains("intro-pending")).toBe(false));
+    expect(sessionStorage.getItem(INTRO_KEY)).toBe("1");
+  });
+
+  it("load macet: batas tunggu tetap melepas intro-pending", async () => {
+    setReadyState("loading");
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      render(<Intro />);
+      await act(async () => {
+        vi.advanceTimersByTime(4100);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    await waitFor(() => expect(html.classList.contains("intro-pending")).toBe(false));
   });
 });

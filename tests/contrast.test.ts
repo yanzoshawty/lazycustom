@@ -62,6 +62,7 @@ describe("kontras token antarmuka", () => {
     min("text-3", "surface-2", 4.5, "teks-3 / surface-2");
     min("text-3", "bg", 4.5, "teks-3 / bg");
     min("on-accent", "accent", 4.5, "teks tombol / aksen");
+    min("on-crystal", "crystal", 4.5, "teks di isian crystal");
     min("accent", "bg", 4.5, "aksen sebagai teks / bg");
     min("accent", "surface", 4.5, "aksen sebagai teks / surface");
     min("accent", "surface-2", 4.5, "aksen sebagai teks / surface-2");

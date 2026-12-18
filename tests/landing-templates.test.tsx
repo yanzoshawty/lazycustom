@@ -60,7 +60,7 @@ describe("bab template", () => {
     for (const t of TEMPLATES) {
       const card = document.querySelector(`a[href="/editor?template=${t.id}"]`)!.closest("li")!;
       const img = within(card).getByRole("img");
-      expect(img.getAttribute("alt")).toBe(`Contoh chat template ${t.name}: ${t.tagline}`);
+      expect(img.getAttribute("alt")).toBe(`Contoh chat template ${t.name}`);
       expect(img).toHaveAttribute("width");
       expect(img).toHaveAttribute("height");
       expect(card.textContent).toContain(t.name);

@@ -1,15 +1,34 @@
+import localFont from "next/font/local";
 import { INTRO_BOOT } from "@/components/landing/intro-boot";
 import { Landing } from "@/components/landing/Landing";
 
 // Link Share lama dibuat saat editor masih di "/": teruskan ke /editor sebelum halaman tampil, hash ikut terbawa.
 const shareRedirect = `(function(){if(location.hash.indexOf('#d=')===0)location.replace('/editor'+location.search+location.hash)})()`;
 
+// Hanken dan Instrument Serif hanya dimuat di landing; editor tetap Outfit.
+const hanken = localFont({
+  src: "../node_modules/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2",
+  weight: "100 900",
+  variable: "--font-hanken",
+  display: "swap",
+});
+
+const instrumentSerif = localFont({
+  src: "../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2",
+  weight: "400",
+  style: "italic",
+  variable: "--font-accent",
+  display: "swap",
+});
+
 export default function Home() {
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: shareRedirect }} />
       <script dangerouslySetInnerHTML={{ __html: INTRO_BOOT }} />
-      <Landing />
+      <div className={`${hanken.variable} ${instrumentSerif.variable} font-head`}>
+        <Landing />
+      </div>
     </>
   );
 }

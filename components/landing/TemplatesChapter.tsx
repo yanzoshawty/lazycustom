@@ -127,7 +127,7 @@ export function TemplatesChapter() {
                       return (
                         <li key={id} className={`box-content grid shrink-0 snap-start content-start gap-2 ${look.w} ${look.card}`}>
                           <div className={`bubble-tail overflow-hidden ${look.frame}`}>
-                            <ProductShot name={`tpl-${id}`} alt={`Contoh chat template ${t.name}: ${t.tagline}`} className="h-full w-full object-cover object-top" />
+                            <ProductShot name={`tpl-${id}`} alt={`Contoh chat template ${t.name}`} sizes="(min-width:1024px) 260px, 220px" className="h-full w-full object-cover object-top" />
                           </div>
                           <h4 className={`mt-1 font-head font-semibold tracking-tight text-ink ${look.name}`}>{t.name}</h4>
                           <p className={`leading-snug text-ink-2 ${f.id === "esports" ? "text-sm pinnable:text-xs" : "text-sm"}`}>{t.tagline}</p>

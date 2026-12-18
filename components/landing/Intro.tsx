@@ -100,7 +100,7 @@ export function Intro() {
             <li
               key={l.text}
               className={`intro-bubble w-fit max-w-[85%] px-4 py-2.5 text-base font-semibold ${
-                l.side === "left" ? "bubble-tail border border-line bg-surface text-ink" : "ml-auto rounded-[20px_20px_6px_20px] bg-crystal text-ink"
+                l.side === "left" ? "bubble-tail border border-line bg-surface text-ink" : "ml-auto rounded-[20px_20px_6px_20px] bg-crystal text-on-crystal"
               }`}
             >
               {l.text}

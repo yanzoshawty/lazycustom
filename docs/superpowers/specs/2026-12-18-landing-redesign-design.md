@@ -1,6 +1,6 @@
 # Redesign home page Lazycustom Livechat (2026-12-18)
 
-Status: menunggu persetujuan pemilik. Belum ada kode yang diubah.
+Status: Disetujui pemilik 2026-12-18; diimplementasikan di branch redesign-landing.
 
 ## Maksud
 Home page sekarang dinilai pemilik "jelek dan slop": tata letak, warna, dan gambar kurang. Tujuan: halaman perkenalan yang

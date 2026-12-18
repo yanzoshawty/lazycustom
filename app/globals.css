@@ -27,6 +27,7 @@
   --on-accent: #ffffff;
   --accent-soft: #dff0fa;
   --crystal: #57c1f0;
+  --on-crystal: #292919;
   --danger: #b3261e;
   --danger-soft: #fbe6e4;
   --warn: #8a5a00;
@@ -48,6 +49,7 @@
   --on-accent: #08202e;
   --accent-soft: #12303f;
   --crystal: #57c1f0;
+  --on-crystal: #292919;
   --danger: #ff9b93;
   --danger-soft: #3a1917;
   --warn: #f2c96b;
@@ -69,6 +71,7 @@
   --color-on-accent: var(--on-accent);
   --color-accent-soft: var(--accent-soft);
   --color-crystal: var(--crystal);
+  --color-on-crystal: var(--on-crystal);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-warn: var(--warn);
@@ -182,6 +185,13 @@ html.lenis body {
 }
 .intro-pending body {
   overflow: hidden;
+  /* Pengaman: kalau JavaScript gagal, kunci scroll lepas sendiri setelah 6 detik. */
+  animation: intro-unlock 0s linear 6s forwards;
+}
+@keyframes intro-unlock {
+  to {
+    overflow: visible;
+  }
 }
 @keyframes intro-failsafe {
   to {

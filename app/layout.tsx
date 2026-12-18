@@ -12,21 +12,6 @@ const outfit = localFont({
   display: "swap",
 });
 
-const hanken = localFont({
-  src: "../node_modules/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2",
-  weight: "100 900",
-  variable: "--font-hanken",
-  display: "swap",
-});
-
-const instrumentSerif = localFont({
-  src: "../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2",
-  weight: "400",
-  style: "italic",
-  variable: "--font-accent",
-  display: "swap",
-});
-
 export const metadata: Metadata = {
   title: "Lazycustom Livechat: desain chat live YouTube untuk OBS",
   description:
@@ -45,7 +30,7 @@ const themeScript = `(function(){try{var t=localStorage.getItem('lc-theme');var 
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${outfit.variable} ${hanken.variable} ${instrumentSerif.variable} ${GeistMono.variable}`} suppressHydrationWarning>
+    <html lang="id" className={`${outfit.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

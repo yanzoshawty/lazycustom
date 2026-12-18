@@ -10,10 +10,10 @@ const ROOT = path.join(__dirname, "..");
 const OUT = path.join(ROOT, "public", "landing");
 const MAX_W = 1280;
 const MAX_BYTES = 120 * 1024;
-// Playwright-core tanpa browser bawaan: pakai browser terpasang, urutan ini.
 const SCALE = Number(process.env.SHOT_SCALE || 2);
 // Tanpa ini, iframe sandbox (origin buram) tergambar 1x di pojok saat deviceScaleFactor 2.
 const ISOLATION_OFF = ["--disable-features=IsolateSandboxedIframes,site-per-process", "--disable-site-isolation-trials"];
+// Playwright-core tanpa browser bawaan: pakai browser terpasang, urutan ini.
 const CHANNELS = ["msedge", "chrome"];
 
 async function launch() {

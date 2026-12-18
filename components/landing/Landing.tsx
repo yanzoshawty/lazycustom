@@ -5,72 +5,27 @@ import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { ArrowRight, GithubLogo } from "@phosphor-icons/react";
-import type { SendKind } from "@/lib/design/preview-doc";
+import { ArrowRight } from "@phosphor-icons/react";
 import { TEMPLATES } from "@/lib/design/templates";
 import { BubbleField } from "../BubbleField";
-import { Logo } from "../Logo";
 import ScrollReveal from "../reactbits/ScrollReveal";
 import SplitText from "../reactbits/SplitText";
 import { Thumb } from "../TemplatesPanel";
-import { ThemeToggle } from "../ThemeToggle";
+import { Chapter } from "./Chapter";
+import { CHAPTERS, CTA_LABEL, INSTALL, STEPS } from "./content";
 import { demoDesign } from "./demo-design";
+import { Footer } from "./Footer";
 import { Intro } from "./Intro";
 import { LivePreview } from "./LivePreview";
+import { Nav } from "./Nav";
 import { SmoothScroll } from "./SmoothScroll";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
-
-const REPO = "https://github.com/yanzoshawty/lazycustom";
-
-/** Satu label untuk satu niat: semua ajakan membuka editor memakai teks yang sama. */
-const CTA_LABEL = "Buka editor";
 
 const primaryCta =
   "bubble-tail inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap bg-accent px-6 text-base font-semibold text-on-accent transition hover:brightness-110 active:translate-y-px";
 const secondaryCta =
   "inline-flex h-12 items-center justify-center whitespace-nowrap rounded-field border border-line-strong bg-surface px-6 text-base font-semibold text-ink transition hover:border-accent hover:text-accent active:translate-y-px";
-
-const STEPS: Array<{ kind: SendKind; title: string; body: string }> = [
-  { kind: "viewer", title: "Satu desain untuk semua pesan", body: "Atur font, warna, bentuk bubble, dan animasi sekali. Semua pesan ikut desain Default ini." },
-  { kind: "member", title: "Member", body: "Beri member bubble sendiri, misalnya hijau mint dengan bayangan pink, supaya dukungan mereka kelihatan." },
-  { kind: "verified", title: "Verified", body: "Channel bercentang bisa punya warna nama dan bubble sendiri. Atributnya belum terkonfirmasi di chat YouTube, jadi cek sekali di OBS." },
-  { kind: "moderator", title: "Moderator", body: "Pengingat dari moderator langsung terbaca karena bentuknya beda dari chat biasa." },
-  { kind: "owner", title: "Owner", body: "Pesanmu sendiri tampil paling menonjol, dengan bubble, label, dan gambar pilihanmu." },
-  { kind: "superchat", title: "Super Chat, Membership, Sticker", body: "Kartu berbayar punya pengaturan sendiri: ikut warna tier YouTube atau warna pilihanmu." },
-];
-
-const INSTALL: Array<{ title: string; body: string }> = [
-  { title: "Desain di editor", body: "Mulai dari template atau dari nol. Klik bubble di preview untuk mengedit peran itu." },
-  { title: "Salin CSS", body: "Satu tombol menyalin CSS lengkap, termasuk gambar yang kamu unggah." },
-  { title: "Tambah Browser Source", body: "Di OBS, tambah Browser lalu tempel link chat popout dari live YouTube-mu." },
-  { title: "Tempel di Custom CSS", body: "Hapus isi kolom Custom CSS di Browser Source, tempel, lalu klik OK." },
-];
-
-function Nav() {
-  return (
-    <header className="sticky top-0 z-30 border-b border-line bg-bg">
-      <nav aria-label="Navigasi utama" className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6">
-        <Link href="/" aria-label="Lazycustom Livechat, halaman utama" className="mr-auto inline-flex h-11 items-center rounded-field">
-          <Logo short />
-        </Link>
-        <a href="#peran" className="hidden h-11 items-center rounded-field px-3 text-sm font-semibold text-ink-2 transition hover:text-accent md:inline-flex">
-          Per peran
-        </a>
-        <a href="#template" className="hidden h-11 items-center rounded-field px-3 text-sm font-semibold text-ink-2 transition hover:text-accent md:inline-flex">
-          Template
-        </a>
-        <a href="#pasang" className="hidden h-11 items-center rounded-field px-3 text-sm font-semibold text-ink-2 transition hover:text-accent md:inline-flex">
-          Cara pasang
-        </a>
-        <ThemeToggle />
-        <Link href="/editor" className="bubble-tail-sm inline-flex h-11 items-center bg-accent px-4 text-sm font-semibold text-on-accent transition hover:brightness-110 active:translate-y-px">
-          {CTA_LABEL}
-        </Link>
-      </nav>
-    </header>
-  );
-}
 
 /** Intro masih menutupi halaman selama <html> bertanda intro-pending (dipasang dan dilepas oleh Intro). */
 function subscribeIntro(onChange: () => void): () => void {
@@ -138,7 +93,7 @@ function Hero() {
 }
 
 function Roles() {
-  const root = useRef<HTMLElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const design = useMemo(() => demoDesign(), []);
   const [active, setActive] = useState(0);
 
@@ -155,13 +110,13 @@ function Roles() {
   );
 
   return (
-    <section ref={root} id="peran" aria-labelledby="peran-title" className="scroll-mt-16 border-t border-line bg-surface">
+    <div ref={root} className="bg-surface">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-20 sm:px-6 md:py-28 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
         {/* Di layar sempit kolom ini dibuka (contents) supaya preview bisa menempel sepanjang daftar peran. */}
         <div className="max-lg:contents lg:sticky lg:top-24 lg:self-start">
-          <h2 id="peran-title" className="font-display text-4xl font-bold leading-tight tracking-tight text-ink md:text-5xl">
+          <h3 className="font-display text-4xl font-bold leading-tight tracking-tight text-ink md:text-5xl">
             Satu desain global, bubble khusus per peran
-          </h2>
+          </h3>
           <div className="sticky top-16 z-10 -mx-4 bg-surface px-4 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:mt-6 lg:p-0">
             <LivePreview
               design={design}
@@ -181,7 +136,7 @@ function Roles() {
           ))}
         </ol>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -204,11 +159,11 @@ function Why() {
 
 function Templates() {
   return (
-    <section id="template" aria-labelledby="template-title" className="scroll-mt-16 border-t border-line py-20 md:py-28">
+    <div className="py-20 md:py-28">
       <div className="mx-auto grid max-w-7xl gap-3 px-4 sm:px-6">
-        <h2 id="template-title" className="font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
+        <h3 className="font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
           {TEMPLATES.length} template untuk mulai
-        </h2>
+        </h3>
         <p className="max-w-[56ch] text-lg text-ink-2">Pilih satu, lalu ubah sesukamu. Setiap kartu membuka editor dengan desain baru dari template itu.</p>
       </div>
       {/* Padding mengikuti tepi kontainer max-w-7xl supaya kartu pertama sejajar dengan judul. */}
@@ -228,18 +183,18 @@ function Templates() {
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   );
 }
 
 function Install() {
   return (
-    <section id="pasang" aria-labelledby="pasang-title" className="scroll-mt-16 border-t border-line bg-surface">
+    <div className="bg-surface">
       <div className="mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 md:py-28 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
         <div className="grid content-start gap-4">
-          <h2 id="pasang-title" className="font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
+          <h3 className="font-display text-4xl font-bold tracking-tight text-ink md:text-5xl">
             Cara pasang di OBS
-          </h2>
+          </h3>
           <p className="max-w-[44ch] text-lg text-ink-2">Sekali saja. Setelah itu cukup salin ulang CSS setiap kali desainnya kamu ubah.</p>
         </div>
         <ol className="grid gap-x-8 gap-y-10 sm:grid-cols-2">
@@ -254,7 +209,7 @@ function Install() {
           ))}
         </ol>
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -272,24 +227,6 @@ function Closing() {
   );
 }
 
-function Footer() {
-  return (
-    <footer className="border-t border-line">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-8 text-sm text-ink-2 sm:px-6">
-        <Logo />
-        <span className="mr-auto">Gratis, tanpa akun, desain tersimpan di browsermu sendiri.</span>
-        <a href={REPO} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center gap-1.5 font-semibold text-ink transition hover:text-accent">
-          <GithubLogo size={18} weight="bold" aria-hidden="true" />
-          Kode sumber
-        </a>
-        <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center font-semibold text-ink transition hover:text-accent">
-          Lisensi MIT
-        </a>
-      </div>
-    </footer>
-  );
-}
-
 export function Landing() {
   return (
     <>
@@ -299,10 +236,16 @@ export function Landing() {
       <Nav />
       <main className="w-full max-w-full overflow-x-clip">
         <Hero />
-        <Roles />
+        <Chapter {...CHAPTERS[0]}>
+          <Roles />
+        </Chapter>
         <Why />
-        <Templates />
-        <Install />
+        <Chapter {...CHAPTERS[1]}>
+          <Templates />
+        </Chapter>
+        <Chapter {...CHAPTERS[2]}>
+          <Install />
+        </Chapter>
         <Closing />
       </main>
       <Footer />

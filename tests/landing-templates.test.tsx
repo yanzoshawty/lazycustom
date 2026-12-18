@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TemplatesChapter } from "@/components/landing/TemplatesChapter";
 import { TEMPLATE_FAMILIES } from "@/components/landing/content";
@@ -14,7 +14,7 @@ class IO {
   disconnect() {}
   takeRecords() { return []; }
 }
-vi.stubGlobal("IntersectionObserver", IO);
+beforeEach(() => vi.stubGlobal("IntersectionObserver", IO));
 
 const stubMotion = (reduce: boolean) =>
   vi.stubGlobal("matchMedia", (q: string) => ({
@@ -22,7 +22,10 @@ const stubMotion = (reduce: boolean) =>
     media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false,
   }));
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe("keluarga template", () => {
   it("TEMPLATE_FAMILIES memuat ke-16 id tepat sekali", () => {
@@ -42,9 +45,13 @@ describe("bab template", () => {
     for (const t of TEMPLATES) {
       const links = container.querySelectorAll(`a[href="/editor?template=${t.id}"]`);
       expect(links, t.id).toHaveLength(1);
-      expect(links[0].textContent).toBe("Pakai template ini");
+      // Teks terlihat tetap sama; nama aksesibel memuatnya lalu menambah nama template (label-in-name).
+      expect(links[0]).toHaveTextContent(/^Pakai template ini$/);
+      expect(screen.getByRole("link", { name: `Pakai template ini: ${t.name}` })).toBe(links[0]);
     }
-    expect(container.querySelectorAll('a[href^="/editor?template="]')).toHaveLength(TEMPLATES.length);
+    const all = [...container.querySelectorAll('a[href^="/editor?template="]')];
+    expect(all).toHaveLength(TEMPLATES.length);
+    expect(new Set(all.map((a) => a.getAttribute("aria-label"))).size).toBe(TEMPLATES.length);
   });
 
   it("kartu berisi gambar, nama, tagline", () => {
@@ -85,20 +92,47 @@ describe("bab template", () => {
   });
 
   it("pin horizontal hanya di media >=1024 tanpa gerak minimal", () => {
-    const added: Array<[string, () => void]> = [];
+    const added: Array<[string, () => void | (() => void)]> = [];
     vi.spyOn(gsap, "matchMedia").mockImplementation(() => ({ add: (q: string, cb: () => void) => added.push([q, cb]), revert() {}, kill() {} }) as unknown as gsap.MatchMedia);
-    const to = vi.spyOn(gsap, "to").mockImplementation(() => ({}) as gsap.core.Tween);
+    const scroll = vi.fn();
+    const to = vi.spyOn(gsap, "to").mockImplementation(() => ({ scrollTrigger: { start: 1000, end: 3000, scroll } }) as unknown as gsap.core.Tween);
     render(<TemplatesChapter />);
     expect(added).toHaveLength(1);
     const [query, cb] = added[0];
     expect(query).toContain("(min-width: 1024px)");
     expect(query).toContain("(prefers-reduced-motion: no-preference)");
     expect(to).not.toHaveBeenCalled();
-    cb();
+    const cleanup = cb();
     const st = to.mock.calls.map(([, v]) => (v as gsap.TweenVars).scrollTrigger as ScrollTrigger.Vars).find((v) => v?.pin);
     expect(st).toBeDefined();
     expect(st!.scrub).toBe(0.6);
     expect(st!.invalidateOnRefresh).toBe(true);
     expect(typeof st!.end).toBe("function");
+
+    // Fokus ke kartu jauh: offsetLeft kartu dipetakan ke progres pin lalu ke posisi scroll halaman.
+    // Jarak geser 3000 - 1000 = 2000; kartu 200px di x=1200 ditengahkan -> x 800 -> progres 0.4 -> 1000 + 0.4 * 2000.
+    const scroller = screen.getByTestId("template-scroller");
+    Object.defineProperty(scroller, "clientWidth", { value: 1000 });
+    Object.defineProperty(scroller.firstElementChild!, "scrollWidth", { value: 3000 });
+    const link = screen.getByRole("link", { name: "Pakai template ini: Quest" });
+    const card = link.closest("li")!;
+    Object.defineProperty(card, "offsetLeft", { value: 1200 });
+    Object.defineProperty(card, "offsetWidth", { value: 200 });
+    link.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll).toHaveBeenCalledWith(1800);
+
+    // Kartu di awal dijepit ke 0: posisi scroll tetap di awal pin.
+    const first = screen.getByRole("link", { name: "Pakai template ini: Crystal" });
+    Object.defineProperty(first.closest("li")!, "offsetLeft", { value: 100 });
+    Object.defineProperty(first.closest("li")!, "offsetWidth", { value: 200 });
+    first.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    expect(scroll).toHaveBeenLastCalledWith(1000);
+
+    // Revert media melepas listener.
+    expect(typeof cleanup).toBe("function");
+    (cleanup as () => void)();
+    link.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    expect(scroll).toHaveBeenCalledTimes(2);
   });
 });

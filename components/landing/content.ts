@@ -33,8 +33,8 @@ export const INSTALL: Array<{ title: string; body: string }> = [
 /** Keluarga gaya dari README, urut seperti di bab Template. Tiap id template muncul tepat sekali (dites). */
 export const TEMPLATE_FAMILIES: ReadonlyArray<{ id: "glass" | "vtuber" | "editorial" | "esports" | "plain"; label: string; line: string; templateIds: readonly string[] }> = [
   { id: "glass", label: "Kaca", line: "Bubble bergradasi dingin dengan ring tipis dua warna di tepinya.", templateIds: ["crystal", "frost"] },
-  { id: "vtuber", label: "VTuber dan pastel", line: "Warna susu dan permen, sudut bulat, border tebal seperti stiker.", templateIds: ["aurora", "pulse", "sticker-pop"] },
+  { id: "vtuber", label: "VTuber dan pastel", line: "Bubble pastel bersudut bulat yang serasi dengan model VTuber berwarna lembut.", templateIds: ["aurora", "pulse", "sticker-pop"] },
   { id: "editorial", label: "Editorial dan retro", line: "Huruf serif dan kertas: chat terbaca seperti kolom surat pembaca.", templateIds: ["holo", "lite-glass"] },
-  { id: "esports", label: "Esports dan game", line: "Kontras tinggi, sudut terpotong, dan huruf tegas yang tetap terbaca di atas game yang ramai.", templateIds: ["arena", "phantom", "cyber", "grid", "hud", "terminal", "quest", "brutal"] },
+  { id: "esports", label: "Esports dan game", line: "Latar bubble pekat di balik teks, jadi chat tetap terbaca walau gameplay di belakangnya ramai.", templateIds: ["arena", "phantom", "cyber", "grid", "hud", "terminal", "quest", "brutal"] },
   { id: "plain", label: "Polos", line: "Teks saja tanpa bubble, untuk layar stream yang sudah penuh.", templateIds: ["plain"] },
 ];

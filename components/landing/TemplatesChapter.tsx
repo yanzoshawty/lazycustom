@@ -14,20 +14,30 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 type FamilyId = (typeof TEMPLATE_FAMILIES)[number]["id"];
 
-// Ukuran kartu per keluarga (R-14). --h adalah tinggi gambar terbesar, lebar kartu ditulis eksplisit (box-content)
-// supaya teks membungkus selebar gambar; di layar lebar mengikuti tinggi layar
-// supaya bab yang di-pin selalu muat satu layar.
-const LOOK: Record<FamilyId, { frame: string; w: string; card: string; name: string; gap: string }> = {
-  // Kaca: ukuran sedang, gradasi dan ring butuh ruang supaya terlihat.
-  glass: { frame: "h-[calc(var(--h)*0.86)]", w: "w-[calc(var(--h)*0.58)]", card: "border border-line bg-surface p-3", name: "text-xl", gap: "gap-5" },
-  // VTuber: sama dengan kaca; tiga kartu berjajar sudah cukup membedakan keluarganya.
-  vtuber: { frame: "h-[calc(var(--h)*0.86)]", w: "w-[calc(var(--h)*0.58)]", card: "border border-line bg-surface p-3", name: "text-xl", gap: "gap-5" },
-  // Editorial: paling besar, karena kekuatannya ada di huruf serif yang harus terbaca dari gambar.
-  editorial: { frame: "h-[var(--h)]", w: "w-[calc(var(--h)*0.8)]", card: "border border-line bg-surface p-4", name: "text-2xl", gap: "gap-6" },
-  // Esports: delapan template, jadi barisnya rapat dan kecil; pengunjung membandingkan, bukan membaca.
-  esports: { frame: "h-[calc(var(--h)*0.64)]", w: "w-[calc(var(--h)*0.48)]", card: "border border-line bg-surface p-2.5", name: "text-lg", gap: "gap-3" },
+// Media tempat bab di-pin. Di bawah 760px tinggi, kartu yang muat satu layar terlalu kecil, jadi daftar tetap
+// scroll native. Kelas `pinnable:` di bawah memakai syarat ukuran yang sama.
+const PIN_MEDIA = "(min-width: 1024px) and (min-height: 760px) and (prefers-reduced-motion: no-preference)";
+
+// Ukuran kartu per keluarga (R-14). --h adalah tinggi gambar terbesar (editorial); lebar kartu ditulis eksplisit
+// (box-content) supaya teks membungkus selebar gambar.
+const LOOK: Record<FamilyId, { frame: string; w: string; card: string; name: string; list: string }> = {
+  // Kaca dan VTuber sengaja sama: keduanya dinilai dari warna bubble dan ring, jarak bacanya sama; jumlah kartu
+  // dan judul keluarga sudah memisahkan keduanya.
+  glass: { frame: "h-[calc(var(--h)*0.8)]", w: "w-[calc(var(--h)*0.54)]", card: "border border-line bg-surface p-3", name: "text-xl", list: "flex gap-5" },
+  vtuber: { frame: "h-[calc(var(--h)*0.8)]", w: "w-[calc(var(--h)*0.54)]", card: "border border-line bg-surface p-3", name: "text-xl", list: "flex gap-5" },
+  // Editorial paling besar: kekuatannya ada di huruf serif yang harus terbaca dari gambar.
+  editorial: { frame: "h-[var(--h)]", w: "w-[calc(var(--h)*0.8)]", card: "border border-line bg-surface p-4", name: "text-2xl", list: "flex gap-6" },
+  // Esports: delapan template dalam dua baris rapat saat di-pin (memperpendek jarak geser); pengunjung
+  // membandingkan, bukan membaca, jadi gambar dipotong melebar.
+  esports: {
+    frame: "h-[calc(var(--h)*0.64)] pinnable:h-[calc((var(--h)-150px)/2)]",
+    w: "w-[calc(var(--h)*0.48)] pinnable:w-[calc((var(--h)-150px)*0.62)]",
+    card: "border border-line bg-surface p-2.5 pinnable:gap-1 pinnable:p-2",
+    name: "text-lg pinnable:text-base",
+    list: "flex gap-3 pinnable:grid pinnable:grid-flow-col pinnable:grid-rows-2",
+  },
   // Polos: template tanpa bubble, jadi kartunya juga tanpa kotak.
-  plain: { frame: "h-[calc(var(--h)*0.64)]", w: "w-[calc(var(--h)*0.43)]", card: "", name: "text-lg", gap: "gap-3" },
+  plain: { frame: "h-[calc(var(--h)*0.64)]", w: "w-[calc(var(--h)*0.43)]", card: "", name: "text-lg", list: "flex gap-3" },
 };
 
 const byId = new Map(TEMPLATES.map((t) => [t.id as string, t]));
@@ -42,7 +52,7 @@ export function TemplatesChapter() {
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
-      mm.add("(min-width: 1024px) and (prefers-reduced-motion: no-preference)", () => {
+      mm.add(PIN_MEDIA, () => {
         const sc = scroller.current!;
         const tr = track.current!;
         const distance = () => Math.max(0, tr.scrollWidth - sc.clientWidth);
@@ -75,22 +85,28 @@ export function TemplatesChapter() {
         sc.addEventListener("focusin", onFocus);
         return () => sc.removeEventListener("focusin", onFocus);
       });
+      // Lebar kartu ikut berubah setelah font web selesai dimuat; jarak pin dihitung ulang sekali.
+      let live = true;
+      document.fonts?.ready.then(() => live && ScrollTrigger.refresh());
+      return () => {
+        live = false;
+      };
     },
     { scope: pin },
   );
 
   return (
     <Chapter {...CHAPTERS[1]}>
-      <p className="mx-auto mt-6 max-w-7xl px-4 text-lg text-ink-2 sm:px-6 md:mt-8 md:text-xl">
-        <span className="block max-w-[52ch]">
+      <div className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 md:mt-8">
+        <p className="max-w-[52ch] text-lg text-ink-2 md:text-xl">
           {TEMPLATES.length} template, dikelompokkan per gaya. Pilih satu, lalu ubah warna, font, dan bentuk bubble-nya di editor.
-        </span>
-      </p>
-      <div ref={pin} className="flex flex-col justify-center py-10 md:py-14 lg:py-8 lg:min-h-[calc(100svh-64px)]">
+        </p>
+      </div>
+      <div ref={pin} className="flex flex-col justify-center py-10 md:py-14 pinnable:h-[calc(100svh-64px)] pinnable:py-6">
         <div
           ref={scroller}
           data-testid="template-scroller"
-          className="snap-x snap-mandatory overflow-x-auto overscroll-x-contain pb-4 [--h:400px] lg:[--h:clamp(240px,calc(100svh-480px),500px)]"
+          className="snap-x snap-mandatory overflow-x-auto overscroll-x-contain pb-4 [--h:400px] pinnable:[--h:clamp(300px,calc(100svh-400px),460px)]"
           style={{ scrollPaddingInline: "max(1rem, calc((100% - 80rem) / 2 + 1.5rem))" }}
         >
           {/* Padding mengikuti tepi kontainer max-w-7xl supaya keluarga pertama sejajar dengan judul bab. */}
@@ -105,7 +121,7 @@ export function TemplatesChapter() {
                     </h3>
                     <p className="text-ink-2">{f.line}</p>
                   </div>
-                  <ul className={`flex items-start ${look.gap}`}>
+                  <ul className={`items-start ${look.list}`}>
                     {f.templateIds.map((id) => {
                       const t = byId.get(id)!;
                       return (
@@ -114,9 +130,10 @@ export function TemplatesChapter() {
                             <ProductShot name={`tpl-${id}`} alt={`Contoh chat template ${t.name}: ${t.tagline}`} className="h-full w-full object-cover object-top" />
                           </div>
                           <h4 className={`mt-1 font-head font-semibold tracking-tight text-ink ${look.name}`}>{t.name}</h4>
-                          <p className="text-sm leading-snug text-ink-2">{t.tagline}</p>
+                          <p className={`leading-snug text-ink-2 ${f.id === "esports" ? "text-sm pinnable:text-xs" : "text-sm"}`}>{t.tagline}</p>
                           <Link
                             href={`/editor?template=${id}`}
+                            aria-label={`Pakai template ini: ${t.name}`}
                             className="inline-flex min-h-11 items-center justify-self-start text-sm font-semibold text-ink underline decoration-line decoration-2 underline-offset-4 transition hover:text-accent hover:decoration-accent focus-visible:text-accent"
                           >
                             Pakai template ini

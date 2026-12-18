@@ -1,5 +1,11 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+/* Layar tempat bab Template di-pin (sama dengan PIN_MEDIA di TemplatesChapter, tanpa syarat gerak). */
+@custom-variant pinnable {
+  @media (min-width: 1024px) and (min-height: 760px) {
+    @slot;
+  }
+}
 
 /*
  * Token desain Lazycustom Livechat. Arah: editorial gading.

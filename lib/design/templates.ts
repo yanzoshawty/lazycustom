@@ -1,21 +1,5 @@
-import {
-  DEFAULT_AFFIXES,
-  DEFAULT_ELEMENTS,
-  DEFAULT_FREE,
-  DEFAULT_GRID,
-  DEFAULT_ROLE_BUBBLES,
-  LEGACY_TEMPLATE_IDS,
-  type ArtId,
-  type Card,
-  type Decoration,
-  type Design,
-  type ElementAnim,
-  type Fill,
-  type GridCell,
-  type RoleOverride,
-  type Surface,
-  type TemplateId,
-} from "./model";
+import { DEFAULT_AFFIXES, DEFAULT_ELEMENTS, DEFAULT_FREE, DEFAULT_GRID, DEFAULT_ROLE_BUBBLES, LEGACY_TEMPLATE_IDS } from "./defaults";
+import type { ArtId, Card, Decoration, Design, ElementAnim, Fill, GridCell, RoleOverride, Surface, TemplateId } from "./model";
 
 /** Konstruktor kecil supaya definisi template tetap ringkas dan seragam. */
 const solid = (color: string, opacity = 100): Fill => ({ mode: "solid", color, color2: color, angle: 135, opacity });

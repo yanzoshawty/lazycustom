@@ -1,14 +1,14 @@
 import { rgba } from "../color";
 import type { Decl } from "./css";
-import {
-  ROLE_IDS,
-  type Design,
-  type Effect,
-  type ElementAnimStyle,
-  type ElementId,
-  type GridCell,
-  type GridPart,
-  type Surface,
+import { ROLE_IDS } from "./defaults";
+import type {
+  Design,
+  Effect,
+  ElementAnimStyle,
+  ElementId,
+  GridCell,
+  GridPart,
+  Surface,
 } from "./model";
 
 /**

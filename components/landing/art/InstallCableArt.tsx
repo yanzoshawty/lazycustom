@@ -7,6 +7,7 @@ import { bubble, INK, LABEL, useArtMotion } from "./useArtMotion";
  * Relevansi: bab Cara pasang. Kabel menyambung URL chat ke sumber Browser di OBS, lalu bubble chat muncul
  * di layar siaran: urutan pasang yang dijelaskan langkah 3 dan 4, dalam satu gambar.
  */
+// Label 16 di viewBox 340: tetap >= 12 px efektif sampai lebar art 255 px (layar 360 memberi ~328 px).
 export function InstallCableArt({ className = "" }: { className?: string }) {
   const root = useRef<SVGSVGElement>(null);
   useArtMotion(root, (tl, q) => {
@@ -38,7 +39,7 @@ export function InstallCableArt({ className = "" }: { className?: string }) {
   return (
     <svg ref={root} viewBox="0 0 340 190" width="340" height="190" aria-hidden="true" className={`h-auto w-full ${className}`}>
       <g className="i-win">
-        <text x="10" y="86" {...LABEL} fill="var(--text)">
+        <text x="10" y="86" {...LABEL} fontSize={16} fill="var(--text)">
           URL
         </text>
         <path d={bubble(8, 96, 120, 34, 8)} fill="var(--surface)" {...INK} />
@@ -50,10 +51,10 @@ export function InstallCableArt({ className = "" }: { className?: string }) {
         {/* Layar siaran kecil di jendela OBS; bubble muncul di sini setelah tersambung. */}
         <rect x="190" y="20" width="130" height="74" rx="4" fill="var(--text)" opacity="0.12" />
         <rect className="i-on" x="186" y="138" width="138" height="30" rx="6" fill="var(--crystal)" />
-        <text x="196" y="130" {...LABEL} fill="var(--text)" opacity="0.6">
+        <text x="196" y="130" {...LABEL} fontSize={16} fill="var(--text)" opacity="0.6">
           Game
         </text>
-        <text x="196" y="159" {...LABEL} fill="var(--text)">
+        <text x="196" y="159" {...LABEL} fontSize={16} fill="var(--text)">
           Browser
         </text>
       </g>

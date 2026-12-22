@@ -23,7 +23,8 @@ export function ClosingArt({ className = "" }: { className?: string }) {
   useArtMotion(root, (tl, q) => {
     const [, , , , m4, m5] = q(".c-msg");
     tl.from(q(".c-screen"), { y: 16, opacity: 0, duration: 0.6 })
-      .from(q(".c-flow"), { y: STEP * 2, duration: 0.01 }, "<")
+      // Mulai dua pesan lebih rendah (fromTo langsung dirender), lalu naik satu langkah per pesan baru.
+      .fromTo(q(".c-flow"), { y: STEP * 2 }, { y: STEP * 2, duration: 0.01 }, "<")
       // Tiap pesan baru masuk dari bawah dan mendorong yang lama naik, seperti chat sungguhan.
       .to(q(".c-flow"), { y: STEP, duration: 0.45 }, "+=0.5")
       .from(
@@ -70,10 +71,13 @@ export function ClosingArt({ className = "" }: { className?: string }) {
         </text>
       </g>
       <g clipPath="url(#closing-chat)">
-        <g className="c-flow" data-follow="4">
-          {MSGS.map((m, i) => (
-            <path key={i} className="c-msg" d={bubble(172, 32 - STEP * 2 + i * STEP, m.w, 26, 8)} fill={m.fill} {...INK} />
-          ))}
+        {/* Condong kursor di pembungkus terpisah: y milik .c-flow dipakai cerita aliran chat. */}
+        <g data-follow="4">
+          <g className="c-flow">
+            {MSGS.map((m, i) => (
+              <path key={i} className="c-msg" d={bubble(172, 32 - STEP * 2 + i * STEP, m.w, 26, 8)} fill={m.fill} {...INK} />
+            ))}
+          </g>
         </g>
       </g>
     </svg>

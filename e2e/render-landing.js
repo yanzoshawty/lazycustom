@@ -58,7 +58,7 @@ async function main() {
       } catch {}
     });
     const shots = {};
-    const log = (n, r) => { shots[n] = { src: r.src, width: r.width, height: r.height }; console.log(`${n}: ${r.width}x${r.height} ${(r.bytes / 1024).toFixed(1)} KB q${r.q}`); };
+    const log = (n, r) => { shots[n] = { src: r.src, width: r.width, height: r.height, ...(r.rows ? { rows: r.rows } : {}) }; console.log(`${n}: ${r.width}x${r.height} ${(r.bytes / 1024).toFixed(1)} KB q${r.q}`); };
     // Screenshot lewat clip halaman (bukan elemen) supaya iframe tidak dihitung ulang saat capture.
     const snap = async (p, loc) => { const b = await loc.boundingBox(); return p.screenshot({ clip: b }); };
 
@@ -96,7 +96,10 @@ async function main() {
     const fb = await hf.boundingBox();
     const cut = Math.max(0, top - 12);
     const png = await h.screenshot({ clip: { x: fb.x, y: fb.y + cut, width: fb.width, height: fb.height - cut }, omitBackground: true });
-    log("hero", await toWebp(png, "hero"));
+    // Batas bawah tiap pesan sebagai pecahan tinggi gambar: dipakai Hero untuk membuka baris satu per satu.
+    const bottoms = await (await frameOf(hf)).evaluate(() => [...document.getElementById("items").children].map((el) => el.getBoundingClientRect().bottom));
+    const rows = bottoms.map((b) => +Math.min(1, (b - cut) / (fb.height - cut)).toFixed(3));
+    log("hero", { ...(await toWebp(png, "hero")), rows });
     await h.close();
 
     for (const id of ids) {
@@ -111,6 +114,9 @@ async function main() {
       await pause.waitFor({ state: "visible" });
       await pause.click();
       await p.getByRole("button", { name: "Play", exact: true }).waitFor();
+      // Pesan pembuka dari "Mulai ulang" dijadwalkan bertahap: tunggu semuanya keluar, lalu kosongkan lagi.
+      await p.waitForTimeout(1400);
+      await p.getByRole("button", { name: "Kosongkan chat" }).click();
       // Kontrol "Send": jenis pesan memakai pesan contoh bawaan preview.
       const kinds = ["Message", "Member", "Moderator", "Super Chat", "Message", "Owner"];
       for (const k of kinds) {
@@ -119,13 +125,15 @@ async function main() {
         await waitChange(frame, before, id + " kirim " + k);
       }
       await p.waitForTimeout(500); // jeda singkat: animasi masuk pesan terakhir selesai
+      // Garis sorotan layer terpilih milik editor bukan bagian desain.
+      await (await frameOf(frame)).evaluate(() => window.__lc.select(null));
       log("tpl-" + id, await toWebp(await snap(p, frame), "tpl-" + id));
       await p.close();
     }
 
-    const body = Object.entries(shots).map(([k, v]) => `  ${JSON.stringify(k)}: { src: ${JSON.stringify(v.src)}, width: ${v.width}, height: ${v.height} },`).join("\n");
+    const body = Object.entries(shots).map(([k, v]) => `  ${JSON.stringify(k)}: { src: ${JSON.stringify(v.src)}, width: ${v.width}, height: ${v.height}${v.rows ? `, rows: ${JSON.stringify(v.rows).replace(/,/g, ", ")}` : ""} },`).join("\n");
     fs.writeFileSync(path.join(ROOT, "lib/landing-shots.ts"),
-      `// Dihasilkan oleh e2e/render-landing.js (npm run shots). Jangan diedit tangan.\nexport type ShotName = "hero" | \`tpl-\${string}\`;\n\nexport const SHOTS: Record<ShotName, { src: string; width: number; height: number }> = {\n${body}\n};\n`);
+      `// Dihasilkan oleh e2e/render-landing.js (npm run shots). Jangan diedit tangan.\nexport type ShotName = "hero" | \`tpl-\${string}\`;\n\nexport const SHOTS: Record<ShotName, { src: string; width: number; height: number; rows?: readonly number[] }> = {\n${body}\n};\n`);
     console.log("manifes ditulis:", Object.keys(shots).length, "gambar");
   } finally {
     await browser.close();

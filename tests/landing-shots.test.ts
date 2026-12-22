@@ -24,4 +24,16 @@ describe("landing shots", () => {
       expect({ name, width: m.width, height: m.height }).toEqual({ name, width: s.width, height: s.height });
     }
   });
+  it("hero membawa batas bawah empat pesan (viewer, member, moderator, Super Chat), naik berurutan", () => {
+    const rows = SHOTS.hero.rows!;
+    expect(rows).toHaveLength(4);
+    for (let i = 0; i < rows.length; i++) {
+      expect(rows[i]).toBeGreaterThan(i === 0 ? 0 : rows[i - 1]);
+      expect(rows[i]).toBeLessThanOrEqual(1);
+    }
+  });
+  it("hanya template yang ada yang punya shot, tanpa sisa template lama", () => {
+    const tpl = Object.keys(SHOTS).filter((k) => k.startsWith("tpl-"));
+    expect(new Set(tpl)).toEqual(new Set(TEMPLATES.map((t) => `tpl-${t.id}`)));
+  });
 });

@@ -9,12 +9,12 @@ import { CTA_LABEL, PRIMARY_CTA } from "./content";
 import { MOTION_OK, useIntroDone } from "./motion";
 import { ObsFrame } from "./ObsFrame";
 import { ProductShot } from "./ProductShot";
+import { SHOTS } from "@/lib/landing-shots";
 
 gsap.registerPlugin(useGSAP);
 
-// Batas bawah tiap bubble pada hero.webp (pecahan tinggi gambar, diukur dari kanal alfa).
-// shortcut: angka tetap untuk gambar sekarang, ukur ulang bila hero.webp dirender ulang.
-const HERO_ROWS = [0.264, 0.447, 0.691, 0.98];
+// Batas bawah tiap pesan pada hero.webp (pecahan tinggi gambar), ditulis e2e/render-landing.js saat merender.
+const HERO_ROWS = SHOTS.hero.rows ?? [1];
 
 const W = "hero-word inline-block";
 
@@ -88,12 +88,12 @@ export function Hero() {
               <ProductShot
                 name="hero"
                 priority
-                alt="Simulasi chat live YouTube: bubble putih untuk viewer, bubble hijau mint untuk member, bubble biru muda untuk moderator, dan kartu Super Chat berwarna merah muda"
+                alt="Simulasi chat live YouTube dengan template Tab Nama: nama tiap pengirim tampil sebagai tab di atas bubble biru gelap, tab biru muda untuk viewer, hijau untuk member, ungu muda untuk moderator, lalu kartu Super Chat berheader biru muda"
                 className="hero-shot absolute bottom-[6%] right-[5%] h-auto w-[66%] sm:w-[34%]"
               />
             </div>
           </ObsFrame>
-          <figcaption className="text-sm text-ink-3">Template Sticker dengan bubble khusus per peran, ditangkap dari simulator chat yang sama dengan editor.</figcaption>
+          <figcaption className="text-sm text-ink-3">Template Tab Nama: warna tab berganti per peran. Ditangkap dari simulator chat yang sama dengan editor.</figcaption>
         </figure>
       </div>
     </section>

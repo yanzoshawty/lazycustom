@@ -19,12 +19,14 @@ const STYLES = [
  */
 export function TemplatesArt({ className = "" }: { className?: string }) {
   const root = useRef<SVGSVGElement>(null);
-  useArtMotion(root, (tl, q) => {
-    tl.from(q(".t-sheet"), { y: -12, stagger: 0.12, duration: 0.5 }).from(
-      q(".t-ink"),
-      { scaleX: 0, transformOrigin: "0% 50%", duration: 0.8, ease: "power2.inOut" },
-      "-=0.2",
-    );
+  useArtMotion(root, null, {
+    // Parallax tipis: tiap perkamen turun ke rak dengan laju berbeda, juru tulis bergeser masuk lebih pelan,
+    // dan pesan di meja tertulis dari kiri seiring scroll. Pin horizontal kartu di bawahnya tidak disentuh.
+    scrub: (tl, q) => {
+      tl.from(q(".t-sheet"), { y: (i: number) => -14 - i * 8 }, 0)
+        .from(q(".t-scribe"), { x: -12 }, 0)
+        .from(q(".t-ink"), { scaleX: 0.3, transformOrigin: "0% 50%" }, 0.3);
+    },
   });
 
   return (
@@ -33,12 +35,15 @@ export function TemplatesArt({ className = "" }: { className?: string }) {
       {/* Rak: palang perkamen di atas, papan botol tinta di bawah. */}
       <path d={`M178 34H312M180 34V${G}M310 34V${G}M180 150H310`} fill="none" {...INK} />
       {STYLES.map((s, i) => (
-        <g key={i} className="t-sheet">
-          <path d={`M${s.x} 40H${s.x + 38}V112H${s.x}Z`} fill="var(--surface)" {...INK} />
-          <rect x={s.x - 3} y="35" width="44" height="8" rx="4" fill="var(--bg)" {...INK} />
-          <path d={bubble(s.x + 5, 60, 28, 22, s.r)} fill={s.fill} stroke="var(--text)" strokeWidth={s.w} strokeLinejoin="round" />
-          <rect x={s.x + 11} y="68" width="14" height="5" rx={s.r > 2 ? 2.5 : 0} fill={s.line} />
-          <path d={`M${s.x + 8} 96H${s.x + 30}M${s.x + 8} 104H${s.x + 24}`} fill="none" {...INK} strokeWidth="2" opacity="0.5" />
+        <g key={i}>
+          <g className="t-sheet">
+            <path d={`M${s.x} 40H${s.x + 38}V112H${s.x}Z`} fill="var(--surface)" {...INK} />
+            <rect x={s.x - 3} y="35" width="44" height="8" rx="4" fill="var(--bg)" {...INK} />
+            <path d={bubble(s.x + 5, 60, 28, 22, s.r)} fill={s.fill} stroke="var(--text)" strokeWidth={s.w} strokeLinejoin="round" />
+            <rect x={s.x + 11} y="68" width="14" height="5" rx={s.r > 2 ? 2.5 : 0} fill={s.line} />
+            <path d={`M${s.x + 8} 96H${s.x + 30}M${s.x + 8} 104H${s.x + 24}`} fill="none" {...INK} strokeWidth="2" opacity="0.5" />
+          </g>
+          {/* Botol tinta di papan bawah tetap diam: hanya perkamen yang bergerak. */}
           <path d={`M${s.x + 10} 150v-14h18v14`} fill={s.fill} {...INK} />
           <rect x={s.x + 14} y="130" width="10" height="6" fill="var(--text)" />
         </g>
@@ -50,16 +55,18 @@ export function TemplatesArt({ className = "" }: { className?: string }) {
       <g transform="rotate(-12.8 102 102)">
         <path className="t-ink" d={bubble(108, 82, 36, 16, 8)} fill="var(--accent)" {...INK} strokeWidth="2" />
       </g>
-      <Figure
-        x={64}
-        y={G}
-        s={1.15}
-        coat="var(--bg)"
-        hat="coif"
-        long
-        near={{ d: "M6 -71Q22 -60 33 -68", hand: [33, -68] }}
-        held={<path d="M33 -70L36 -80C40 -92 48 -94 46 -86C44 -80 40 -76 35 -68Z" fill="var(--bg)" {...INK} strokeWidth="2" />}
-      />
+      <g className="t-scribe">
+        <Figure
+          x={64}
+          y={G}
+          s={1.15}
+          coat="var(--bg)"
+          hat="coif"
+          long
+          near={{ d: "M6 -71Q22 -60 33 -68", hand: [33, -68] }}
+          held={<path d="M33 -70L36 -80C40 -92 48 -94 46 -86C44 -80 40 -76 35 -68Z" fill="var(--bg)" {...INK} strokeWidth="2" />}
+        />
+      </g>
     </svg>
   );
 }

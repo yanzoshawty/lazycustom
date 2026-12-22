@@ -31,15 +31,20 @@ const CROWD: ReadonlyArray<{ x: number; hat: Hat; coat: string; cap?: string; up
  */
 export function ClosingArt({ className = "" }: { className?: string }) {
   const root = useRef<SVGSVGElement>(null);
-  useArtMotion(root, (tl, q) => {
-    const [, , , , m4, m5] = q(".c-msg");
-    tl.from(q(".c-screen"), { y: 16, duration: 0.6 })
-      // Mulai dua pesan lebih rendah (fromTo langsung dirender), lalu naik satu langkah per pesan baru.
-      .fromTo(q(".c-flow"), { y: STEP * 2 }, { y: STEP * 2, duration: 0.01 }, "<")
-      .to(q(".c-flow"), { y: STEP, duration: 0.45 }, "+=0.5")
-      .from(m4, { scale: 0, transformOrigin: "0% 100%", duration: 0.4, ease: "back.out(1.7)" }, "<0.1")
-      .to(q(".c-flow"), { y: 0, duration: 0.45 }, "+=0.6")
-      .from(m5, { scale: 0, transformOrigin: "0% 100%", duration: 0.4, ease: "back.out(1.7)" }, "<0.1");
+  useArtMotion(root, null, {
+    // Seiring scroll ke bawah: menara naik sedikit, kerumunan naik ke depan, dan chat naik seperti spanduk dua
+    // langkah (pesan baru tumbuh dari bawah, mendorong yang lama). clamp() menjamin akhir tercapai di dasar halaman.
+    scrub: (tl, q) => {
+      const [, , , , m4, m5] = q(".c-msg");
+      const flow = q(".c-flow");
+      tl.from(q(".c-screen"), { y: 16 }, 0)
+        .from(q(".c-crowd"), { y: 30 }, 0)
+        .fromTo(flow, { y: STEP * 2 }, { y: STEP }, 0.3)
+        .from(m4, { scale: 0.4, transformOrigin: "0% 100%", duration: 0.6 }, 0.5)
+        .to(flow, { y: 0 }, ">0.2")
+        .from(m5, { scale: 0.4, transformOrigin: "0% 100%", duration: 0.6 }, "<0.2");
+    },
+    range: ["clamp(top 95%)", "clamp(bottom 85%)"],
   });
 
   return (

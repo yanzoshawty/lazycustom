@@ -83,3 +83,43 @@ describe("berkas art", () => {
     }
   });
 });
+
+describe.each(Object.entries(ARTS))("%s scrub", (_, Art) => {
+  // Adegan mengikuti scroll: satu trigger scrub per art; hanya transform, tanpa opacity.
+  const scrubOf = () => ScrollTrigger.getAll().find((st) => st.vars.scrub);
+
+  it("membuat satu trigger scrub dengan trigger berupa elemen art", () => {
+    setMotion(true);
+    const { container, unmount } = render(<Art />);
+    const st = scrubOf();
+    expect(st).toBeDefined();
+    expect(st!.vars.trigger).toBe(container.querySelector("svg"));
+    expect(st!.vars.scrub).toBe(0.6);
+    unmount();
+    expect(ScrollTrigger.getAll()).toHaveLength(0);
+  });
+
+  it("progress 0 tidak menyembunyikan apa pun dan progress 1 sama dengan DOM tanpa animasi", () => {
+    setMotion(true);
+    const { container, unmount } = render(<Art />);
+    const tl = scrubOf()!.animation!;
+    tl.progress(0);
+    // Hanya target scrub: cerita sekali jalan hero (setelah intro) punya keadaan awalnya sendiri.
+    const moved = [...new Set((tl as gsap.core.Timeline).getChildren(true, true, false).flatMap((t) => (t as gsap.core.Tween).targets<SVGElement>()))];
+    expect(moved.length).toBeGreaterThan(0);
+    moved.forEach((el) => expect(container.contains(el)).toBe(true));
+    for (const el of moved) {
+      expect(el.style.opacity).not.toBe("0");
+      // Garis progres boleh mulai hampir kosong: jalan dasar di bawahnya tetap terlihat utuh.
+      if (!el.hasAttribute("data-progress-line")) expect(Number(gsap.getProperty(el, "scaleX"))).toBeGreaterThanOrEqual(0.3);
+      expect(Number(gsap.getProperty(el, "scaleY"))).toBeGreaterThanOrEqual(0.3);
+    }
+    // Hero memakai to (berangkat dari DOM), bab lain from (tiba di DOM): salah satu ujung harus identitas.
+    const ident = (p: number) => {
+      tl.progress(p);
+      return moved.every((el) => ["x", "y", "rotation"].every((k) => Math.abs(Number(gsap.getProperty(el, k))) < 0.01) && Math.abs(Number(gsap.getProperty(el, "scaleX")) - 1) < 0.01);
+    };
+    expect(ident(0) || ident(1)).toBe(true);
+    unmount();
+  });
+});

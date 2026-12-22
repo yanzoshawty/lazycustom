@@ -16,16 +16,22 @@ const STONES = [40, 104, 168, 232] as const;
 // Label 15 di viewBox 340: tetap >= 12 px efektif sampai lebar art 272 px (layar 360 memberi ~328 px).
 export function InstallCableArt({ className = "" }: { className?: string }) {
   const root = useRef<SVGSVGElement>(null);
-  useArtMotion(root, (tl, q) => {
-    tl.from(q(".i-path"), { scaleX: 0, transformOrigin: "0% 50%", duration: 1.4, ease: "power1.inOut" })
-      .from(q(".i-walker"), { x: -184, duration: 1.4, ease: "power1.inOut" }, "<")
-      .from(q(".i-decree"), { scale: 0.4, transformOrigin: "50% 0%", duration: 0.4, ease: "back.out(1.6)" });
+  useArtMotion(root, null, {
+    // Pembawa pesan berjalan dari meja melewati batu 1 sampai 4 seiring scroll, jalur beraksen tergambar di
+    // belakangnya (skala, bukan dash), langkahnya mengayun, lalu dekrit di papan membesar saat ia tiba.
+    scrub: (tl, q) => {
+      tl.from(q(".i-path"), { scaleX: 0.02, transformOrigin: "0% 50%", duration: 4 }, 0)
+        .from(q(".i-walker"), { x: -184, duration: 4 }, 0)
+        .fromTo(q(".i-step"), { y: 0 }, { y: -3, duration: 0.25, yoyo: true, repeat: 15, ease: "sine.inOut" }, 0)
+        .from(q(".i-decree"), { scale: 0.5, transformOrigin: "50% 0%", duration: 0.6 }, 3.4);
+    },
+    range: ["clamp(top 92%)", "clamp(top 20%)"],
   });
 
   return (
     <svg ref={root} viewBox="0 0 340 200" width="340" height="200" aria-hidden="true" className={`h-auto w-full ${className}`}>
       <path d={`M4 ${G + 1}H336`} fill="none" {...INK} opacity="0.35" />
-      <path className="i-path" d={`M40 ${G + 1}H240`} fill="none" stroke="var(--accent)" strokeWidth="4" strokeLinecap="round" />
+      <path className="i-path" data-progress-line d={`M40 ${G + 1}H240`} fill="none" stroke="var(--accent)" strokeWidth="4" strokeLinecap="round" />
       {STONES.map((x, i) => (
         <g key={x}>
           <circle cx={x} cy={G + 16} r="9.5" fill="var(--bg)" {...INK} strokeWidth="2" />
@@ -57,21 +63,23 @@ export function InstallCableArt({ className = "" }: { className?: string }) {
         </g>
       </g>
       <g className="i-walker">
-        <Figure
-          x={222}
-          y={G}
-          s={0.95}
-          coat="var(--crystal)"
-          cap="var(--accent)"
-          hat="cap"
-          near={{ d: "M6 -71Q18 -78 26 -92", hand: [26, -92] }}
-          far={{ d: "M-6 -71Q-12 -60 -10 -48", hand: [-10, -48] }}
-        >
-          {/* Tas berisi gulungan salinan dekrit. */}
-          <path d="M-20 -50H-2V-34H-20Z" fill="var(--surface-2)" {...INK} strokeWidth="2" />
-          <circle cx="-15" cy="-53" r="4" fill="var(--bg)" {...INK} strokeWidth="2" />
-          <circle cx="-7" cy="-54" r="4" fill="var(--bg)" {...INK} strokeWidth="2" />
-        </Figure>
+        <g className="i-step">
+          <Figure
+            x={222}
+            y={G}
+            s={0.95}
+            coat="var(--crystal)"
+            cap="var(--accent)"
+            hat="cap"
+            near={{ d: "M6 -71Q18 -78 26 -92", hand: [26, -92] }}
+            far={{ d: "M-6 -71Q-12 -60 -10 -48", hand: [-10, -48] }}
+          >
+            {/* Tas berisi gulungan salinan dekrit. */}
+            <path d="M-20 -50H-2V-34H-20Z" fill="var(--surface-2)" {...INK} strokeWidth="2" />
+            <circle cx="-15" cy="-53" r="4" fill="var(--bg)" {...INK} strokeWidth="2" />
+            <circle cx="-7" cy="-54" r="4" fill="var(--bg)" {...INK} strokeWidth="2" />
+          </Figure>
+        </g>
       </g>
     </svg>
   );

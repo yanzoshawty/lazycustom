@@ -15,12 +15,16 @@ const G = 198;
  */
 export function RolesArt({ className = "" }: { className?: string }) {
   const root = useRef<SVGSVGElement>(null);
-  useArtMotion(root, (tl, q) => {
-    tl.from(q(".r-who"), { y: 18, stagger: 0.12, duration: 0.5 }).from(
-      q(".r-say"),
-      { scale: 0, transformOrigin: "0% 100%", stagger: 0.18, duration: 0.4, ease: "back.out(1.7)" },
-      "-=0.3",
-    );
+  useArtMotion(root, null, {
+    // Peran naik satu per satu mengikuti scroll, lalu bubble-nya tumbuh dari ekor: pesan mengalir dari tiap
+    // peran sesuai urutan daftar. Mundur lagi saat scroll naik.
+    scrub: (tl, q) => {
+      q(".r-cast").forEach((c, i) => {
+        const who = c.querySelector(".r-who");
+        if (who) tl.from(who, { y: 26 }, i * 0.45);
+        tl.from(c.querySelector(".r-say"), { scale: 0.4, y: 8, transformOrigin: "0% 100%" }, i * 0.45 + 0.4);
+      });
+    },
   });
 
   return (

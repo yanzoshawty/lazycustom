@@ -1,6 +1,7 @@
 // Uji browser: tools ala Canva (Elements, Text, Uploads, Animate), animasi per elemen, efek, label,
 // layout grid dan bebas (termasuk geser di preview), bubble per peran, dan editor gambar dengan canvas sungguhan.
 const { chromium } = require("playwright-core");
+const { list: LIST, T } = require("./templates");
 const path = require("path");
 const BASE = process.env.BASE_URL || "http://localhost:3100/";
 const FX = (n) => path.join(__dirname, "fixtures", n);
@@ -99,7 +100,13 @@ function ok(name, cond, detail = "") {
   ok("Halftone ditambahkan ke bubble dan masuk CSS", /radial-gradient\(circle/.test(await code()));
   await tabpanel.getByRole("radio", { name: "Chamfer", exact: true }).check({ force: true });
   await clear(); await send("Message"); await p.waitForTimeout(150);
-  ok("bentuk Chamfer memakai clip-path di preview", (await pseudo(`${M} #content`, null, "clipPath")).startsWith("polygon"));
+  // Template bawaan memakai nama berupa tab di luar bubble: bentuk dilepas supaya tab tidak terpotong, dan panel menjelaskannya.
+  ok("Chamfer saat nama berupa tab: clip-path dilepas dan alasannya tampil", (await pseudo(`${M} #content`, null, "clipPath")) === "none" && (await tabpanel.getByRole("status").filter({ hasText: "tidak dipakai di bubble utama" }).count()) === 1);
+  await fr.locator(`${M} #author-name`).last().click({ force: true, timeout: 5000 });
+  await props.getByRole("radio", { name: "Teks", exact: true }).check({ force: true });
+  await tab("Elements");
+  await clear(); await send("Message"); await p.waitForTimeout(150);
+  ok("bentuk Chamfer memakai clip-path di preview saat nama bukan tab", (await pseudo(`${M} #content`, null, "clipPath")).startsWith("polygon"));
   await tabpanel.getByRole("radio", { name: "Super Chat", exact: true }).check({ force: true });
   await tabpanel.getByRole("button", { name: /Stripes/ }).click();
   ok("target Super Chat menambah stripes ke kartu, bukan bubble", /Super Chat \*\/[\s\S]*repeating-linear-gradient\(45deg/.test(await code()));
@@ -205,16 +212,25 @@ function ok(name, cond, detail = "") {
   // ---------- 9. Template baru ----------
   await tab("Templates");
   const cards = await p.locator('button[aria-label^="Pakai template"]').count();
-  ok("galeri memuat 16 template", cards === 16, cards);
-  for (const [t, check] of [["Phantom", /clip-path: polygon\([\d.]+(?:px|vw) 0/], ["Quest", /display: grid/], ["Cyber", /lc-fx-shimmer-0/], ["Arena", /author-type="moderator"\] #content/], ["Brutal", /lc-fx-shake-0/]]) {
-    await p.getByRole("button", { name: `Pakai template ${t}` }).click();
+  ok(`galeri memuat ${LIST.length} template`, cards === LIST.length, cards);
+  for (const [id, check] of [
+    ["comic", /#content::before \{[^}]*rotate\(45deg\)/],
+    ["ticket", /#content \{[^}]*mask: radial-gradient/],
+    ["sticky", /#content \{[^}]*rotate\(-2deg\)/],
+    ["clock", /display: grid/],
+  ]) {
+    await p.getByRole("button", { name: `Pakai template ${T[id].name}` }).click();
     await p.waitForTimeout(250);
-    ok(`template ${t} memakai fitur khasnya di CSS`, check.test(await code()));
+    ok(`template ${T[id].name} memakai fitur khasnya di CSS`, check.test(await code()));
   }
-  await p.getByRole("button", { name: "Pakai template Cyber" }).click();
+  await p.getByRole("button", { name: `Pakai template ${T.comic.name}` }).click();
   await clear(); await send("Message"); await p.waitForTimeout(500);
-  const shim = await pseudo(`${M} #content`, "::before", "backgroundSize");
-  ok("Cyber: gradient border berkilau (background-size 260%)", /260%/.test(shim), shim);
+  const tail = await pseudo(`${M} #content`, "::before", "transform");
+  ok(`${T.comic.name}: ekor balon benar-benar tergambar (::before diputar 45 derajat)`, /matrix\(0\.7/.test(tail), tail);
+  await p.getByRole("button", { name: `Pakai template ${T.sticky.name}` }).click();
+  await clear(); await send("Message"); await send("Message"); await p.waitForTimeout(500);
+  const tilts = await fr.evaluate((sel) => [...document.querySelectorAll(sel)].map((e) => getComputedStyle(e.querySelector("#content")).transform), M);
+  ok(`${T.sticky.name}: semua catatan miring ke arah yang sama`, tilts.length >= 2 && new Set(tilts).size === 1 && tilts[0] !== "none", tilts.join(" | "));
 
   ok("tidak ada pelanggaran CSP selama semua alur di atas", csp.length === 0, csp.join(" | "));
   ok("tidak ada page error", pageErrors.length === 0, pageErrors.join(" | "));

@@ -8,6 +8,10 @@ import { FINE_POINTER, MOTION_OK } from "../motion";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
+/** Di bawah breakpoint lg Tailwind. */
+const NARROW = "(width < 1024px)";
+const WIDE = "(width >= 1024px)";
+
 type Story = (tl: gsap.core.Timeline, q: (sel: string) => Element[]) => void;
 
 /** Rentang scrub default: mulai saat art masuk dari bawah, selesai saat tengahnya di 45% layar. clamp() menjaga
@@ -25,7 +29,13 @@ export const SCRUB_RANGE = ["clamp(top 92%)", "clamp(center 45%)"] as const;
 export function useArtMotion(
   root: RefObject<SVGSVGElement | null>,
   story: Story | null,
-  { gate = true, scroll = true, scrub, range = SCRUB_RANGE }: { gate?: boolean; scroll?: boolean; scrub?: Story; range?: readonly [string, string] } = {},
+  {
+    gate = true,
+    scroll = true,
+    scrub,
+    range = SCRUB_RANGE,
+    narrowRange,
+  }: { gate?: boolean; scroll?: boolean; scrub?: Story; range?: readonly [string, string]; narrowRange?: readonly [string, string] } = {},
 ) {
   useGSAP(
     () => {
@@ -41,15 +51,23 @@ export function useArtMotion(
           });
           story(tl, q);
         }
-        if (scrub) {
+      });
+      // Scrub: rentang untuk layar sempit (di bawah lg, ada elemen sticky yang menutup bagian atas) didaftarkan terpisah.
+      const addScrub = (media: string, r: readonly [string, string]) =>
+        mm.add(media, () => {
+          if (!scrub) return;
+          const q = gsap.utils.selector(el);
           // Ease none: posisi gambar sebanding dengan posisi scroll; scrub 0.6 menghaluskan roda dan sentuhan.
           const tl = gsap.timeline({
             defaults: { ease: "none", duration: 1 },
-            scrollTrigger: { trigger: el, start: range[0], end: range[1], scrub: 0.6 },
+            scrollTrigger: { trigger: el, start: r[0], end: r[1], scrub: 0.6 },
           });
           scrub(tl, q);
-        }
-      });
+        });
+      if (narrowRange) {
+        addScrub(`${MOTION_OK} and ${NARROW}`, narrowRange);
+        addScrub(`${MOTION_OK} and ${WIDE}`, range);
+      } else addScrub(MOTION_OK, range);
       mm.add(FINE_POINTER, () => {
         const movers = gsap.utils.toArray<SVGElement>("[data-follow]", el).map((p) => ({
           a: Number(p.dataset.follow) || 6,

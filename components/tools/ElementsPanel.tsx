@@ -48,6 +48,9 @@ interface Props {
 export function ElementsPanel({ design: d, edit, onOpenLayer, onNotice }: Props) {
   const [target, setTarget] = useState<Target>("bubble");
   const surface = surfaceOf(d, target);
+  // Tab dan selotip nama duduk di luar kotak bubble; bentuk atau gigitan yang memakai clip-path atau mask akan memotongnya, jadi CSS melepasnya.
+  const tabMode = d.nameStyle.tab.mode;
+  const hidesShape = target === "bubble" && (tabMode === "tab" || tabMode === "tape") && d.message.layout !== "free" && (surface.shape !== "round" || surface.decorations.some((x) => x.kind === "notch"));
 
   const setSurface = (fn: (s: Surface) => Surface, key: string) =>
     edit((x) => (target === "bubble" ? { ...x, bubble: { ...x.bubble, ...fn(x.bubble) } } : { ...x, [target]: { ...x[target], surface: fn(x[target].surface) } }), `${target}.${key}`);
@@ -82,6 +85,11 @@ export function ElementsPanel({ design: d, edit, onOpenLayer, onNotice }: Props)
             <SliderField label="Cut size" value={surface.cut} min={4} max={28} unit="px" onChange={(cut) => setSurface((s) => ({ ...s, cut }), "cut")} />
             <p className="text-xs text-ink-3">Bentuk ini memotong sudut dengan clip-path, jadi Glow dan Hard shadow yang keluar dari kotak ikut terpotong.</p>
           </>
+        ) : null}
+        {hidesShape ? (
+          <p role="status" className="text-xs text-ink-2">
+            Nama sedang berupa {tabMode === "tab" ? "tab" : "selotip"} di luar kotak bubble, jadi bentuk Slant, Chamfer, dan gigitan tiket tidak dipakai di bubble utama. Pilih layer Name lalu ubah Blok nama ke Title bar atau Teks untuk memakainya.
+          </p>
         ) : null}
       </Section>
 

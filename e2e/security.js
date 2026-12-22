@@ -1,5 +1,6 @@
 // Uji keamanan di browser: tidak ada permintaan ke host gambar luar sebelum user setuju, XSS, CSP, header, dan pesan asing.
 const { chromium } = require("playwright-core");
+const { DEFAULT } = require("./templates");
 const BASE = process.env.BASE_URL || "http://localhost:3100/";
 const TRACKER = "pelacak.example.net";
 const results = [];
@@ -44,7 +45,7 @@ function ok(name, cond, detail = "") {
   await p.waitForTimeout(3500);
   ok("pertanyaan tampil dengan nama host dan peringatan IP", (await p.getByText("Desain ini memuat gambar dari alamat luar").count()) === 1 && (await p.getByText(TRACKER).count()) >= 1 && (await p.getByText(/alamat IP-mu/).count()) === 1);
   ok("SEBELUM setuju: nol permintaan jaringan ke host pelacak", hits.list.length === 0, hits.list.join(","));
-  ok("desain belum dibuka (masih Crystal) dan CSS tidak memuat host luar", (await p.inputValue("#design-name")) === "Crystal" && !(await p.locator("pre code").first().textContent()).includes(TRACKER));
+  ok("desain belum dibuka (masih " + DEFAULT.name + ") dan CSS tidak memuat host luar", (await p.inputValue("#design-name")) === DEFAULT.name && !(await p.locator("pre code").first().textContent()).includes(TRACKER));
   ok("alamat #d= dibersihkan walau menunggu keputusan", !(await p.evaluate(() => location.hash)));
   await p.getByRole("button", { name: "Buka tanpa gambar" }).click();
   await p.waitForTimeout(3000);

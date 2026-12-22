@@ -84,7 +84,7 @@ describe("berkas art", () => {
   });
 });
 
-describe.each(Object.entries(ARTS))("%s scrub", (_, Art) => {
+describe.each(Object.entries(ARTS))("%s scrub", (name, Art) => {
   // Adegan mengikuti scroll: satu trigger scrub per art; hanya transform, tanpa opacity.
   const scrubOf = () => ScrollTrigger.getAll().find((st) => st.vars.scrub);
 
@@ -114,12 +114,13 @@ describe.each(Object.entries(ARTS))("%s scrub", (_, Art) => {
       if (!el.hasAttribute("data-progress-line")) expect(Number(gsap.getProperty(el, "scaleX"))).toBeGreaterThanOrEqual(0.3);
       expect(Number(gsap.getProperty(el, "scaleY"))).toBeGreaterThanOrEqual(0.3);
     }
-    // Hero memakai to (berangkat dari DOM), bab lain from (tiba di DOM): salah satu ujung harus identitas.
+    // Hero memakai to (berangkat dari DOM): identitas di progress 0. Empat art lain memakai from (tiba di DOM): identitas di progress 1.
     const ident = (p: number) => {
       tl.progress(p);
       return moved.every((el) => ["x", "y", "rotation"].every((k) => Math.abs(Number(gsap.getProperty(el, k))) < 0.01) && Math.abs(Number(gsap.getProperty(el, "scaleX")) - 1) < 0.01);
     };
-    expect(ident(0) || ident(1)).toBe(true);
+    if (name === "HeroArt") expect(ident(0)).toBe(true);
+    else expect(ident(1)).toBe(true);
     unmount();
   });
 });

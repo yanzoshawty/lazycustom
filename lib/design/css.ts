@@ -272,7 +272,8 @@ function tailDecls(s: Surface, t: Extract<Decoration, { kind: "tail" }>): Decl[]
     ["border-radius", "0"],
     ["background", fill],
     ["transform", "rotate(45deg)"],
-    ...ANCHOR_RESET.filter(([p]) => p !== "transform"),
+    // Sisi yang tidak dipakai dikembalikan ke auto; sisi yang dipakai langsung diberi nilainya.
+    ...ANCHOR_RESET.filter(([p]) => p !== "transform" && !place.some(([q]) => q === p)),
     ...place,
   ];
 }
@@ -985,16 +986,17 @@ export function generateCss(d: Design): string {
   return d.row.autoScale ? scaleLengths(css, d.row.refWidth) : css;
 }
 
-/** Bubble miring seperti kertas tempel: baris genap miring ke arah sebaliknya. */
+/**
+ * Bubble miring seperti kertas tempel, satu arah untuk semua. Arah tidak boleh bergantung pada urutan baris
+ * (nth-child): YouTube membuang pesan lama dari atas, sehingga semua indeks bergeser dan catatan melompat.
+ */
 function bubbleTiltCss(d: Design): string[] {
   const t = d.bubble.tilt;
   if (!d.bubble.show || t === 0) return [];
   const M = SEL.text;
   return [
     "/* Bubble miring */\n" +
-      rule(`${M} #content`, [["transform", `rotate(${t}deg)`], ["transform-origin", "left center"]]) +
-      "\n" +
-      rule(`${M}:nth-child(even) #content`, [["transform", `rotate(${-t}deg)`]]),
+      rule(`${M} #content`, [["transform", `rotate(${t}deg)`], ["transform-origin", "left center"]]),
   ];
 }
 
@@ -1066,8 +1068,13 @@ function nameTabCss(d: Design): string[] {
       ]),
     );
   }
+  // Tab dan selotip duduk di luar kotak bubble: clip-path atau mask (bentuk miring/chamfer, gigitan tiket) akan memotongnya.
+  // Tab yang tetap terlihat lebih penting daripada sudut bentuk, jadi bentuk itu dilepas selama nama berupa tab atau selotip.
+  const outside = tab.mode !== "bar";
+  const cropped = [b, ...Object.values(d.roleBubbles).map((o) => o?.surface)].some((s) => !!s && (!!shapeClip(s) || !!notchMask(s)));
+  const uncrop: Decl[] = outside && b.show && cropped ? [["clip-path", "none"], ["-webkit-mask", "none"], ["mask", "none"]] : [];
   // Lebar minimum supaya nama biasa tetap utuh di atas pesan pendek seperti "gg".
-  parts.push(rule(content, [...room, ["min-width", "10em"]]));
+  parts.push(rule(content, [...room, ["min-width", "10em"], ...uncrop]));
   // Avatar ikut turun sejajar bubble, bukan sejajar tab.
   if (d.avatar.show && d.row.avatarPosition !== "top" && tab.mode !== "bar") {
     const top = room.find(([p]) => p === "margin-top");

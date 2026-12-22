@@ -45,8 +45,7 @@ const waitMessages = async (loc, n, step = "") => (await frameOf(loc)).waitForFu
 
 async function main() {
   try { await fetch(BASE); } catch { throw new Error("server tidak terjangkau di " + BASE + ": jalankan next dev -p 3100 dulu"); }
-  const ids = [...fs.readFileSync(path.join(ROOT, "lib/design/templates.ts"), "utf8").matchAll(/^\s*\{ id: "([\w-]+)", name:/gm)].map((m) => m[1]);
-  if (!ids.length) throw new Error("template tidak ditemukan di templates.ts");
+  const ids = require("./templates").list.map((t) => t.id);
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await launch();
   try {

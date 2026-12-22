@@ -415,7 +415,7 @@ function mascot(): Design {
   });
 }
 
-/** Kertas Tempel: catatan kuning miring bergantian, nama di selotip; owner menulis dengan tinta pulpen biru, moderator di kartu putih. */
+/** Kertas Tempel: catatan kuning miring, nama di selotip; owner menulis dengan tinta pulpen biru, moderator di kartu putih. */
 function sticky(): Design {
   const note = (fill: string, o: Partial<Surface> = {}) => surface({ fill: solid(fill, 100), radius: 2, padding: 12, shadow: "soft", shadowColor: "#000000", ...o });
   const yellow = "#F6DF6B";
@@ -547,8 +547,8 @@ function comic(): Design {
 function plain(): Design {
   return make("plain", "Polos", {
     edge: "soft",
-    // Tanpa hue: nama abu terang, pesan putih. Peran tampil lewat lencana YouTube.
-    nameStyle: { ...BASE.nameStyle, colors: { viewer: "#C9CFD8", member: "#C9CFD8", moderator: "#C9CFD8", owner: "#C9CFD8" } },
+    // Tanpa hue: empat tingkat abu, makin terang makin tinggi perannya (owner putih seperti pesan, tapi tebal). Semua minimal 7:1 di atas hitam.
+    nameStyle: { ...BASE.nameStyle, colors: { viewer: "#A8AFBA", member: "#C9CFD8", moderator: "#E8EBEF", owner: "#FFFFFF" } },
     text: { ...BASE.text, color: "#FFFFFF", weight: 600 },
   });
 }
@@ -568,10 +568,10 @@ export const TEMPLATES: Template[] = [
   { id: "terminal", name: "Terminal Log", tagline: "Kolom jam, <nama>, pesan; peran lewat tebal strip kiri", palette: { bg: "#1A1814", text: "#E6E1D6", brand: "#7FD69A" }, design: terminal() },
   { id: "clock", name: "Jam Besar", tagline: "Jam kirim besar di kolom kiri, baris menyambung bergaris", palette: { bg: "#151619", text: "#F1EFEA", brand: "#EE7B30" }, design: clock() },
   { id: "mascot", name: "Kucing", tagline: "Kucing mengintip di pojok bubble, beda kucing tiap peran", palette: { bg: "#FFF4E4", text: "#3A2A20", brand: "#6E8B3D" }, design: mascot() },
-  { id: "sticky", name: "Kertas Tempel", tagline: "Catatan miring bergantian, nama di selotip", palette: { bg: "#F6DF6B", text: "#2B2418", brand: "#F6DF6B", accent: "#2E4A9E" }, design: sticky() },
+  { id: "sticky", name: "Kertas Tempel", tagline: "Catatan kuning miring, nama di selotip", palette: { bg: "#F6DF6B", text: "#2B2418", brand: "#F6DF6B", accent: "#2E4A9E" }, design: sticky() },
   { id: "ticket", name: "Tiket", tagline: "Header dan isi dipisah garis sobek, stub ungu menebal per peran", palette: { bg: "#FBF3E4", text: "#2A2118", brand: "#5E44A0" }, design: ticket() },
   { id: "comic", name: "Komik", tagline: "Balon ucapan berekor ke avatar, Super Chat jadi kotak narasi", palette: { bg: "#FFFFFF", text: "#111111", brand: "#C8281F" }, design: comic() },
-  { id: "plain", name: "Polos", tagline: "Tanpa bubble: teks bersih bertepi lembut", palette: { bg: "#000000", text: "#FFFFFF", brand: null }, design: plain() },
+  { id: "plain", name: "Polos", tagline: "Tanpa bubble: teks bersih bertepi lembut", palette: { bg: "#000000", text: "#FFFFFF", brand: null, accent: "#A8AFBA" }, design: plain() },
 ];
 
 export const DEFAULT_TEMPLATE_ID = "crystal" as const;

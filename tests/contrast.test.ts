@@ -202,3 +202,29 @@ describe("kontras token antarmuka", () => {
     min("line-strong", "bg", 3, "batas isian / bg");
   });
 });
+
+describe("peran terbedakan", () => {
+  // Yang terlihat di pesan: warna nama, bubble peran (isi, tepi, dekorasi, bentuk), dan warna teks peran.
+  const look = (d: Design, r: "viewer" | "member" | "moderator" | "owner") => {
+    const o = r === "viewer" ? null : d.roleBubbles[r];
+    return JSON.stringify([d.nameStyle.colors[r === "viewer" ? "viewer" : r] ?? d.nameStyle.colors.viewer, o?.surface ?? null, o?.textColor ?? null]);
+  };
+  // Hanya lencana YouTube (ikon kunci inggris, centang) yang membedakan member dari penonton di template ini.
+  const BADGE_ONLY_MEMBER = ["window", "sticky", "comic"];
+
+  it.each(TEMPLATES)("$id: owner dan moderator berbeda dari penonton, dan moderator berbeda dari member", ({ design: d }) => {
+    expect(look(d, "owner")).not.toBe(look(d, "viewer"));
+    expect(look(d, "moderator")).not.toBe(look(d, "viewer"));
+    expect(look(d, "moderator")).not.toBe(look(d, "member"));
+  });
+
+  it.each(TEMPLATES)("$id: member berbeda dari penonton, kecuali template yang mengandalkan lencana YouTube", ({ id, design: d }) => {
+    if (BADGE_ONLY_MEMBER.includes(id)) expect(look(d, "member")).toBe(look(d, "viewer"));
+    else expect(look(d, "member")).not.toBe(look(d, "viewer"));
+  });
+
+  it("Polos: nama tiap peran minimal 7:1 di atas latar palet", () => {
+    const t = TEMPLATES.find((x) => x.id === "plain")!;
+    for (const [role, c] of Object.entries(t.design.nameStyle.colors)) expect(contrastRatio(c!, t.palette.bg), role).toBeGreaterThanOrEqual(7);
+  });
+});

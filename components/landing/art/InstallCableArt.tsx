@@ -20,7 +20,7 @@ export function InstallCableArt({ className = "" }: { className?: string }) {
     // Pembawa pesan berjalan dari meja melewati batu 1 sampai 4 seiring scroll, jalur beraksen tergambar di
     // belakangnya (skala, bukan dash), langkahnya mengayun, lalu dekrit di papan membesar saat ia tiba.
     scrub: (tl, q) => {
-      tl.from(q(".i-path"), { scaleX: 0.02, transformOrigin: "0% 50%", duration: 4 }, 0)
+      tl.from(q(".i-path"), { scaleX: 0, transformOrigin: "0% 50%", duration: 4 }, 0)
         .from(q(".i-walker"), { x: -184, duration: 4 }, 0)
         .fromTo(q(".i-step"), { y: 0 }, { y: -3, duration: 0.25, yoyo: true, repeat: 15, ease: "sine.inOut" }, 0)
         .from(q(".i-decree"), { scale: 0.5, transformOrigin: "50% 0%", duration: 0.6 }, 3.4);

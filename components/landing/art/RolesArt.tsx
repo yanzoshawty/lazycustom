@@ -25,6 +25,9 @@ export function RolesArt({ className = "" }: { className?: string }) {
         tl.from(c.querySelector(".r-say"), { scale: 0.4, y: 8, transformOrigin: "0% 100%" }, i * 0.45 + 0.4);
       });
     },
+    // Di bawah lg preview menempel di atas (sekitar 335 px di 360 lebar, 415 px di 768): adegan harus selesai
+    // saat art masih di bawahnya, bukan di tengah layar.
+    narrowRange: ["clamp(top 98%)", "clamp(top 66%)"],
   });
 
   return (

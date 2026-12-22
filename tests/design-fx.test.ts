@@ -544,12 +544,12 @@ describe("template memakai ide strukturnya di CSS keluaran", () => {
     expect(generateCss(d)).toMatch(/#content::after \{[^}]*background: url\("data:image\/svg\+xml,/);
   });
 
-  it("Kertas Tempel: bubble miring bergantian dan nama di selotip", () => {
+  it("Kertas Tempel: bubble miring satu arah dan nama di selotip", () => {
     const d = t("sticky");
     expect(d.nameStyle.tab.mode).toBe("tape");
     const c = section(generateCss(d), "Bubble miring");
     expect(c).toMatch(/#content \{[^}]*rotate\(-2deg\)/);
-    expect(c).toMatch(/:nth-child\(even\) #content \{[^}]*rotate\(2deg\)/);
+    expect(c).not.toContain("nth-child");
   });
 
   it("Tiket: gigitan mask dan garis sobek di batas header dan isi, juga di kartu Super Chat", () => {

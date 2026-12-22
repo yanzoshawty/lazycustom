@@ -49,9 +49,9 @@ export function HeroArt({ className = "" }: { className?: string }) {
           back={
             <>
               <g className="h-roll">
-              <path d="M-36 -60H-13V-18H-36Z" fill="var(--surface)" {...INK} />
-              <path d="M-31 -50H-18M-31 -42H-20M-31 -34H-18M-31 -26H-23" fill="none" {...INK} strokeWidth="2" opacity="0.6" />
-              <rect x="-39" y="-22" width="29" height="7" rx="3.5" fill="var(--bg)" {...INK} />
+                <path d="M-36 -60H-13V-18H-36Z" fill="var(--surface)" {...INK} />
+                <path d="M-31 -50H-18M-31 -42H-20M-31 -34H-18M-31 -26H-23" fill="none" {...INK} strokeWidth="2" opacity="0.6" />
+                <rect x="-39" y="-22" width="29" height="7" rx="3.5" fill="var(--bg)" {...INK} />
               </g>
               {/* Gulungan atas tetap di tempat (dipegang tangan), perkamen membuka ke bawah darinya. */}
               <rect x="-39" y="-65" width="29" height="7" rx="3.5" fill="var(--bg)" {...INK} />

@@ -1,5 +1,6 @@
 // Uji browser: gambar dan GIF (pin, bingkai avatar, panel), upload, jarak nominal, dan CSP.
 const { chromium } = require("playwright-core");
+const { T } = require("./templates");
 const path = require("path");
 const zlib = require("zlib");
 
@@ -178,14 +179,14 @@ function ok(name, cond, detail = "") {
 
   // ---------- desain baru dari template ----------
   await p.getByRole("tab", { name: "Templates" }).click();
-  await p.getByRole("button", { name: "Buat desain baru dari template Grid" }).click();
+  await p.getByRole("button", { name: `Buat desain baru dari template ${T.terminal.name}` }).click();
   await p.waitForTimeout(400);
-  ok("Buat desain baru dari template: desain baru aktif tanpa gambar unggahan", (await p.inputValue("#design-name")) === "New design" && !/disingkat/.test(await p.locator("pre code").first().textContent()) && (await p.locator("pre code").first().textContent()).includes("Rajdhani"));
+  ok("Buat desain baru dari template: desain baru aktif tanpa gambar unggahan", (await p.inputValue("#design-name")) === "New design" && !/disingkat/.test(await p.locator("pre code").first().textContent()) && (await p.locator("pre code").first().textContent()).includes("family=JetBrains+Mono"));
   await p.getByRole("tab", { name: "Designs" }).click();
   await p.getByRole("button", { name: "New", exact: true }).click();
   await p.waitForTimeout(300);
   await p.getByRole("tab", { name: "Templates" }).click();
-  ok("New membuat desain kosong (Plain, tanpa bubble)", !/box-shadow: 0 0 18px/.test(await p.locator("pre code").first().textContent()) && (await p.getByRole("button", { name: "Pakai template Plain" }).getAttribute("aria-pressed")) === "true");
+  ok(`New membuat desain kosong (${T.plain.name}, tanpa bubble)`, !/box-shadow: 0 0 18px/.test(await p.locator("pre code").first().textContent()) && (await p.getByRole("button", { name: `Pakai template ${T.plain.name}` }).getAttribute("aria-pressed")) === "true");
   ok("tidak ada pelanggaran CSP sepanjang sesi", csp.length === 0, csp.join(" | "));
 
   await p.screenshot({ path: "/home/claude/lazycustom/shots/img-final.png" }).catch(() => {});

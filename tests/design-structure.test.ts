@@ -158,6 +158,37 @@ describe("nama sebagai blok dan bubble miring", () => {
     expect(c).toMatch(/margin-top: 0\.6em/);
   });
 
+  it("tilt tidak bergantung pada urutan baris: tidak ada nth-child, dan membuang pesan pertama tidak mengubah miring yang lain", () => {
+    const d = designFromTemplate("sticky");
+    d.row.autoScale = false;
+    const css = generateCss(d);
+    expect(css).not.toMatch(/nth-|first-child|last-child/);
+    const host = document.createElement("div");
+    host.innerHTML = '<style></style>' + Array.from({ length: 5 }, (_, i) => `<yt-live-chat-text-message-renderer id="m${i}"><div id="content">x</div></yt-live-chat-text-message-renderer>`).join("");
+    host.querySelector("style")!.textContent = css;
+    document.body.append(host);
+    const tilt = () => [...host.querySelectorAll("yt-live-chat-text-message-renderer")].map((r) => [r.id, getComputedStyle(r.querySelector("#content")!).transform]);
+    const before = tilt();
+    expect(before.every(([, t]) => t === "rotate(-2deg)"), "setiap catatan miring").toBe(true);
+    host.querySelector("#m0")!.remove();
+    expect(tilt()).toEqual(before.slice(1));
+    host.remove();
+  });
+
+  it("tab dan selotip tetap terlihat saat bubble berbentuk atau bergigitan; title bar tidak perlu", () => {
+    for (const [mode, expected] of [["tab", true], ["tape", true], ["bar", false]] as const) {
+      for (const make of [(d: Design) => (d.bubble.shape = "chamfer"), (d: Design) => (d.bubble.decorations = [NOTCH])]) {
+        const d = base();
+        d.bubble.show = true;
+        make(d);
+        d.nameStyle.tab = { mode, text: "#FFFFFF", radius: 4 };
+        const c = section(generateCss(d), "Nama sebagai tab");
+        const reset = /#content \{[^}]*clip-path: none[^;]*;[^}]*mask: none/.test(c);
+        expect(reset, mode).toBe(expected);
+      }
+    }
+  });
+
   it("tepi teks mati: blok nama tidak menulis text-shadow", () => {
     const d = base();
     d.edge = "none";

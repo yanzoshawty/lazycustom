@@ -279,7 +279,7 @@ function LayerFields({ design: d, layer, edit, dragMode, onDragMode }: Required<
             {d.bubble.show ? (
               <>
                 <ToggleField label="Role tint" hint="Member, moderator, dan owner mendapat sedikit warna sesuai peran." checked={d.bubble.roleTint} onChange={(roleTint) => edit((x) => ({ ...x, bubble: { ...x.bubble, roleTint } }))} />
-                <SliderField label="Miring" hint="Baris genap miring ke arah sebaliknya, seperti kertas tempel." value={d.bubble.tilt} min={-6} max={6} unit={"\u00b0"} onChange={(tilt) => edit((x) => ({ ...x, bubble: { ...x.bubble, tilt } }), "bubble.tilt")} />
+                <SliderField label="Miring" hint="Semua bubble miring ke arah yang sama, seperti kertas tempel." value={d.bubble.tilt} min={-6} max={6} unit={"\u00b0"} onChange={(tilt) => edit((x) => ({ ...x, bubble: { ...x.bubble, tilt } }), "bubble.tilt")} />
               </>
             ) : null}
           </Section>

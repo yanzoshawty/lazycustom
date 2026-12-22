@@ -1,4 +1,5 @@
 const { chromium } = require("playwright-core");
+const { T, DEFAULT } = require("./templates");
 const fs = require("fs");
 const BASE = process.env.BASE_URL || "http://localhost:3100/";
 const results = [];
@@ -70,7 +71,7 @@ function ok(name, cond, detail = "") {
   await p.waitForTimeout(500);
   await p.fill("#design-name", "Desain Dibagikan");
   await p.getByRole("tab", { name: "Templates" }).click();
-  await p.getByRole("button", { name: "Pakai template Broadsheet" }).click();
+  await p.getByRole("button", { name: `Pakai template ${T.clock.name}` }).click();
   await p.getByRole("tab", { name: "Designs" }).click();
   await p.getByRole("button", { name: "Buat link Share" }).click();
   const link = await p.getByLabel("Link Share desain").inputValue();
@@ -86,10 +87,10 @@ function ok(name, cond, detail = "") {
   const other = await newPage();
   await other.p.goto(link, { waitUntil: "load" });
   await other.p.waitForTimeout(1200);
-  ok("membuka link Share: desain Broadsheet dengan nama asli", (await other.p.inputValue("#design-name")) === "Desain Dibagikan");
+  ok(`membuka link Share: desain ${T.clock.name} dengan nama asli`, (await other.p.inputValue("#design-name")) === "Desain Dibagikan");
   ok("pemberitahuan desain dari link Share muncul", (await other.p.getByText(/dibuka sebagai desain baru/).count()) === 1);
   ok("alamat dibersihkan dari hash", !(await other.p.evaluate(() => location.hash)));
-  ok("CSS desain terbagi memakai font Fraunces (Broadsheet)", (await cssText(other.p)).includes("family=Fraunces"));
+  ok(`CSS desain terbagi memakai font Chakra Petch (${T.clock.name})`, (await cssText(other.p)).includes("family=Chakra+Petch"));
   ok("desain bersama tersimpan sebagai desain baru", await (async () => { await other.p.getByRole("tab", { name: "Designs" }).click(); return (await other.p.getByText("My Designs (2/20)").count()) === 1; })());
   await other.ctx.close();
 
@@ -97,7 +98,7 @@ function ok(name, cond, detail = "") {
   await bad.p.goto(BASE + "#d=z.rusakrusak", { waitUntil: "load" });
   await bad.p.waitForTimeout(1000);
   ok("link Share rusak menampilkan pesan error dengan kode laporan", (await bad.p.getByText("Link Share tidak bisa dibuka").count()) === 1 && (await bad.p.getByText(/Kode laporan: LC-/).count()) === 1);
-  ok("link rusak tidak membuat desain baru", (await bad.p.inputValue("#design-name")) === "Crystal");
+  ok("link rusak tidak membuat desain baru", (await bad.p.inputValue("#design-name")) === DEFAULT.name);
   await bad.ctx.close();
   const huge = await newPage();
   await huge.p.goto(BASE + "#d=z." + "A".repeat(13000), { waitUntil: "load" });

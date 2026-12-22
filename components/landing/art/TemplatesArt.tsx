@@ -1,87 +1,65 @@
 "use client";
 
 import { useRef } from "react";
+import { Figure } from "./Figure";
 import { bubble, INK, useArtMotion } from "./useArtMotion";
 
+const G = 182;
+// Tiga gaya bubble di rak, isi sama, bentuk beda: membulat crystal, kotak bergaris tebal, pil beraksen.
+const STYLES = [
+  { x: 186, fill: "var(--crystal)", line: "var(--on-crystal)", r: 7, w: 2.5 },
+  { x: 230, fill: "var(--bg)", line: "var(--text)", r: 1, w: 4.5 },
+  { x: 274, fill: "var(--accent)", line: "var(--on-accent)", r: 11, w: 2.5 },
+] as const;
+
 /**
- * Relevansi: bab Template. Kuas mencelup palet lalu menyapu bubble, dan gaya bubble berganti (kristal,
- * garis tegas, pil beraksen): satu chat, banyak gaya, seperti memilih template lalu mengubah warnanya.
+ * Relevansi: bab Template. Juru tulis di depan rak perkamen; tiap perkamen memuat satu gaya bubble, dan di
+ * mejanya ia menulis ulang pesan yang sama dengan gaya yang dipilih: satu chat, banyak gaya, lalu warna
+ * dan tinta (tiga botol di rak bawah) yang diganti di editor.
  */
 export function TemplatesArt({ className = "" }: { className?: string }) {
   const root = useRef<SVGSVGElement>(null);
   useArtMotion(root, (tl, q) => {
-    const [a, b, c] = q(".t-look");
-    const brush = q(".t-brush");
-    tl.from(q(".t-palette"), { x: -20, opacity: 0, duration: 0.5 })
-      .fromTo(a, { opacity: 1 }, { opacity: 1, duration: 0.01 })
-      .fromTo(c, { opacity: 0 }, { opacity: 0, duration: 0.01 }, "<")
-      .from(
-        brush,
-        {
-          x: 60,
-          y: -40,
-          rotate: 20,
-          transformOrigin: "50% 100%",
-          duration: 0.6,
-        },
-        "<",
-      )
-      // Celup warna kedua, sapu bubble, gaya berganti; lalu warna ketiga.
-      .to(brush, { x: -199, y: -43, duration: 0.5, ease: "power2.inOut" })
-      .to(brush, { x: 0, y: 0, duration: 0.5, ease: "power2.inOut" })
-      .to(brush, {
-        x: -40,
-        duration: 0.25,
-        yoyo: true,
-        repeat: 1,
-        ease: "sine.inOut",
-      })
-      .to(a, { opacity: 0, duration: 0.25 }, "<0.15")
-      .fromTo(b, { opacity: 0 }, { opacity: 1, duration: 0.25 }, "<")
-      .to(brush, { x: -227, y: 1, duration: 0.5, ease: "power2.inOut" }, "+=0.25")
-      .to(brush, { x: 0, y: 0, duration: 0.5, ease: "power2.inOut" })
-      .to(brush, {
-        x: -40,
-        duration: 0.25,
-        yoyo: true,
-        repeat: 1,
-        ease: "sine.inOut",
-      })
-      .to(b, { opacity: 0, duration: 0.25 }, "<0.15")
-      .to(c, { opacity: 1, duration: 0.25 }, "<");
+    tl.from(q(".t-sheet"), { y: -12, stagger: 0.12, duration: 0.5 }).from(
+      q(".t-ink"),
+      { scaleX: 0, transformOrigin: "0% 50%", duration: 0.8, ease: "power2.inOut" },
+      "-=0.2",
+    );
   });
 
   return (
     <svg ref={root} viewBox="0 0 320 190" width="320" height="190" aria-hidden="true" className={`h-auto w-full ${className}`}>
-      <g className="t-palette">
-        <path d="M18 120c-10-40 20-80 66-80s70 30 56 56c-8 14-30 6-34 22-4 18 14 30-8 40-40 18-72-4-80-38z" fill="var(--surface)" {...INK} />
-        <circle cx="54" cy="78" r="10" fill="var(--crystal)" {...INK} />
-        <circle cx="90" cy="70" r="10" fill="var(--bg)" {...INK} />
-        <circle cx="62" cy="114" r="10" fill="var(--accent)" {...INK} />
-      </g>
-      {/* Tiga gaya bubble yang sama isinya; hanya satu tampil pada satu waktu. Akhir (dan versi diam): pil beraksen. */}
-      <g data-follow="6">
-        <g className="t-look" opacity="0">
-          <path d={bubble(160, 56, 140, 62, 14)} fill="var(--crystal)" {...INK} />
-          <rect x="176" y="72" width="50" height="9" rx="4.5" fill="var(--on-crystal)" />
-          <rect x="176" y="92" width="96" height="9" rx="4.5" fill="var(--on-crystal)" opacity="0.6" />
+      <path d={`M4 ${G + 1}H316`} fill="none" {...INK} opacity="0.35" />
+      {/* Rak: palang perkamen di atas, papan botol tinta di bawah. */}
+      <path d={`M178 34H312M180 34V${G}M310 34V${G}M180 150H310`} fill="none" {...INK} />
+      {STYLES.map((s, i) => (
+        <g key={i} className="t-sheet">
+          <path d={`M${s.x} 40H${s.x + 38}V112H${s.x}Z`} fill="var(--surface)" {...INK} />
+          <rect x={s.x - 3} y="35" width="44" height="8" rx="4" fill="var(--bg)" {...INK} />
+          <path d={bubble(s.x + 5, 60, 28, 22, s.r)} fill={s.fill} stroke="var(--text)" strokeWidth={s.w} strokeLinejoin="round" />
+          <rect x={s.x + 11} y="68" width="14" height="5" rx={s.r > 2 ? 2.5 : 0} fill={s.line} />
+          <path d={`M${s.x + 8} 96H${s.x + 30}M${s.x + 8} 104H${s.x + 24}`} fill="none" {...INK} strokeWidth="2" opacity="0.5" />
+          <path d={`M${s.x + 10} 150v-14h18v14`} fill={s.fill} {...INK} />
+          <rect x={s.x + 14} y="130" width="10" height="6" fill="var(--text)" />
         </g>
-        <g className="t-look" opacity="0">
-          <path d={bubble(160, 56, 140, 62, 2)} fill="var(--bg)" stroke="var(--text)" strokeWidth="5" strokeLinejoin="round" />
-          <rect x="176" y="72" width="50" height="9" fill="var(--text)" />
-          <rect x="176" y="92" width="96" height="9" fill="var(--text)" opacity="0.6" />
-        </g>
-        <g className="t-look">
-          <path d={bubble(160, 56, 140, 62, 28)} fill="var(--accent)" {...INK} />
-          <rect x="180" y="72" width="50" height="9" rx="4.5" fill="var(--on-accent)" />
-          <rect x="180" y="92" width="92" height="9" rx="4.5" fill="var(--on-accent)" opacity="0.6" />
-        </g>
+      ))}
+      {/* Meja tulis miring dengan lembar yang sedang ditulis: gaya pil beraksen yang dipilih. */}
+      <path d={`M124 104V${G - 2}M108 ${G - 1}H140`} fill="none" {...INK} strokeWidth="4" />
+      <path d="M94 104L154 90L156 98L96 112Z" fill="var(--surface-2)" {...INK} />
+      <path d="M102 102L148 91.5L144 74L98 84.5Z" fill="var(--surface)" {...INK} />
+      <g transform="rotate(-12.8 102 102)">
+        <path className="t-ink" d={bubble(108, 82, 36, 16, 8)} fill="var(--accent)" {...INK} strokeWidth="2" />
       </g>
-      <g className="t-brush">
-        <path d="M252 168l20-34" fill="none" {...INK} strokeWidth="7" />
-        <path d="M270 138l8-14 10 6-8 14z" fill="var(--surface)" {...INK} />
-        <path d="M278 124l6-10c2-4 8-4 10 0l-4 10z" fill="var(--accent)" {...INK} />
-      </g>
+      <Figure
+        x={64}
+        y={G}
+        s={1.15}
+        coat="var(--bg)"
+        hat="coif"
+        long
+        near={{ d: "M6 -71Q22 -60 33 -68", hand: [33, -68] }}
+        held={<path d="M33 -70L36 -80C40 -92 48 -94 46 -86C44 -80 40 -76 35 -68Z" fill="var(--bg)" {...INK} strokeWidth="2" />}
+      />
     </svg>
   );
 }

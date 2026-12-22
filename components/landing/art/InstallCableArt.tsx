@@ -1,70 +1,78 @@
 "use client";
 
 import { useRef } from "react";
+import { Figure } from "./Figure";
 import { bubble, INK, LABEL, useArtMotion } from "./useArtMotion";
 
+const G = 168;
+// Batu jarak di tepi jalan, satu per langkah pasang; nomornya sama dengan daftar di bawah art.
+const STONES = [40, 104, 168, 232] as const;
+
 /**
- * Relevansi: bab Cara pasang. Kabel menyambung URL chat ke sumber Browser di OBS, lalu bubble chat muncul
- * di layar siaran: urutan pasang yang dijelaskan langkah 3 dan 4, dalam satu gambar.
+ * Relevansi: bab Cara pasang. Dari meja juru tulis (desain dan salin CSS) pembawa pesan berjalan melewati
+ * empat batu jarak, langkah 1 sampai 4, ke papan pengumuman bertuliskan Browser: Browser Source di OBS.
+ * Dekrit yang ditempel di papan memuat bubble chat, jadi tempel CSS = pesan tampil di siaran.
  */
-// Label 16 di viewBox 340: tetap >= 12 px efektif sampai lebar art 255 px (layar 360 memberi ~328 px).
+// Label 15 di viewBox 340: tetap >= 12 px efektif sampai lebar art 272 px (layar 360 memberi ~328 px).
 export function InstallCableArt({ className = "" }: { className?: string }) {
   const root = useRef<SVGSVGElement>(null);
   useArtMotion(root, (tl, q) => {
-    const cable = q(".i-cable")[0] as SVGPathElement;
-    const len = typeof cable.getTotalLength === "function" ? cable.getTotalLength() : 200;
-    tl.from(q(".i-win"), { y: 16, opacity: 0, stagger: 0.15, duration: 0.5 })
-      // Kabel tergambar dari URL ke Browser (seperti garis yang dimuat), baru kemudian sumbernya menyala.
-      .fromTo(
-        cable,
-        { strokeDasharray: len, strokeDashoffset: len },
-        {
-          strokeDashoffset: 0,
-          duration: 0.9,
-          ease: "power2.inOut",
-          clearProps: "strokeDasharray,strokeDashoffset",
-        },
-      )
-      .from(q(".i-plug"), { scale: 0, transformOrigin: "50% 50%", duration: 0.25, stagger: 0.6 }, "<")
-      .from(q(".i-on"), { opacity: 0, duration: 0.3 })
-      .from(q(".i-bub"), {
-        scale: 0,
-        transformOrigin: "0% 100%",
-        duration: 0.4,
-        stagger: 0.2,
-        ease: "back.out(1.7)",
-      });
+    tl.from(q(".i-path"), { scaleX: 0, transformOrigin: "0% 50%", duration: 1.4, ease: "power1.inOut" })
+      .from(q(".i-walker"), { x: -184, duration: 1.4, ease: "power1.inOut" }, "<")
+      .from(q(".i-decree"), { scale: 0.4, transformOrigin: "50% 0%", duration: 0.4, ease: "back.out(1.6)" });
   });
 
   return (
-    <svg ref={root} viewBox="0 0 340 190" width="340" height="190" aria-hidden="true" className={`h-auto w-full ${className}`}>
-      <g className="i-win">
-        <text x="10" y="86" {...LABEL} fontSize={16} fill="var(--text)">
-          URL
-        </text>
-        <path d={bubble(8, 96, 120, 34, 8)} fill="var(--surface)" {...INK} />
-        <path d="M22 113h70" fill="none" {...INK} opacity="0.5" />
+    <svg ref={root} viewBox="0 0 340 200" width="340" height="200" aria-hidden="true" className={`h-auto w-full ${className}`}>
+      <path d={`M4 ${G + 1}H336`} fill="none" {...INK} opacity="0.35" />
+      <path className="i-path" d={`M40 ${G + 1}H240`} fill="none" stroke="var(--accent)" strokeWidth="4" strokeLinecap="round" />
+      {STONES.map((x, i) => (
+        <g key={x}>
+          <circle cx={x} cy={G + 16} r="9.5" fill="var(--bg)" {...INK} strokeWidth="2" />
+          <text x={x} y={G + 21} textAnchor="middle" {...LABEL} fill="var(--text)">
+            {i + 1}
+          </text>
+        </g>
+      ))}
+      {/* Meja juru tulis: lembar desain dan pena, titik berangkat. */}
+      <path d={`M36 110V${G - 1}M22 ${G - 1}H50`} fill="none" {...INK} strokeWidth="4" />
+      <path d="M8 112L62 98L64 106L10 120Z" fill="var(--surface-2)" {...INK} />
+      <path d="M16 110L56 99.5L52 80L12 90.5Z" fill="var(--surface)" {...INK} />
+      <g transform="rotate(-14 16 110)">
+        <path d={bubble(22, 88, 26, 12, 6)} fill="var(--crystal)" {...INK} strokeWidth="2" />
       </g>
-      <g className="i-win">
-        <rect x="178" y="8" width="154" height="174" rx="10" fill="var(--surface)" {...INK} />
-        <path d="M178 106h154" fill="none" {...INK} />
-        {/* Layar siaran kecil di jendela OBS; bubble muncul di sini setelah tersambung. */}
-        <rect x="190" y="20" width="130" height="74" rx="4" fill="var(--text)" opacity="0.12" />
-        <rect className="i-on" x="186" y="138" width="138" height="30" rx="6" fill="var(--crystal)" />
-        <text x="196" y="130" {...LABEL} fontSize={16} fill="var(--text)" opacity="0.6">
-          Game
-        </text>
-        <text x="196" y="159" {...LABEL} fontSize={16} fill="var(--text)">
-          Browser
-        </text>
+      {/* Papan pengumuman di dua tiang, bertuliskan Browser; dekrit yang ditempel memuat chat. */}
+      <path d={`M262 112V${G}M318 112V${G}`} fill="none" {...INK} strokeWidth="4" />
+      <rect x="246" y="22" width="88" height="94" rx="3" fill="var(--surface-2)" {...INK} />
+      <rect x="258" y="124" width="64" height="24" rx="3" fill="var(--surface)" {...INK} strokeWidth="2" />
+      <text x="290" y="141" textAnchor="middle" {...LABEL} fontSize={15} fill="var(--text)">
+        Browser
+      </text>
+      <g className="i-decree">
+        <path d="M258 32H322V104H258Z" fill="var(--surface)" {...INK} />
+        <circle cx="290" cy="32" r="3.5" fill="var(--accent)" {...INK} strokeWidth="2" />
+        <g data-follow="5">
+          <path d={bubble(266, 46, 44, 18, 6)} fill="var(--bg)" {...INK} strokeWidth="2" />
+          <path d={bubble(266, 72, 50, 22, 6)} fill="var(--crystal)" {...INK} strokeWidth="2" />
+        </g>
       </g>
-      <g data-follow="6">
-        <path className="i-bub" d={bubble(202, 52, 70, 16, 6)} fill="var(--bg)" {...INK} strokeWidth="2" />
-        <path className="i-bub" d={bubble(202, 72, 96, 16, 6)} fill="var(--crystal)" {...INK} strokeWidth="2" />
+      <g className="i-walker">
+        <Figure
+          x={222}
+          y={G}
+          s={0.95}
+          coat="var(--crystal)"
+          cap="var(--accent)"
+          hat="cap"
+          near={{ d: "M6 -71Q18 -78 26 -92", hand: [26, -92] }}
+          far={{ d: "M-6 -71Q-12 -60 -10 -48", hand: [-10, -48] }}
+        >
+          {/* Tas berisi gulungan salinan dekrit. */}
+          <path d="M-20 -50H-2V-34H-20Z" fill="var(--surface-2)" {...INK} strokeWidth="2" />
+          <circle cx="-15" cy="-53" r="4" fill="var(--bg)" {...INK} strokeWidth="2" />
+          <circle cx="-7" cy="-54" r="4" fill="var(--bg)" {...INK} strokeWidth="2" />
+        </Figure>
       </g>
-      <path className="i-cable" d="M128 113c40 0 26 40 58 40" fill="none" {...INK} stroke="var(--accent)" strokeWidth="4" />
-      <circle className="i-plug" cx="128" cy="113" r="6" fill="var(--accent)" />
-      <circle className="i-plug" cx="186" cy="153" r="6" fill="var(--accent)" />
     </svg>
   );
 }

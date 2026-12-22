@@ -2,11 +2,13 @@
 
 import { useRef } from "react";
 import { useIntroDone } from "../motion";
-import { bubble, INK, LABEL, useArtMotion } from "./useArtMotion";
+import { Figure } from "./Figure";
+import { bubble, INK, useArtMotion } from "./useArtMotion";
 
 /**
- * Relevansi: alur produk dalam satu gambar. Kiri panggung siaran tempat bubble chat tersusun (yang kamu
- * desain), kanan panel editor dengan tombol "Salin CSS" yang ditekan kursor (yang kamu bawa ke OBS).
+ * Relevansi: siaran = pengumuman di alun-alun. Pembawa pengumuman meniup terompet dan bunyinya keluar
+ * sebagai bubble chat; perkamen di tangannya adalah desain yang dibacakan ke semua orang. Lambang di panji
+ * terompet adalah sudut ekor bubble, motif situs.
  */
 export function HeroArt({ className = "" }: { className?: string }) {
   const root = useRef<SVGSVGElement>(null);
@@ -14,82 +16,65 @@ export function HeroArt({ className = "" }: { className?: string }) {
   useArtMotion(
     root,
     (tl, q) => {
-      tl.from(q(".h-stage"), { opacity: 0, y: 10, duration: 0.6 })
-        // Bubble tumbuh dari sudut ekornya, berurutan seperti pesan yang masuk.
-        .from(
-          q(".h-bub"),
-          {
-            scale: 0,
-            transformOrigin: "0% 100%",
-            duration: 0.45,
-            stagger: 0.28,
-            ease: "back.out(1.6)",
-          },
-          "-=0.2",
-        )
-        .from(
-          q(".h-swatch"),
-          {
-            scale: 0,
-            transformOrigin: "50% 50%",
-            stagger: 0.08,
-            duration: 0.3,
-          },
-          "<",
-        )
-        .from(q(".h-cursor"), { x: 70, y: 60, opacity: 0, duration: 0.8, ease: "power2.inOut" }, "+=0.1")
-        .to(q(".h-cursor"), {
-          scale: 0.86,
-          transformOrigin: "10% 10%",
-          duration: 0.12,
-          yoyo: true,
-          repeat: 1,
-          ease: "power1.inOut",
-        })
-        .fromTo(q(".h-copy"), { opacity: 1 }, { opacity: 0, duration: 0.2 }, "<0.1")
-        .fromTo(q(".h-done"), { opacity: 0 }, { opacity: 1, duration: 0.2 }, "<0.1");
+      // Perkamen membuka dari gulungan atas, panji berayun turun, lalu bunyi terompet keluar sebagai pesan.
+      tl.from(q(".h-roll"), { scaleY: 0.12, transformOrigin: "50% 0%", duration: 0.7, ease: "power2.out" })
+        .from(q(".h-flag"), { rotate: -14, transformOrigin: "0% 0%", duration: 0.8, ease: "elastic.out(1, 0.5)" }, "<")
+        .from(q(".h-bub"), { scale: 0, transformOrigin: "0% 100%", duration: 0.45, stagger: 0.3, ease: "back.out(1.6)" }, "-=0.4");
     },
     { gate: introDone, scroll: false },
   );
 
   return (
     <svg ref={root} viewBox="0 0 320 222" width="320" height="222" aria-hidden="true" className={`h-auto w-full ${className}`}>
-      <g className="h-stage">
-        <rect x="4" y="4" width="312" height="200" rx="10" fill="var(--surface)" {...INK} />
-        <path d="M4 30h312M204 30v174" fill="none" {...INK} />
-        <circle cx="20" cy="17" r="4" fill="var(--text)" />
-        <circle cx="34" cy="17" r="4" fill="var(--text)" opacity="0.4" />
+      <path d="M6 211H314" fill="none" {...INK} opacity="0.35" />
+      <Figure
+        x={74}
+        y={210}
+        s={1.5}
+        coat="var(--crystal)"
+        cap="var(--accent)"
+        hat="beret"
+        far={{ d: "M-6 -71Q-15 -69 -24 -62", hand: [-24, -62] }}
+        near={{ d: "M6 -71Q15 -60 25 -79", hand: [25, -79] }}
+        back={
+          <>
+            <g className="h-roll">
+            <path d="M-36 -60H-13V-18H-36Z" fill="var(--surface)" {...INK} />
+            <path d="M-31 -50H-18M-31 -42H-20M-31 -34H-18M-31 -26H-23" fill="none" {...INK} strokeWidth="2" opacity="0.6" />
+            <rect x="-39" y="-22" width="29" height="7" rx="3.5" fill="var(--bg)" {...INK} />
+            </g>
+            {/* Gulungan atas tetap di tempat (dipegang tangan), perkamen membuka ke bawah darinya. */}
+            <rect x="-39" y="-65" width="29" height="7" rx="3.5" fill="var(--bg)" {...INK} />
+          </>
+        }
+        held={
+          <g>
+            <g className="h-flag">
+              <path d="M28 -93L54 -107V-80L41 -84L28 -70Z" fill="var(--accent)" {...INK} />
+              <path d={bubble(33, -94, 16, 12, 4)} fill="var(--bg)" {...INK} strokeWidth="2" />
+            </g>
+            <path d="M12 -84L63 -112" fill="none" stroke="var(--text)" strokeWidth="6" strokeLinecap="round" />
+            <path d="M12 -84L63 -112" fill="none" stroke="var(--bg)" strokeWidth="1.6" strokeLinecap="round" />
+            <path d="M62 -110L77 -109L69 -126L60 -114Z" fill="var(--bg)" {...INK} />
+          </g>
+        }
+      />
+      {/* Bunyi terompet keluar sebagai tiga pesan; yang terakhir lebih besar, seperti dekrit yang dibacakan. */}
+      <g data-follow="6">
+        <g className="h-bub">
+          <path d={bubble(196, 12, 108, 30)} fill="var(--accent)" {...INK} />
+          <rect x="208" y="23" width="62" height="8" rx="4" fill="var(--on-accent)" />
+        </g>
+        <g className="h-bub">
+          <path d={bubble(206, 54, 100, 30)} fill="var(--bg)" {...INK} />
+          <rect x="218" y="65" width="72" height="8" rx="4" fill="var(--text)" opacity="0.55" />
+        </g>
+        <g className="h-bub">
+          <path d={bubble(196, 96, 116, 44)} fill="var(--crystal)" {...INK} />
+          <rect x="208" y="107" width="44" height="8" rx="4" fill="var(--on-crystal)" />
+          <rect x="208" y="122" width="84" height="8" rx="4" fill="var(--on-crystal)" opacity="0.6" />
+        </g>
       </g>
-      {/* Bubble condong sedikit ke kursor: menandai bahwa yang bisa diatur adalah bubble-nya. */}
-      <g data-follow="8">
-        <g className="h-bub">
-          <path d={bubble(22, 54, 96, 30)} fill="var(--accent)" {...INK} />
-          <rect x="34" y="65" width="58" height="8" rx="4" fill="var(--on-accent)" />
-        </g>
-        <g className="h-bub">
-          <path d={bubble(22, 98, 150, 30)} fill="var(--bg)" {...INK} />
-          <rect x="34" y="109" width="104" height="8" rx="4" fill="var(--text)" opacity="0.55" />
-        </g>
-        <g className="h-bub">
-          <path d={bubble(22, 142, 124, 44)} fill="var(--crystal)" {...INK} />
-          <rect x="34" y="153" width="44" height="8" rx="4" fill="var(--on-crystal)" />
-          <rect x="34" y="168" width="84" height="8" rx="4" fill="var(--on-crystal)" opacity="0.6" />
-        </g>
-      </g>
-      {/* Panel editor: tiga warna yang dipakai bubble di kiri, lalu tombol salin. */}
-      <circle className="h-swatch" cx="226" cy="58" r="9" fill="var(--accent)" {...INK} />
-      <circle className="h-swatch" cx="254" cy="58" r="9" fill="var(--bg)" {...INK} />
-      <circle className="h-swatch" cx="282" cy="58" r="9" fill="var(--crystal)" {...INK} />
-      <path d="M218 96h82M218 120h60" fill="none" {...INK} opacity="0.45" />
-      <circle cx="262" cy="96" r="6" fill="var(--bg)" {...INK} />
-      <path d={bubble(216, 150, 88, 34, 9)} fill="var(--accent)" {...INK} />
-      <text className="h-copy" x="260" y="172" textAnchor="middle" {...LABEL} fill="var(--on-accent)" opacity="0">
-        Salin CSS
-      </text>
-      <text className="h-done" x="260" y="172" textAnchor="middle" {...LABEL} fill="var(--on-accent)">
-        Tersalin
-      </text>
-      <path className="h-cursor" d="M290 174l0 30 8-7 6 13 6-3-6-12h11z" fill="var(--bg)" {...INK} />
     </svg>
   );
 }

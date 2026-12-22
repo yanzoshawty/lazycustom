@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { render } from "@testing-library/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -60,3 +62,24 @@ describe.each(Object.entries(ARTS))("%s", (_, Art) => {
   });
 });
 
+
+describe("berkas art", () => {
+  const dir = join(process.cwd(), "components/landing/art");
+  const files = readdirSync(dir);
+
+  it("tiap berkas art di bawah 25 KB dan tidak merujuk aset Shopify", () => {
+    for (const f of files) {
+      const src = readFileSync(join(dir, f), "utf8");
+      expect(Buffer.byteLength(src), f).toBeLessThan(25 * 1024);
+      expect(src.toLowerCase(), f).not.toMatch(/shopify|cdn\.|https?:\/\//);
+    }
+  });
+
+  it("tokoh abad pertengahan ada di kelima art (kepala Figure: lingkaran wajah + titik mata)", () => {
+    for (const Art of Object.values(ARTS)) {
+      const { container, unmount } = render(<Art />);
+      expect(container.querySelectorAll('g[transform^="translate"] > circle[r="1.5"]').length).toBeGreaterThan(0);
+      unmount();
+    }
+  });
+});

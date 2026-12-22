@@ -1,96 +1,121 @@
 "use client";
 
 import { useRef } from "react";
+import { Figure } from "./Figure";
 import { bubble, INK, LABEL, useArtMotion } from "./useArtMotion";
 
-// Empat peran yang bisa diberi bubble sendiri di editor, urut seperti di daftar bab: isian badan menandai peran.
-const CAST = [
-  {
-    x: 12,
-    body: "var(--bg)",
-    eye: "var(--text)",
-    say: "var(--bg)",
-    line: "var(--text)",
-  },
-  {
-    x: 100,
-    body: "var(--crystal)",
-    eye: "var(--on-crystal)",
-    say: "var(--crystal)",
-    line: "var(--on-crystal)",
-  },
-  {
-    x: 188,
-    body: "var(--bg)",
-    eye: "var(--text)",
-    say: "var(--bg)",
-    line: "var(--text)",
-    mod: true,
-  },
-  {
-    x: 276,
-    body: "var(--accent)",
-    eye: "var(--on-accent)",
-    say: "var(--accent)",
-    line: "var(--on-accent)",
-    rp: true,
-  },
-] as const;
+const S = 1.12;
+const G = 198;
 
 /**
- * Relevansi: bab Per peran. Penonton, member, moderator, dan super chat bergiliran bicara, masing-masing
- * dengan bubble yang berbeda: inti fitur "bubble khusus per peran". Matanya mengikuti kursor.
+ * Relevansi: bab Per peran sebagai balai kota. Rakyat (penonton) dengan bubble polos, pedagang berlencana
+ * (member) dengan bubble crystal, penjaga bertombak (moderator) yang mengusir pesan spam, raja di depan
+ * singgasana (owner) dengan bubble beraksen, dan dekrit berstempel (Super Chat). Tiap peran punya bubble
+ * sendiri: inti fitur bab ini. Urutan sama dengan daftar di bawahnya.
  */
 export function RolesArt({ className = "" }: { className?: string }) {
   const root = useRef<SVGSVGElement>(null);
   useArtMotion(root, (tl, q) => {
-    tl.from(q(".r-body"), { y: 24, opacity: 0, stagger: 0.1, duration: 0.5 });
-    q(".r-cast").forEach((c, i) => {
-      const at = 0.6 + i * 0.55;
-      // Lompatan kecil lalu bubble muncul dari sudut ekornya: giliran bicara peran itu.
-      tl.to(c.querySelector(".r-body"), { y: -8, duration: 0.18, yoyo: true, repeat: 1, ease: "power2.out" }, at).from(
-        c.querySelector(".r-say"),
-        {
-          scale: 0,
-          transformOrigin: "0% 100%",
-          duration: 0.4,
-          ease: "back.out(1.7)",
-        },
-        at + 0.1,
-      );
-    });
+    tl.from(q(".r-who"), { y: 18, stagger: 0.12, duration: 0.5 }).from(
+      q(".r-say"),
+      { scale: 0, transformOrigin: "0% 100%", stagger: 0.18, duration: 0.4, ease: "back.out(1.7)" },
+      "-=0.3",
+    );
   });
 
   return (
-    <svg ref={root} viewBox="0 0 360 160" width="360" height="160" aria-hidden="true" className={`h-auto w-full ${className}`}>
-      {CAST.map((c, i) => (
-        <g key={i} className="r-cast">
-          <g className="r-say">
-            <path d={bubble(c.x + 6, 10, 66, 40, 9)} fill={c.say} {...INK} />
-            {"rp" in c ? (
-              <text x={c.x + 39} y="36" textAnchor="middle" {...LABEL} fill={c.line}>
-                Rp
-              </text>
-            ) : (
-              <>
-                <rect x={c.x + 16} y="21" width="40" height="6" rx="3" fill={c.line} />
-                <rect x={c.x + 16} y="33" width="26" height="6" rx="3" fill={c.line} opacity="0.6" />
-              </>
-            )}
-          </g>
-          <g className="r-body">
-            <path d={bubble(c.x + 6, 70, 68, 66, 16)} fill={c.body} {...INK} />
-            {"mod" in c ? <path d={`M${c.x + 56} 64h16v14l-8 6-8-6z`} fill="var(--accent)" {...INK} /> : null}
-            {/* Mata mengikuti kursor, maksimal 5 px: tanda kecil bahwa karakter ini "membaca" chat. */}
-            <g data-follow="5">
-              <circle cx={c.x + 30} cy="100" r="5" fill={c.eye} />
-              <circle cx={c.x + 50} cy="100" r="5" fill={c.eye} />
-            </g>
-            <path d={`M${c.x + 32} 118q8 6 16 0`} fill="none" {...INK} stroke={c.eye} />
-          </g>
-          <path d={`M${c.x + 6} 150h68`} fill="none" {...INK} opacity="0.3" />
+    <svg ref={root} viewBox="0 0 360 210" width="360" height="210" aria-hidden="true" className={`h-auto w-full ${className}`}>
+      <path d={`M4 ${G + 1}H356`} fill="none" {...INK} opacity="0.35" />
+
+      {/* Penonton: rakyat bertudung, pakaian polos seperti bubble default. */}
+      <g className="r-cast">
+        <g className="r-say">
+          <path d={bubble(10, 24, 58, 30, 9)} fill="var(--bg)" {...INK} />
+          <rect x="20" y="35" width="36" height="7" rx="3.5" fill="var(--text)" opacity="0.55" />
         </g>
-      ))}
+        <g className="r-who">
+          <Figure x={36} y={G} s={S} coat="var(--bg)" hat="hood" near={{ d: "M6 -71Q12 -56 9 -43", hand: [9, -43] }} />
+        </g>
+      </g>
+
+      {/* Member: pedagang bertopi tinggi dengan lencana di dada. */}
+      <g className="r-cast">
+        <g className="r-say">
+          <path d={bubble(82, 14, 60, 30, 9)} fill="var(--crystal)" {...INK} />
+          <rect x="92" y="25" width="38" height="7" rx="3.5" fill="var(--on-crystal)" />
+        </g>
+        <g className="r-who">
+          <Figure x={106} y={G} s={S} coat="var(--crystal)" cap="var(--bg)" hat="cap" near={{ d: "M6 -71Q14 -58 18 -48", hand: [18, -48] }}>
+            <circle cx="2" cy="-62" r="5" fill="var(--accent)" {...INK} strokeWidth="2" />
+          </Figure>
+        </g>
+      </g>
+
+      {/* Moderator: penjaga yang mendorong pesan spam (bubble dicoret) keluar dengan ujung tombak. */}
+      <g className="r-cast">
+        <g className="r-say">
+          <g transform="rotate(-16 186 40)">
+            <path d={bubble(160, 26, 48, 26, 8)} fill="var(--surface-2)" {...INK} />
+            <path d="M170 33l26 12M196 33l-26 12" fill="none" {...INK} />
+          </g>
+        </g>
+        <g className="r-who">
+          <Figure
+            x={176}
+            y={G}
+            s={S}
+            coat="var(--surface)"
+            cap="var(--bg)"
+            hat="helm"
+            near={{ d: "M6 -71Q16 -66 21 -58", hand: [21, -58] }}
+            held={
+              <g>
+                <path d="M21 -3L28 -128" fill="none" stroke="var(--text)" strokeWidth="3.5" strokeLinecap="round" />
+                <path d="M28.7 -140L33 -126L28 -122L23.5 -127Z" fill="var(--bg)" {...INK} strokeWidth="2" />
+              </g>
+            }
+          >
+            <path d="M-3 -75H4L6 -31H-5Z" fill="var(--accent)" {...INK} strokeWidth="2" />
+          </Figure>
+        </g>
+      </g>
+
+      {/* Owner: raja bermahkota di depan sandaran singgasana, bubble paling menonjol. */}
+      <g className="r-cast">
+        <g className="r-say">
+          <path d={bubble(226, 10, 66, 34, 10)} fill="var(--accent)" {...INK} />
+          <rect x="238" y="23" width="42" height="8" rx="4" fill="var(--on-accent)" />
+        </g>
+        <g className="r-who">
+          <Figure
+            x={258}
+            y={G}
+            s={S}
+            coat="var(--accent)"
+            cap="var(--crystal)"
+            hat="crown"
+            long
+            back={<path d="M-22 -4V-108L-12 -118H14L24 -108V-4Z" fill="var(--surface)" {...INK} />}
+            near={{ d: "M6 -71Q16 -60 15 -48", hand: [15, -48] }}
+          />
+        </g>
+      </g>
+
+      {/* Super Chat: dekrit besar dengan stempel lilin bernilai. */}
+      <g className="r-cast">
+        <g className="r-say">
+          <path d="M303 70H347V170H303Z" fill="var(--surface)" {...INK} />
+          <rect x="299" y="64" width="52" height="9" rx="4.5" fill="var(--bg)" {...INK} />
+          <rect x="299" y="166" width="52" height="9" rx="4.5" fill="var(--bg)" {...INK} />
+          <path d="M311 86H339M311 98H335M311 110H339M311 122H329" fill="none" {...INK} strokeWidth="2" opacity="0.6" />
+          <path d="M318 150l-4 24 8-5 4 7 2-26zM332 150l4 24-8-5" fill="var(--accent)" {...INK} strokeWidth="2" />
+          <circle cx="325" cy="146" r="15" fill="var(--accent)" {...INK} />
+          <text x="325" y="151" textAnchor="middle" {...LABEL} fill="var(--on-accent)">
+            Rp
+          </text>
+        </g>
+        <path d={`M318 175V${G}M332 175V${G}`} fill="none" {...INK} />
+      </g>
     </svg>
   );
 }

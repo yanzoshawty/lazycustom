@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { designFromTemplate, DEFAULT_DESIGN, TEMPLATES } from "@/lib/design/templates";
-import { designsEqual, isSafeImageUrl, newId, parseDesign } from "@/lib/design/model";
+import { designsEqual, isSafeImageUrl, newId, parseDesign, TEMPLATE_IDS } from "@/lib/design/model";
 
 describe("template", () => {
-  it("menyediakan enam belas template dengan id unik", () => {
-    expect(TEMPLATES).toHaveLength(16);
-    expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(16);
+  it("menyediakan sembilan template dengan id unik, semua id selain custom terpakai", () => {
+    expect(TEMPLATES).toHaveLength(9);
+    expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(9);
+    expect(new Set(TEMPLATES.map((t) => t.id))).toEqual(new Set(TEMPLATE_IDS.filter((id) => id !== "custom")));
   });
 
   it.each(TEMPLATES)("$id lolos validasi skema dan konsisten dengan id-nya", ({ id, name, design }) => {

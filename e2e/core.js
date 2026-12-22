@@ -36,7 +36,7 @@ function ok(name, cond, detail = "") {
   await p.goto(BASE, { waitUntil: "load" });
   await p.waitForTimeout(600);
   let fr = await frameOf(p);
-  ok("halaman tampil dengan judul dan template default Crystal", (await p.title()).includes("Lazycustom Livechat") && (await p.inputValue("#design-name")) === "Crystal");
+  ok("halaman tampil dengan judul dan template default Crystal", (await p.title()).includes("Lazycustom Livechat") && (await p.inputValue("#design-name")) === "Tab Nama");
   const count = () => fr.evaluate(() => window.__lc.count());
   await p.waitForTimeout(3500);
   const c1 = await count();
@@ -129,18 +129,18 @@ function ok(name, cond, detail = "") {
 
   // ---------- 4. Template ----------
   await p.getByRole("tab", { name: "Templates" }).click();
-  await p.getByRole("button", { name: "Pakai template Grid" }).click();
+  await p.getByRole("button", { name: "Pakai template Jam Besar" }).click();
   await p.waitForTimeout(400);
-  ok("template Grid diterapkan (font Rajdhani)", (await cssText(p)).includes("family=Rajdhani"));
-  ok("nama desain dipertahankan saat ganti template", (await p.inputValue("#design-name")) === "Crystal");
-  ok("template aktif ditandai", await p.getByRole("button", { name: "Pakai template Grid" }).getAttribute("aria-pressed") === "true");
+  ok("template Jam Besar diterapkan (font Chakra+Petch)", (await cssText(p)).includes("family=Chakra+Petch"));
+  ok("nama desain dipertahankan saat ganti template", (await p.inputValue("#design-name")) === "Tab Nama");
+  ok("template aktif ditandai", await p.getByRole("button", { name: "Pakai template Jam Besar" }).getAttribute("aria-pressed") === "true");
   ok("perubahan warna teks hilang setelah template", !(await cssText(p)).includes("color: #FF0000"));
   await p.getByRole("button", { name: "Undo", exact: true }).click();
   await p.waitForTimeout(250);
   ok("Undo membatalkan pergantian template", (await cssText(p)).includes("color: #FF0000"));
 
   // ---------- 5. Layers: urutan bagian pesan ----------
-  await p.getByRole("button", { name: "Pakai template Crystal" }).click();
+  await p.getByRole("button", { name: "Pakai template Polos" }).click();
   await p.getByRole("tab", { name: "Layers" }).click();
   const order = async () => p.locator('[aria-labelledby="parts-title"] ul > li').evaluateAll((els) => els.map((e) => e.textContent.replace(/^\s*\d+/, "").trim()));
   const before = await order();
@@ -169,7 +169,7 @@ function ok(name, cond, detail = "") {
   ok("mata Timestamp menampilkan timestamp di CSS", /#timestamp \{[^}]*display: block/.test(await cssText(p)));
 
   // ---------- 6. Dekorasi ----------
-  await p.getByRole("button", { name: "Pakai template Crystal" }).click().catch(async () => { await p.getByRole("tab", { name: "Templates" }).click(); await p.getByRole("button", { name: "Pakai template Crystal" }).click(); });
+  await p.getByRole("button", { name: "Pakai template Tab Nama" }).click().catch(async () => { await p.getByRole("tab", { name: "Templates" }).click(); await p.getByRole("button", { name: "Pakai template Tab Nama" }).click(); });
   await p.getByRole("tab", { name: "Layers" }).click();
   await p.getByRole("button", { name: /^Bubble/ }).first().click();
   await props(p).getByRole("button", { name: "Corner brackets", exact: true }).click();

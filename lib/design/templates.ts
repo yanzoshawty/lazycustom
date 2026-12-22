@@ -4,46 +4,23 @@ import {
   DEFAULT_FREE,
   DEFAULT_GRID,
   DEFAULT_ROLE_BUBBLES,
-  designSchema,
+  LEGACY_TEMPLATE_IDS,
+  type ArtId,
   type Card,
   type Decoration,
   type Design,
-  type Effect,
   type ElementAnim,
   type Fill,
-  type Label,
+  type GridCell,
+  type RoleOverride,
   type Surface,
   type TemplateId,
 } from "./model";
 
 /** Konstruktor kecil supaya definisi template tetap ringkas dan seragam. */
 const solid = (color: string, opacity = 100): Fill => ({ mode: "solid", color, color2: color, angle: 135, opacity });
-const grad = (color: string, color2: string, opacity = 100, angle = 135): Fill => ({
-  mode: "gradient",
-  color,
-  color2,
-  angle,
-  opacity,
-});
 const noFill = (): Fill => ({ mode: "none", color: "#000000", color2: "#000000", angle: 135, opacity: 100 });
 
-const glow = (id: string, color: string, blur: number, spread: number, opacity: number): Decoration => ({
-  id,
-  kind: "glow",
-  color,
-  blur,
-  spread,
-  opacity,
-});
-const ring = (id: string, color: string, color2: string, width = 1, angle = 135, opacity = 100): Decoration => ({
-  id,
-  kind: "gradient-border",
-  width,
-  color,
-  color2,
-  angle,
-  opacity,
-});
 const bar = (id: string, side: "left" | "right" | "top" | "bottom", color: string, thickness = 3): Decoration => ({
   id,
   kind: "accent-bar",
@@ -52,47 +29,19 @@ const bar = (id: string, side: "left" | "right" | "top" | "bottom", color: strin
   color,
   color2: color,
 });
-const corners = (id: string, color: string, size = 10, thickness = 2): Decoration => ({
-  id,
-  kind: "corners",
-  size,
-  thickness,
-  color,
-});
-const scan = (id: string, color: string, gap = 4, opacity = 10): Decoration => ({
-  id,
-  kind: "scanlines",
-  gap,
-  opacity,
-  color,
-});
-
 const halftone = (id: string, color: string, size = 8, opacity = 14): Decoration => ({ id, kind: "halftone", color, size, opacity });
-const stripes = (id: string, color: string, width = 6, gap = 10, angle = 45, opacity = 12): Decoration => ({
-  id,
-  kind: "stripes",
-  color,
-  width,
-  gap,
-  angle,
-  opacity,
-});
-const effect = (kind: Effect["kind"], speed: number, intensity: number): Effect => ({ id: `fx-${kind}`, kind, speed, intensity });
+const bevel = (id: string, light: string, dark: string, width = 2): Decoration => ({ id, kind: "bevel", light, dark, width });
+const notch = (id: string, at: number, color: string, size = 7): Decoration => ({ id, kind: "notch", size, at, color });
+const tail = (id: string, side: "left" | "right" | "bottom", size: number, offset: number): Decoration => ({ id, kind: "tail", side, size, offset });
+const art = (id: string, a: ArtId): Decoration => ({ id, kind: "art", art: a, anchor: "top-right", size: 52, offsetX: 16, offsetY: -28 });
 const anim = (style: ElementAnim["style"], duration = 320, delay = 0): ElementAnim => ({ style, duration, delay });
-const tag = (id: string, text: string, roles: Label["roles"], color: string, bgColor: string, o: Partial<Label> = {}): Label => ({
-  id,
-  text,
-  roles,
-  position: "start",
-  color,
-  bgColor,
-  bgOpacity: 100,
-  size: 75,
-  weight: 700,
-  uppercase: true,
-  spacing: 1,
-  radius: 2,
-  padX: 6,
+const cell = (col: number, row: number, alignX: GridCell["alignX"] = "start", o: Partial<GridCell> = {}): GridCell => ({
+  col,
+  row,
+  colSpan: 1,
+  rowSpan: 1,
+  alignX,
+  alignY: "center",
   ...o,
 });
 
@@ -109,40 +58,51 @@ const surface = (o: Partial<Surface> = {}): Surface => ({
   cut: 12,
   ...o,
 });
+const role = (s: Surface, textColor: string | null = null): RoleOverride => ({ surface: s, textColor });
 
 interface CardOpts {
-  mode: "tier" | "custom";
   header: Fill;
   memberHeader: Fill;
+  /** Nama dan nominal di header. */
   name: string;
   amount: string;
+  /** Teks di badan kartu (dan di header Membership). */
   text: string;
+  memberText?: string;
+  amountSize?: number;
+  /** Permukaan kartu kalau berbeda dari bubble. */
+  card?: Surface;
 }
 
-/** Kartu Super Chat, Membership, dan Sticker diturunkan dari bubble supaya tampil sekeluarga. */
+/**
+ * Kartu Super Chat, Membership, dan Sticker diturunkan dari bubble supaya tampil sekeluarga. Ekor balon dan art
+ * tidak ikut: kartu memotong isinya (overflow hidden), jadi keduanya akan terpotong.
+ */
 function cards(bubble: Surface, o: CardOpts): Pick<Design, "superChat" | "membership" | "sticker"> {
+  const from = o.card ?? bubble;
   const cardSurface: Surface = {
-    ...bubble,
-    fill: bubble.fill.mode === "none" ? solid("#1B1F27", 90) : bubble.fill,
-    padding: Math.max(bubble.padding, 10),
-    decorations: bubble.decorations.map((d) => ({ ...d })),
+    ...from,
+    fill: from.fill.mode === "none" ? solid("#1B1F27", 90) : from.fill,
+    padding: Math.max(from.padding, 10),
+    decorations: from.decorations.filter((d) => d.kind !== "tail" && d.kind !== "art").map((d) => ({ ...d })),
   };
-  const base = (header: Fill, mode: "tier" | "custom"): Card => ({
+  const base = (header: Fill, text: string): Card => ({
     surface: cardSurface,
     headerFill: header,
-    colorMode: mode,
+    colorMode: "custom",
     nameColor: o.name,
     amountColor: o.amount,
-    textColor: o.text,
-    amountSize: 115,
+    textColor: text,
+    amountSize: o.amountSize ?? 125,
     amountWeight: 700,
-    amountGap: 8,
+    amountGap: 6,
     showAvatar: true,
   });
   return {
-    superChat: base(o.header, o.mode),
-    membership: base(o.memberHeader, "custom"),
-    sticker: { ...base(o.header, o.mode), size: 96 },
+    superChat: base(o.header, o.text),
+    membership: { ...base(o.memberHeader, o.memberText ?? o.text), nameColor: o.memberText ?? o.name },
+    // Sticker tidak punya header: nama ada di badan kartu, jadi memakai warna teks badan.
+    sticker: { ...base(o.header, o.text), nameColor: o.text, size: 96 },
   };
 }
 
@@ -183,9 +143,8 @@ const BASE: Design = {
   timestamp: { show: false, opacity: 60, size: 75 },
   badges: { show: true },
   ...cards(PLAIN_BUBBLE, {
-    mode: "tier",
-    header: solid("#2A3441"),
-    memberHeader: grad("#0F7B62", "#0B5A4A"),
+    header: solid("#2A2C30"),
+    memberHeader: solid("#2F3136"),
     name: "#F4F5F8",
     amount: "#FFFFFF",
     text: "#F4F5F8",
@@ -207,590 +166,386 @@ function make(id: TemplateId, name: string, patch: Patch): Design {
   return merged;
 }
 
-/* ---------- Template: dirombak untuk Lazycustom Livechat ----------
- * Setiap template punya satu ide yang jelas (palet, bentuk, satu dekorasi khas) supaya terasa beda satu sama lain.
- * Kontras teks dijaga oleh tests/contrast.test.ts: teks pesan minimal 4.5:1, nama minimal 3:1 di bubble pekat.
+/* ---------- Template ----------
+ * Setiap template punya SATU ide struktur (letak nama, bentuk bubble, atau cara peran dibedakan), bukan sekadar
+ * palet. Kontras dijaga oleh tests/contrast.test.ts: teks pesan minimal 4.5:1 terhadap bubble, huruf di blok nama
+ * minimal 4.5:1 terhadap warna peran.
  */
 
-/** Kaca malam: gradasi biru tinta ke ungu, ring iris cyan ke pink, cahaya pink tipis. Template bawaan. */
+/*
+ * Palet: tiap template punya satu netral latar, satu netral teks, satu warna merek (unik antar template), dan paling
+ * banyak satu aksen dari keluarga hue yang sama. Peran dibedakan oleh struktur dan bobot (tebal strip, garis tepi,
+ * bentuk balon, karakter, kertas), bukan oleh hue baru per peran. tests/contrast.test.ts menjaga jumlah hue.
+ */
+
+/** Tab Nama: nama duduk di atas bubble sebagai tab biru es; peran bergeser terang gelapnya, owner bertepi. Template bawaan. */
 function crystal(): Design {
-  const bubble = surface({
-    fill: grad("#1E2440", "#2A1B3D", 86, 135),
-    radius: 18,
-    padding: 12,
-    decorations: [ring("crystal-ring", "#8FE9FF", "#FF9AD5", 1, 120, 90), glow("crystal-glow", "#FF8FC8", 18, 0, 22)],
-  });
-  return make("crystal", "Crystal", {
+  const ice = "#8EC9F5";
+  const bubble = surface({ fill: solid("#0E1A2B", 94), radius: 12, padding: 12 });
+  return make("crystal", "Tab Nama", {
     font: "dm-sans",
     edge: "none",
-    animation: { style: "slide-up", duration: 360, easing: "smooth" },
-    bubble: { ...bubble, show: true, roleTint: true },
-    nameStyle: { ...BASE.nameStyle, colors: { viewer: "#BFD8FF", member: "#86F2C8", moderator: "#9DB8FF", owner: "#FFD37A" } },
-    text: { ...BASE.text, color: "#F6F3FF" },
-    avatar: { ...BASE.avatar, ringWidth: 2, ringColor: "#FF9AD5" },
-    ...cards(bubble, {
-      mode: "tier",
-      header: grad("#3B3F7A", "#5A2C66"),
-      memberHeader: grad("#11685A", "#0D4F46"),
-      name: "#F6F3FF",
-      amount: "#FFFFFF",
-      text: "#F6F3FF",
-    }),
-  });
-}
-
-/** Es pagi: putih kebiruan, ring gradasi langit ke mint, bayangan lembut. Terang tapi tetap terbaca di atas game gelap. */
-function frost(): Design {
-  const bubble = surface({
-    fill: solid("#F2F8FF", 96),
-    radius: 16,
-    padding: 11,
-    shadow: "soft",
-    shadowColor: "#0E2A44",
-    decorations: [ring("frost-ring", "#7CC8FF", "#7DEBC3", 2, 135, 100)],
-  });
-  return make("frost", "Frost", {
-    font: "nunito",
-    edge: "none",
-    animation: { style: "fade", duration: 320, easing: "smooth" },
-    bubble: { ...bubble, show: true, roleTint: false },
+    animation: { style: "slide-up", duration: 340, easing: "smooth" },
+    row: { ...BASE.row, gap: 10 },
+    // Nama keluar dari alur sebagai tab, jadi lencana diletakkan di ujung pesan, bukan sendirian di baris pertama.
+    message: { ...BASE.message, order: ["timestamp", "name", "message", "badges"] },
+    bubble: { ...bubble, show: true, roleTint: false, tilt: 0 },
     nameStyle: {
       ...BASE.nameStyle,
-      colors: { viewer: "#2D5C86", member: "#0B7A57", moderator: "#3A4FC4", owner: "#A15C00" },
+      size: 85,
+      tab: { mode: "tab", text: "#0B1726", radius: 7 },
+      // Satu hue: viewer biru es, member lebih terang, moderator lebih dalam, owner hampir putih.
+      colors: { viewer: ice, member: "#B8DDF8", moderator: "#62A9DE", owner: "#E3F2FD" },
     },
-    text: { ...BASE.text, color: "#102130", weight: 600 },
-    ...cards(bubble, {
-      mode: "custom",
-      header: grad("#D8EEFF", "#D7F7EC", 100, 90),
-      memberHeader: solid("#D4F3E6"),
-      name: "#102130",
-      amount: "#0A4F84",
-      text: "#102130",
-    }),
-  });
-}
-
-/** Grafit dan lime: panel teknis gelap, siku lime di sudut, garis scan halus. */
-function grid(): Design {
-  const lime = "#C6FF3D";
-  const bubble = surface({
-    fill: solid("#15171B", 92),
-    radius: 4,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: "#30343C",
-    decorations: [scan("grid-scan", lime, 4, 6), corners("grid-corners", lime, 10, 2)],
-  });
-  return make("grid", "Grid", {
-    font: "rajdhani",
-    fontSize: 22,
-    edge: "none",
-    animation: { style: "slide-left", duration: 280, easing: "snappy" },
-    bubble: { ...bubble, show: true, roleTint: false },
-    nameStyle: {
-      ...BASE.nameStyle,
-      uppercase: true,
-      spacing: 1,
-      colors: { viewer: "#C9D1DB", member: lime, moderator: "#7DB9FF", owner: "#FFC94D" },
+    text: { ...BASE.text, color: "#EAF2FB" },
+    avatar: { ...BASE.avatar, size: 30 },
+    elements: { ...DEFAULT_ELEMENTS, name: anim("drop", 300, 80) },
+    roleBubbles: {
+      ...DEFAULT_ROLE_BUBBLES,
+      // Owner: badan bubble bertepi biru es, jadi tab dan badan terbaca satu blok yang lebih berat.
+      owner: role(surface({ ...bubble, borderWidth: 2, borderColor: ice })),
     },
-    text: { ...BASE.text, color: "#EEF2F5", weight: 600 },
+    // Super Chat memakai header biru es seperti tab, dengan huruf gelap dan nominal besar.
     ...cards(bubble, {
-      mode: "custom",
-      header: solid("#23272E"),
-      memberHeader: solid("#24331A"),
-      name: "#EEF2F5",
-      amount: lime,
-      text: "#EEF2F5",
+      header: solid(ice),
+      memberHeader: solid("#B8DDF8"),
+      name: "#0B1726",
+      amount: "#0B1726",
+      text: "#EAF2FB",
+      memberText: "#0B1726",
+      amountSize: 140,
     }),
   });
 }
 
-/** HUD amber: kaca tipis, strip amber di kiri, nama di atas pesan, huruf mono. */
-function hud(): Design {
-  const amber = "#FFB547";
-  const bubble = surface({
-    fill: grad("#14110C", "#14110C", 62, 90),
-    radius: 0,
-    padding: 10,
-    decorations: [bar("hud-bar", "left", amber, 3)],
-  });
-  return make("hud", "HUD", {
-    font: "jetbrains-mono",
-    fontSize: 18,
-    edge: "soft",
-    animation: { style: "fade", duration: 260, easing: "smooth" },
-    message: { layout: "stacked", order: ["name", "badges", "timestamp", "message"] },
-    // Nama sendirian di baris atas, jadi avatar dikecilkan supaya sejajar dengan baris nama saja.
-    avatar: { ...BASE.avatar, size: 24, shape: "square" },
-    bubble: { ...bubble, show: true, roleTint: false },
-    nameStyle: { ...BASE.nameStyle, size: 90, colors: { viewer: amber, member: "#8EF0B8", moderator: "#8CC2FF", owner: "#FFE08A" } },
-    text: { ...BASE.text, color: "#F3ECE0" },
-    timestamp: { show: true, opacity: 55, size: 80 },
-    ...cards(bubble, {
-      mode: "custom",
-      header: solid("#2A2116"),
-      memberHeader: solid("#163024"),
-      name: "#F3ECE0",
-      amount: amber,
-      text: "#F3ECE0",
-    }),
-  });
-}
-
-/** Terminal matcha: layar hijau tua, teks fosfor lembut, garis scan, timestamp tampil. */
-function terminal(): Design {
-  const bubble = surface({
-    fill: solid("#0B140F", 94),
-    radius: 6,
-    padding: 9,
-    borderWidth: 1,
-    borderColor: "#2E6A47",
-    decorations: [scan("term-scan", "#7DFFAF", 3, 7)],
-  });
-  return make("terminal", "Terminal", {
-    font: "jetbrains-mono",
-    fontSize: 17,
-    edge: "none",
-    animation: { style: "fade", duration: 220, easing: "linear" },
-    bubble: { ...bubble, show: true, roleTint: false },
-    nameStyle: { ...BASE.nameStyle, colors: { viewer: "#7DFFAF", member: "#E8FF8A", moderator: "#8CD9FF", owner: "#FFC9A3" } },
-    text: { ...BASE.text, color: "#D6F7E1" },
-    timestamp: { show: true, opacity: 55, size: 80 },
-    avatar: { ...BASE.avatar, shape: "rounded", size: 26 },
-    affixes: { name: { prefix: "", suffix: "" }, message: { prefix: "> ", suffix: "" } },
-    ...cards(bubble, {
-      mode: "custom",
-      header: solid("#12261A"),
-      memberHeader: solid("#1C2C10"),
-      name: "#D6F7E1",
-      amount: "#7DFFAF",
-      text: "#D6F7E1",
-    }),
-  });
-}
-
-/** Editorial: kertas putih gading, tinta hitam, garis merah tipis di atas, byline (timestamp) tampil. Tenang dengan sengaja. */
-function holo(): Design {
-  const bubble = surface({
-    fill: solid("#FBF8F1", 98),
-    radius: 2,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: "#1E1A15",
-    decorations: [bar("broadsheet-rule", "top", "#D7263D", 3), halftone("broadsheet-half", "#1E1A15", 6, 4)],
-  });
-  return make("holo", "Broadsheet", {
-    font: "fraunces",
-    edge: "none",
-    animation: { style: "fade", duration: 260, easing: "smooth" },
-    bubble: { ...bubble, show: true, roleTint: false },
-    nameStyle: {
-      ...BASE.nameStyle,
-      weight: 700,
-      colors: { viewer: "#1E1A15", member: "#1F6B46", moderator: "#23408F", owner: "#B01E33" },
-    },
-    text: { ...BASE.text, color: "#1E1A15", weight: 500, lineHeight: 145 },
-    avatar: { ...BASE.avatar, shape: "square", ringWidth: 1, ringColor: "#1E1A15" },
-    timestamp: { show: true, opacity: 60, size: 75 },
-    ...cards(bubble, {
-      mode: "custom",
-      header: solid("#EFE8D8"),
-      memberHeader: solid("#DDEEDF"),
-      name: "#1E1A15",
-      amount: "#B01E33",
-      text: "#1E1A15",
-    }),
-  });
-}
-
-/** Susu stroberi: gradasi pink lembut, ring putih tebal, avatar berdetak pelan. */
-function pulse(): Design {
-  const bubble = surface({
-    fill: grad("#FFD9E8", "#FFC6DA", 98, 160),
-    radius: 26,
-    padding: 13,
-    borderWidth: 3,
-    borderColor: "#FFFFFF",
-    decorations: [glow("bloom-glow", "#FF7AB0", 16, 0, 30), halftone("bloom-dots", "#FFFFFF", 7, 14)],
-  });
-  return make("pulse", "Bloom", {
-    font: "baloo-2",
-    edge: "none",
-    animation: { style: "pop", duration: 420, easing: "bounce" },
-    bubble: { ...bubble, show: true, roleTint: false },
-    nameStyle: {
-      ...BASE.nameStyle,
-      colors: { viewer: "#B0175A", member: "#0B6B4F", moderator: "#2D49A8", owner: "#8A4B00" },
-    },
-    text: { ...BASE.text, color: "#4A1530", weight: 600 },
-    avatar: { ...BASE.avatar, ringWidth: 3, ringColor: "#FFFFFF" },
-    effects: [effect("pulse", 4, 3)],
-    ...cards(bubble, {
-      mode: "custom",
-      header: solid("#FFE4EF"),
-      memberHeader: solid("#D9F6EA"),
-      name: "#4A1530",
-      amount: "#4A1530",
-      text: "#4A1530",
-    }),
-  });
-}
-
-/** Zine malam: kertas arang, garis risograf pink dan teal, sudut chamfer, huruf mesin tik. */
-function liteGlass(): Design {
-  const bubble = surface({
-    fill: solid("#1D1A22", 95),
-    radius: 2,
-    padding: 11,
-    borderWidth: 1,
-    borderColor: "#5B5266",
-    shape: "chamfer",
-    cut: 10,
-    decorations: [stripes("gazette-riso", "#FF6FA8", 2, 14, 120, 10), corners("gazette-stamp", "#4FD1C5", 8, 1)],
-  });
-  return make("lite-glass", "Gazette", {
-    font: "special-elite",
-    edge: "none",
-    animation: { style: "fade", duration: 280, easing: "smooth" },
-    bubble: { ...bubble, show: true, roleTint: false },
-    nameStyle: {
-      ...BASE.nameStyle,
-      uppercase: true,
-      spacing: 1,
-      weight: 700,
-      colors: { viewer: "#FF9CC4", member: "#7FE6D9", moderator: "#A9C2FF", owner: "#FFD98A" },
-    },
-    text: { ...BASE.text, color: "#F3EEF6", weight: 400 },
-    avatar: { ...BASE.avatar, shape: "square", ringWidth: 1, ringColor: "#5B5266" },
-    timestamp: { show: true, opacity: 50, size: 75 },
-    effects: [effect("flicker", 2, 1)],
-    ...cards(bubble, {
-      mode: "custom",
-      header: solid("#2B2631"),
-      memberHeader: solid("#1C2F2E"),
-      name: "#F3EEF6",
-      amount: "#FFD98A",
-      text: "#F3EEF6",
-    }),
-  });
-}
-
-/** Stiker VTuber: putih bersih, border pink tebal, bayangan keras mint, titik halus. Dipakai juga di halaman utama. */
-function stickerPop(): Design {
-  const bubble = surface({
-    fill: solid("#FFFFFF", 100),
-    radius: 18,
-    padding: 10,
-    borderWidth: 3,
-    borderColor: "#FF8CC6",
-    shadow: "hard",
-    shadowColor: "#9EE8D0",
-    decorations: [halftone("sticker-dots", "#FFD1E8", 6, 10)],
-  });
-  return make("sticker-pop", "Sticker", {
-    font: "baloo-2",
-    edge: "none",
-    animation: { style: "pop", duration: 380, easing: "bounce" },
-    row: { ...BASE.row, gap: 12 },
-    bubble: { ...bubble, show: true, roleTint: false },
-    nameStyle: {
-      ...BASE.nameStyle,
-      colors: { viewer: "#C2347A", member: "#0E8F5E", moderator: "#2A62C9", owner: "#B86A0A" },
-    },
-    text: { ...BASE.text, color: "#2B2230", weight: 600 },
-    avatar: { ...BASE.avatar, ringWidth: 2, ringColor: "#FF8CC6" },
-    ...cards(bubble, {
-      mode: "custom",
-      header: solid("#FFE1F0"),
-      memberHeader: solid("#DFFBEF"),
-      name: "#2B2230",
-      amount: "#2B2230",
-      text: "#2B2230",
-    }),
-  });
-}
-
-/** Mimpi lavender: susu lavender, ring pink ke lilac, dua cahaya lembut, mengambang pelan. */
-function aurora(): Design {
-  const bubble = surface({
-    fill: solid("#FAF5FF", 96),
-    radius: 22,
-    padding: 13,
-    decorations: [
-      ring("dreamy-ring", "#FFB8DC", "#B9A6FF", 2, 135, 90),
-      glow("dreamy-glow-a", "#FF9ECF", 20, 0, 28),
-      glow("dreamy-glow-b", "#B9A6FF", 26, 0, 24),
-    ],
-  });
-  return make("aurora", "Dreamy", {
-    font: "fredoka",
-    edge: "soft",
-    animation: { style: "blur-in", duration: 420, easing: "smooth" },
-    bubble: { ...bubble, show: true, roleTint: false },
-    nameStyle: {
-      ...BASE.nameStyle,
-      colors: { viewer: "#B32F78", member: "#2F7F5E", moderator: "#4F63C2", owner: "#8A5A10" },
-    },
-    text: { ...BASE.text, color: "#36264A", weight: 500 },
-    avatar: { ...BASE.avatar, ringWidth: 2, ringColor: "#FFB8DC" },
-    effects: [effect("float", 3, 2)],
-    ...cards(bubble, {
-      mode: "custom",
-      header: grad("#FFE1F0", "#ECE3FF", 100),
-      memberHeader: solid("#DFF6EC"),
-      name: "#36264A",
-      amount: "#36264A",
-      text: "#36264A",
-    }),
-  });
-}
-
-/* ---------- Template bergaya: brutalism, game, dan futuristik dengan efek ---------- */
-
-/** Brutalism lilac: kotak tegas, garis hitam tebal, bayangan keras, strip lime, teks super tebal. */
-function brutal(): Design {
-  const bubble = surface({
-    fill: solid("#CDB8FF", 100),
-    radius: 0,
-    padding: 10,
-    borderWidth: 4,
-    borderColor: "#0A0A0A",
-    shadow: "hard",
-    shadowColor: "#0A0A0A",
-    decorations: [bar("brutal-bar", "left", "#B8FF2E", 8)],
-  });
-  return make("brutal", "Brutal", {
-    font: "archivo-black",
+/** Jendela: tiap pesan satu jendela sistem lawas, title bar teal yang sama untuk semua; peran lewat bingkai dan lencana. */
+function windowTpl(): Design {
+  const teal = "#1D6A72";
+  const win = (o: Partial<Surface> = {}) =>
+    surface({
+      fill: solid("#C3C6C9", 100),
+      radius: 0,
+      padding: 10,
+      borderWidth: 1,
+      borderColor: "#141414",
+      decorations: [bevel("window-bevel", "#FFFFFF", "#6E7378", 2)],
+      ...o,
+    });
+  const bubble = win();
+  return make("window", "Jendela", {
+    font: "system",
     fontSize: 19,
     edge: "none",
-    animation: { style: "pop", duration: 320, easing: "bounce" },
-    row: { ...BASE.row, gap: 14 },
-    bubble: { ...bubble, show: true, roleTint: false },
-    nameStyle: {
-      ...BASE.nameStyle,
-      weight: 400,
-      uppercase: true,
-      spacing: 1,
-      colors: { viewer: "#0A0A0A", member: "#0B5C33", moderator: "#1236B8", owner: "#9E0028" },
+    animation: { style: "zoom", duration: 200, easing: "snappy" },
+    row: { ...BASE.row, gap: 10 },
+    message: { ...BASE.message, layout: "stacked", order: ["name", "badges", "timestamp", "message"] },
+    bubble: { ...bubble, show: true, roleTint: false, tilt: 0 },
+    nameStyle: { ...BASE.nameStyle, size: 90, tab: { mode: "bar", text: "#FFFFFF", radius: 0 }, colors: { viewer: teal, member: teal, moderator: teal, owner: teal } },
+    text: { ...BASE.text, color: "#141414", weight: 500 },
+    avatar: { ...BASE.avatar, shape: "square", size: 30, ringWidth: 1, ringColor: "#141414" },
+    timestamp: { show: true, opacity: 80, size: 75 },
+    roleBubbles: {
+      ...DEFAULT_ROLE_BUBBLES,
+      // Moderator: bingkai tebal seperti jendela aktif. Owner: bingkai tebal dan badan abu terang seperti dialog utama.
+      moderator: role(win({ borderWidth: 3 })),
+      owner: role(win({ borderWidth: 3, fill: solid("#DDE0E2", 100) })),
     },
-    text: { ...BASE.text, color: "#0A0A0A", weight: 400 },
-    avatar: { ...BASE.avatar, shape: "square", size: 34, ringWidth: 3, ringColor: "#0A0A0A" },
-    elements: { ...DEFAULT_ELEMENTS, name: anim("wipe", 260), message: anim("rise", 300, 80) },
-    effects: [effect("shake", 6, 6)],
-    labels: [tag("label-member", "MEMBER", "member", "#B8FF2E", "#0A0A0A", { radius: 0 })],
     ...cards(bubble, {
-      mode: "custom",
-      header: solid("#B8FF2E"),
-      memberHeader: solid("#FF9ED1"),
-      name: "#0A0A0A",
-      amount: "#0A0A0A",
-      text: "#0A0A0A",
-    }),
-  });
-}
-
-/** Gaya menu game aksi: merah, hitam, putih, potongan miring, halftone, tipografi padat. */
-function phantom(): Design {
-  const bubble = surface({
-    fill: solid("#0B0B0D", 96),
-    radius: 0,
-    padding: 12,
-    shape: "slant",
-    cut: 16,
-    decorations: [ring("phantom-ring", "#FFFFFF", "#E60012", 2, 135, 95), halftone("phantom-dots", "#E60012", 7, 22)],
-  });
-  const owner = surface({
-    fill: solid("#E60012", 100),
-    radius: 0,
-    padding: 12,
-    shape: "slant",
-    cut: 18,
-    decorations: [ring("phantom-owner-ring", "#FFFFFF", "#0B0B0D", 2, 135, 95), halftone("phantom-owner-dots", "#0B0B0D", 7, 26)],
-  });
-  return make("phantom", "Phantom", {
-    font: "anton",
-    fontSize: 21,
-    edge: "none",
-    animation: { style: "slide-left", duration: 260, easing: "snappy" },
-    bubble: { ...bubble, show: true, roleTint: false },
-    nameStyle: {
-      ...BASE.nameStyle,
-      weight: 400,
-      uppercase: true,
-      spacing: 1,
-      colors: { viewer: "#FFFFFF", member: "#FF5A6A", moderator: "#7FD1FF", owner: "#FFD84A" },
-    },
-    text: { ...BASE.text, color: "#FFFFFF", weight: 400, lineHeight: 125 },
-    avatar: { ...BASE.avatar, shape: "hexagon", size: 36 },
-    elements: { ...DEFAULT_ELEMENTS, name: anim("pan", 220, 60), message: anim("wipe", 300, 140) },
-    effects: [effect("glitch", 6, 5), effect("shake", 5, 5)],
-    labels: [tag("label-member", "MEMBER", "member", "#FFFFFF", "#E60012", { radius: 0 })],
-    roleBubbles: { member: null, verified: null, moderator: null, owner: { surface: owner, textColor: "#FFFFFF" } },
-    ...cards(bubble, {
-      mode: "custom",
-      header: solid("#E60012"),
-      memberHeader: solid("#2A2A30"),
+      header: solid(teal),
+      memberHeader: solid(teal),
       name: "#FFFFFF",
       amount: "#FFFFFF",
-      text: "#FFFFFF",
+      text: "#141414",
+      memberText: "#FFFFFF",
+      amountSize: 140,
     }),
   });
 }
 
-/** Kotak dialog RPG senja: gradasi ungu malam, bingkai emas, nama di atas pesan (grid), teks menyapu masuk. */
-function quest(): Design {
-  const bubble = surface({
-    fill: grad("#2C1C72", "#100A3A", 96, 180),
-    radius: 6,
-    padding: 9,
-    borderWidth: 3,
-    borderColor: "#FFE7A3",
-    decorations: [ring("quest-ring", "#FFD36B", "#FFF4D1", 2, 180, 90), glow("quest-glow", "#8C6BFF", 12, 0, 30)],
-  });
-  return make("quest", "Quest", {
-    font: "press-start-2p",
-    fontSize: 14,
+/** Terminal Log: satu baris per pesan dalam kolom (jam, <nama>, pesan), fosfor hijau di atas arang hangat; peran lewat tebal strip kiri. */
+function terminal(): Design {
+  const green = "#7FD69A";
+  const coal = "#1A1814";
+  const bubble = surface({ fill: solid(coal, 90), radius: 0, padding: 7 });
+  const gutter = (id: string, w: number, fill = coal) => role(surface({ ...bubble, fill: solid(fill, 90), decorations: [bar(id, "left", green, w)] }));
+  return make("terminal", "Terminal Log", {
+    font: "jetbrains-mono",
+    fontSize: 16,
     edge: "none",
-    animation: { style: "fade", duration: 240, easing: "linear" },
+    animation: { style: "fade", duration: 160, easing: "linear" },
+    row: { ...BASE.row, gap: 2 },
     message: {
       ...BASE.message,
       layout: "grid",
       grid: {
-        columns: [1],
-        rows: 2,
-        gap: 5,
+        columns: [2, 5, 8],
+        rows: 1,
+        gap: 8,
         cells: {
-          name: { col: 1, row: 1, colSpan: 1, rowSpan: 1, alignX: "start", alignY: "center" },
-          badges: { col: 1, row: 1, colSpan: 1, rowSpan: 1, alignX: "end", alignY: "center" },
-          timestamp: { col: 1, row: 1, colSpan: 1, rowSpan: 1, alignX: "end", alignY: "center" },
-          message: { col: 1, row: 2, colSpan: 1, rowSpan: 1, alignX: "stretch", alignY: "start" },
-          label1: { col: 1, row: 1, colSpan: 1, rowSpan: 1, alignX: "end", alignY: "center" },
-          label2: { col: 1, row: 1, colSpan: 1, rowSpan: 1, alignX: "end", alignY: "center" },
+          timestamp: cell(1, 1, "start", { alignY: "start" }),
+          name: cell(2, 1, "start", { alignY: "start" }),
+          badges: cell(2, 1, "end", { alignY: "start" }),
+          message: cell(3, 1, "stretch", { alignY: "start" }),
+          label1: cell(1, 1),
+          label2: cell(1, 1),
         },
       },
     },
-    bubble: { ...bubble, show: true, roleTint: false },
-    nameStyle: {
-      ...BASE.nameStyle,
-      weight: 400,
-      size: 90,
-      colors: { viewer: "#FFD36B", member: "#8CFFB0", moderator: "#9CD3FF", owner: "#FFA3C2" },
+    bubble: { ...bubble, show: true, roleTint: false, tilt: 0 },
+    badges: { show: false },
+    // Satu hijau untuk semua nama; owner memakai hijau yang lebih terang dari keluarga yang sama.
+    nameStyle: { ...BASE.nameStyle, size: 85, colors: { viewer: green, member: green, moderator: green, owner: "#C2F2CF" } },
+    text: { ...BASE.text, color: "#E6E1D6", weight: 400, lineHeight: 140 },
+    timestamp: { show: true, opacity: 70, size: 85 },
+    avatar: { ...BASE.avatar, show: false },
+    affixes: { name: { prefix: "<", suffix: ">" }, message: { prefix: "", suffix: "" } },
+    elements: { ...DEFAULT_ELEMENTS, message: anim("wipe", 420, 60) },
+    roleBubbles: {
+      ...DEFAULT_ROLE_BUBBLES,
+      member: gutter("term-member", 2),
+      moderator: gutter("term-mod", 5),
+      owner: gutter("term-owner", 8, "#24211B"),
     },
-    text: { ...BASE.text, color: "#FFFFFF", weight: 400, lineHeight: 135, size: 92 },
-    avatar: { ...BASE.avatar, shape: "square", size: 36, ringWidth: 3, ringColor: "#FFE7A3" },
-    elements: { ...DEFAULT_ELEMENTS, name: anim("pop", 220), message: anim("wipe", 420, 60) },
-    labels: [
-      tag("label-member", "MEMBER", "member", "#100A3A", "#8CFFB0", { radius: 2, size: 62, spacing: 0 }),
-      tag("label-mod", "MOD", "moderator", "#100A3A", "#9CD3FF", { radius: 2, size: 62, spacing: 0 }),
-    ],
     ...cards(bubble, {
-      mode: "custom",
-      header: solid("#3B26A0"),
-      memberHeader: solid("#0F5A3A"),
-      name: "#FFFFFF",
-      amount: "#FFD36B",
-      text: "#FFFFFF",
+      card: surface({ fill: solid(coal, 94), radius: 0, padding: 10, borderWidth: 1, borderColor: green }),
+      header: solid("#1F3324"),
+      memberHeader: solid("#1F3324"),
+      name: "#E6E1D6",
+      amount: green,
+      text: "#E6E1D6",
     }),
   });
 }
 
-/** Esports volt: HUD gelap, sudut chamfer, aksen pink panas, bubble berbeda untuk moderator dan owner. */
-function arena(): Design {
-  const hot = "#FF3D7F";
-  const bubble = surface({
-    fill: solid("#0D1016", 93),
-    radius: 0,
-    padding: 10,
-    shape: "chamfer",
-    cut: 10,
-    decorations: [bar("arena-bar", "left", hot, 5), stripes("arena-stripes", hot, 6, 12, 45, 8), corners("arena-corners", hot, 8, 2)],
-  });
-  const mod = surface({ ...bubble, decorations: [bar("arena-mod-bar", "left", "#4DA3FF", 5), stripes("arena-mod-stripes", "#4DA3FF", 6, 12, 45, 8)] });
-  const owner = surface({
-    ...bubble,
-    fill: grad("#3A0F23", "#0D1016", 94, 90),
-    decorations: [bar("arena-own-bar", "left", "#FFC23D", 5), corners("arena-own-corners", "#FFC23D", 9, 2)],
-  });
-  return make("arena", "Arena", {
+/** Jam Besar: jam kirim besar di kolom kiri, baris menyambung bergaris di atas arang; peran lewat tebal strip jingga. */
+function clock(): Design {
+  const orange = "#EE7B30";
+  const rule = "#2E2F33";
+  const coal = "#151619";
+  const bubble = surface({ fill: solid(coal, 94), radius: 0, padding: 10, decorations: [bar("clock-rule", "bottom", rule, 2)] });
+  const marked = (id: string, w: number, fill = coal) =>
+    role(surface({ ...bubble, fill: solid(fill, 94), decorations: [bar(`${id}-rule`, "bottom", rule, 2), bar(`${id}-mark`, "left", orange, w)] }));
+  return make("clock", "Jam Besar", {
     font: "chakra-petch",
-    fontSize: 20,
+    fontSize: 19,
     edge: "none",
     animation: { style: "slide-left", duration: 240, easing: "snappy" },
-    bubble: { ...bubble, show: true, roleTint: false },
-    nameStyle: {
-      ...BASE.nameStyle,
-      weight: 700,
-      uppercase: true,
-      spacing: 1,
-      colors: { viewer: "#B4C0CC", member: "#3DF5C5", moderator: "#4DA3FF", owner: "#FFC23D" },
+    row: { ...BASE.row, gap: 0 },
+    message: {
+      ...BASE.message,
+      layout: "grid",
+      grid: {
+        columns: [2, 5],
+        rows: 2,
+        gap: 4,
+        cells: {
+          timestamp: cell(1, 1, "start", { rowSpan: 2 }),
+          name: cell(2, 1),
+          badges: cell(2, 1, "end"),
+          message: cell(2, 2, "stretch", { alignY: "start" }),
+          label1: cell(2, 1, "end"),
+          label2: cell(2, 1, "end"),
+        },
+      },
     },
-    text: { ...BASE.text, color: "#EEF2F7", weight: 500 },
-    avatar: { ...BASE.avatar, shape: "hexagon", size: 36 },
-    elements: { ...DEFAULT_ELEMENTS, name: anim("pan", 220), message: anim("fade", 260, 80) },
-    effects: [effect("glow-pulse", 3, 3), effect("flicker", 3, 3)],
-    labels: [
-      tag("label-mod", "MOD", "moderator", "#04121F", "#4DA3FF", { radius: 0 }),
-      tag("label-host", "HOST", "owner", "#1A0F00", "#FFC23D", { radius: 0 }),
-    ],
-    roleBubbles: { member: null, verified: null, moderator: { surface: mod, textColor: null }, owner: { surface: owner, textColor: null } },
+    bubble: { ...bubble, show: true, roleTint: false, tilt: 0 },
+    // Nama netral untuk semua; owner jingga, satu-satunya nama berwarna.
+    nameStyle: { ...BASE.nameStyle, size: 80, uppercase: true, spacing: 2, colors: { viewer: "#B4AFA6", member: "#B4AFA6", moderator: "#B4AFA6", owner: orange } },
+    text: { ...BASE.text, color: "#F1EFEA", weight: 500 },
+    timestamp: { show: true, opacity: 100, size: 190 },
+    avatar: { ...BASE.avatar, show: false },
+    elements: { ...DEFAULT_ELEMENTS, timestamp: anim("drop", 260) },
+    roleBubbles: {
+      ...DEFAULT_ROLE_BUBBLES,
+      member: marked("clock-member", 3),
+      moderator: marked("clock-mod", 6),
+      owner: marked("clock-owner", 10, "#1E1A16"),
+    },
     ...cards(bubble, {
-      mode: "custom",
-      header: solid("#1C202A"),
-      memberHeader: solid("#0E3A33"),
-      name: "#EEF2F7",
-      amount: hot,
-      text: "#EEF2F7",
+      header: solid(orange),
+      memberHeader: solid("#2A2B30"),
+      name: "#1A0E05",
+      amount: "#1A0E05",
+      text: "#F1EFEA",
+      memberText: "#F1EFEA",
+      amountSize: 150,
     }),
   });
 }
 
-/** Neon asam: gelap ungu, ring lime ke violet yang berkilau, nama bergetar glitch, cahaya berdenyut. */
-function cyber(): Design {
-  const bubble = surface({
-    fill: grad("#0E0B1F", "#1C0B33", 92, 135),
-    radius: 6,
-    padding: 10,
-    decorations: [
-      ring("cyber-ring", "#B6FF3B", "#9B6BFF", 2, 135, 95),
-      glow("cyber-glow", "#9B6BFF", 16, 0, 35),
-      scan("cyber-scan", "#B6FF3B", 3, 6),
-      corners("cyber-corners", "#B6FF3B", 9, 2),
-    ],
-  });
-  return make("cyber", "Cyber", {
-    font: "orbitron",
-    fontSize: 17,
+/** Kucing: bubble krem bergaris bawah zaitun yang sama untuk semua; kucing di pojok berganti per peran, owner bergaris lebih tebal. */
+function mascot(): Design {
+  const ink = "#3A2A20";
+  const olive = "#6E8B3D";
+  const paper = (id: string, a: ArtId, o: { line?: number; border?: number; fill?: string } = {}) =>
+    surface({
+      fill: solid(o.fill ?? "#FFF4E4", 100),
+      radius: 16,
+      padding: 12,
+      borderWidth: o.border ?? 2,
+      borderColor: ink,
+      decorations: [bar(`${id}-line`, "bottom", olive, o.line ?? 5), art(`${id}-art`, a)],
+    });
+  const bubble = paper("cat", "cat-ginger");
+  return make("mascot", "Kucing", {
+    font: "nunito",
     edge: "none",
-    animation: { style: "blur-in", duration: 380, easing: "smooth" },
-    bubble: { ...bubble, show: true, roleTint: true },
-    nameStyle: {
-      ...BASE.nameStyle,
-      weight: 600,
-      uppercase: true,
-      spacing: 1,
-      colors: { viewer: "#C9B6FF", member: "#B6FF3B", moderator: "#7FD8FF", owner: "#FFE066" },
+    animation: { style: "pop", duration: 380, easing: "bounce" },
+    row: { ...BASE.row, gap: 24 },
+    message: { ...BASE.message, layout: "stacked", order: ["name", "badges", "timestamp", "message"] },
+    bubble: { ...bubble, show: true, roleTint: false, tilt: 0 },
+    nameStyle: { ...BASE.nameStyle, size: 92, colors: { viewer: "#4F6A25", member: "#4F6A25", moderator: "#4F6A25", owner: "#4F6A25" } },
+    text: { ...BASE.text, color: ink, weight: 600 },
+    avatar: { ...BASE.avatar, size: 34, ringWidth: 2, ringColor: ink },
+    roleBubbles: {
+      ...DEFAULT_ROLE_BUBBLES,
+      member: role(paper("cat-member", "cat-calico")),
+      moderator: role(paper("cat-mod", "cat-gray", { border: 3 })),
+      owner: role(paper("cat-owner", "cat-crown", { border: 3, line: 9, fill: "#FFF9F0" })),
     },
-    text: { ...BASE.text, color: "#F1ECFF", weight: 500 },
-    avatar: { ...BASE.avatar, shape: "hexagon", size: 34 },
-    elements: { ...DEFAULT_ELEMENTS, name: anim("wipe", 300), message: anim("blur", 350, 100) },
-    effects: [effect("shimmer", 5, 5), effect("glitch", 5, 6), effect("glow-pulse", 4, 3)],
-    labels: [tag("label-member", "MEMBER", "member", "#0E0B1F", "#B6FF3B", { radius: 2 })],
     ...cards(bubble, {
-      mode: "tier",
-      header: grad("#2A1B5C", "#3D0F5C"),
-      memberHeader: grad("#2F5C10", "#1D420B"),
-      name: "#F1ECFF",
+      header: solid("#E2EACF"),
+      memberHeader: solid("#E2EACF"),
+      name: ink,
+      amount: "#4F6A25",
+      text: ink,
+    }),
+  });
+}
+
+/** Kertas Tempel: catatan kuning miring bergantian, nama di selotip; owner menulis dengan tinta pulpen biru, moderator di kartu putih. */
+function sticky(): Design {
+  const note = (fill: string, o: Partial<Surface> = {}) => surface({ fill: solid(fill, 100), radius: 2, padding: 12, shadow: "soft", shadowColor: "#000000", ...o });
+  const yellow = "#F6DF6B";
+  const pen = "#2E4A9E";
+  const bubble = note(yellow);
+  return make("sticky", "Kertas Tempel", {
+    font: "special-elite",
+    edge: "none",
+    animation: { style: "pop", duration: 360, easing: "bounce" },
+    row: { ...BASE.row, gap: 14, maxWidth: 90 },
+    message: { ...BASE.message, order: ["timestamp", "name", "message", "badges"] },
+    bubble: { ...bubble, show: true, roleTint: false, tilt: -2 },
+    // Selotip krem yang sama untuk semua; owner memakai selotip bertinta biru pulpen yang pucat.
+    nameStyle: { ...BASE.nameStyle, size: 85, tab: { mode: "tape", text: "#2B2418", radius: 1 }, colors: { viewer: "#F3EFE4", member: "#F3EFE4", moderator: "#F3EFE4", owner: "#D4DCF2" } },
+    text: { ...BASE.text, color: "#2B2418", weight: 400, lineHeight: 140 },
+    avatar: { ...BASE.avatar, shape: "square", size: 30, ringWidth: 2, ringColor: "#FFFFFF" },
+    roleBubbles: {
+      ...DEFAULT_ROLE_BUBBLES,
+      moderator: role(note("#FFFDF5")),
+      owner: role(note(yellow, { shadow: "hard", shadowColor: "#2B2418" }), pen),
+    },
+    ...cards(bubble, {
+      card: note("#FFFDF5"),
+      header: solid(yellow),
+      memberHeader: solid(yellow),
+      name: "#2B2418",
+      amount: pen,
+      text: "#2B2418",
+      amountSize: 140,
+    }),
+  });
+}
+
+/** Tiket: header dan isi dipisah garis sobek dengan gigitan di kedua sisi; stub ungu di kiri menebal per peran. */
+function ticket(): Design {
+  const violet = "#5E44A0";
+  const stub = (id: string, w: number, o: { fill?: string; color?: string } = {}) =>
+    surface({
+      fill: solid(o.fill ?? "#FBF3E4", 100),
+      radius: 8,
+      padding: 12,
+      decorations: [bar(`${id}-stub`, "left", o.color ?? violet, w), notch(`${id}-notch`, 36, "#B5A88F", 7)],
+    });
+  const bubble = stub("ticket", 4);
+  return make("ticket", "Tiket", {
+    font: "space-grotesk",
+    fontSize: 19,
+    edge: "none",
+    animation: { style: "slide-up", duration: 320, easing: "smooth" },
+    row: { ...BASE.row, gap: 8 },
+    message: {
+      ...BASE.message,
+      layout: "grid",
+      grid: {
+        columns: [3, 1],
+        rows: 2,
+        gap: 9,
+        cells: {
+          name: cell(1, 1),
+          badges: cell(2, 1, "start"),
+          timestamp: cell(2, 1, "end"),
+          message: cell(1, 2, "stretch", { colSpan: 2, alignY: "start" }),
+          label1: cell(2, 1, "start"),
+          label2: cell(2, 1, "start"),
+        },
+      },
+    },
+    bubble: { ...bubble, show: true, roleTint: false, tilt: 0 },
+    nameStyle: { ...BASE.nameStyle, size: 88, uppercase: true, spacing: 1, colors: { viewer: "#4A3385", member: "#4A3385", moderator: "#4A3385", owner: "#4A3385" } },
+    text: { ...BASE.text, color: "#2A2118", weight: 500 },
+    timestamp: { show: true, opacity: 75, size: 80 },
+    avatar: { ...BASE.avatar, shape: "rounded", size: 32 },
+    roleBubbles: {
+      ...DEFAULT_ROLE_BUBBLES,
+      member: role(stub("ticket-member", 7)),
+      // Moderator: stub tinta gelap. Owner: stub paling tebal di kertas yang lebih tua.
+      moderator: role(stub("ticket-mod", 7, { color: "#2A2118" })),
+      owner: role(stub("ticket-owner", 12, { fill: "#F4E6CC" })),
+    },
+    ...cards(bubble, {
+      card: surface({ fill: solid("#FBF3E4", 100), radius: 8, padding: 12, decorations: [notch("ticket-card-notch", 64, "#B5A88F", 9)] }),
+      header: solid(violet),
+      memberHeader: solid(violet),
+      name: "#FFFFFF",
       amount: "#FFFFFF",
-      text: "#F1ECFF",
+      text: "#2A2118",
+      memberText: "#FFFFFF",
+      amountSize: 150,
+    }),
+  });
+}
+
+/** Komik: balon ucapan bergaris tinta dengan ekor ke avatar; owner berteriak di balon merah, moderator di balon kotak, Super Chat kotak narasi. */
+function comic(): Design {
+  const ink = "#111111";
+  const red = "#C8281F";
+  const balloon = (fill: string, o: Partial<Surface> = {}) =>
+    surface({ fill: solid(fill, 100), radius: 20, padding: 12, borderWidth: 3, borderColor: ink, decorations: [tail("comic-tail", "left", 16, 8)], ...o });
+  const bubble = balloon("#FFFFFF");
+  return make("comic", "Komik", {
+    font: "baloo-2",
+    edge: "none",
+    animation: { style: "pop", duration: 300, easing: "bounce" },
+    row: { ...BASE.row, gap: 10 },
+    bubble: { ...bubble, show: true, roleTint: false, tilt: 0 },
+    nameStyle: { ...BASE.nameStyle, uppercase: true, spacing: 1, size: 88, colors: { viewer: ink, member: ink, moderator: ink, owner: "#FFFFFF" } },
+    text: { ...BASE.text, color: ink, weight: 600 },
+    avatar: { ...BASE.avatar, size: 36, ringWidth: 3, ringColor: ink },
+    roleBubbles: {
+      ...DEFAULT_ROLE_BUBBLES,
+      moderator: role(balloon("#FFFFFF", { radius: 4 })),
+      owner: role(balloon(red, { borderWidth: 4, decorations: [tail("comic-owner-tail", "left", 18, 8), halftone("comic-owner-dots", ink, 7, 16)] }), "#FFFFFF"),
+    },
+    ...cards(bubble, {
+      card: surface({ fill: solid("#F6F2E9", 100), radius: 0, padding: 12, borderWidth: 3, borderColor: ink, shadow: "hard", shadowColor: ink }),
+      header: solid(ink),
+      memberHeader: solid(ink),
+      name: "#FFFFFF",
+      amount: "#FFFFFF",
+      text: ink,
+      memberText: "#FFFFFF",
+      amountSize: 140,
     }),
   });
 }
 
 /** Tanpa bubble: font sistem (tanpa unduhan), teks bersih bertepi lembut supaya terbaca di atas game apa pun. */
 function plain(): Design {
-  return make("plain", "Plain", {
+  return make("plain", "Polos", {
     edge: "soft",
-    nameStyle: { ...BASE.nameStyle, colors: { viewer: "#FFB3D6", member: "#8BF5C4", moderator: "#9CC4FF", owner: "#FFD86B" } },
+    // Tanpa hue: nama abu terang, pesan putih. Peran tampil lewat lencana YouTube.
+    nameStyle: { ...BASE.nameStyle, colors: { viewer: "#C9CFD8", member: "#C9CFD8", moderator: "#C9CFD8", owner: "#C9CFD8" } },
     text: { ...BASE.text, color: "#FFFFFF", weight: 600 },
   });
 }
@@ -799,35 +554,33 @@ export interface Template {
   id: Exclude<TemplateId, "custom">;
   name: string;
   tagline: string;
+  /** Palet tertulis: netral latar, netral teks, warna merek, dan aksen opsional dari keluarga hue yang sama. */
+  palette: { bg: string; text: string; brand: string | null; accent?: string };
   design: Design;
 }
 
-const RAW_TEMPLATES: Template[] = [
-  { id: "crystal", name: "Crystal", tagline: "Kaca malam: gradasi biru tinta ke ungu, ring iris cyan ke pink", design: crystal() },
-  { id: "aurora", name: "Dreamy", tagline: "VTuber pastel: susu lavender, ring pink ke lilac, mengambang", design: aurora() },
-  { id: "sticker-pop", name: "Sticker", tagline: "VTuber pop: stiker putih, border pink tebal, bayangan mint", design: stickerPop() },
-  { id: "pulse", name: "Bloom", tagline: "Susu stroberi: gradasi pink lembut, ring putih, avatar berdetak", design: pulse() },
-  { id: "frost", name: "Frost", tagline: "Es pagi: putih kebiruan, ring langit ke mint", design: frost() },
-  { id: "holo", name: "Broadsheet", tagline: "Editorial: kertas gading, tinta hitam, garis merah, byline tampil", design: holo() },
-  { id: "lite-glass", name: "Gazette", tagline: "Zine malam: arang, garis risograf pink dan teal, mesin tik", design: liteGlass() },
-  { id: "grid", name: "Grid", tagline: "Grafit dan lime: siku di sudut, garis scan halus", design: grid() },
-  { id: "hud", name: "HUD", tagline: "Amber mono: strip di kiri, nama di atas pesan", design: hud() },
-  { id: "terminal", name: "Terminal", tagline: "Terminal matcha: fosfor hijau, prompt di depan pesan", design: terminal() },
-  { id: "cyber", name: "Cyber", tagline: "Neon asam: ring lime ke violet berkilau, nama glitch", design: cyber() },
-  { id: "phantom", name: "Phantom", tagline: "Game aksi: merah, hitam, potongan miring, owner merah", design: phantom() },
-  { id: "quest", name: "Quest", tagline: "Dialog RPG senja: ungu malam, bingkai emas, teks menyapu", design: quest() },
-  { id: "arena", name: "Arena", tagline: "Esports pink panas: chamfer, bubble beda untuk mod dan owner", design: arena() },
-  { id: "brutal", name: "Brutal", tagline: "Brutalism lilac: garis hitam tebal, strip lime, bayangan keras", design: brutal() },
-  { id: "plain", name: "Plain", tagline: "Tanpa bubble: teks bersih bertepi lembut", design: plain() },
+export const TEMPLATES: Template[] = [
+  { id: "crystal", name: "Tab Nama", tagline: "Nama jadi tab biru es di atas bubble, owner bertepi", palette: { bg: "#0E1A2B", text: "#EAF2FB", brand: "#8EC9F5" }, design: crystal() },
+  { id: "window", name: "Jendela", tagline: "Tiap pesan satu jendela lawas: nama di title bar teal, tepi timbul", palette: { bg: "#C3C6C9", text: "#141414", brand: "#1D6A72" }, design: windowTpl() },
+  { id: "terminal", name: "Terminal Log", tagline: "Kolom jam, <nama>, pesan; peran lewat tebal strip kiri", palette: { bg: "#1A1814", text: "#E6E1D6", brand: "#7FD69A" }, design: terminal() },
+  { id: "clock", name: "Jam Besar", tagline: "Jam kirim besar di kolom kiri, baris menyambung bergaris", palette: { bg: "#151619", text: "#F1EFEA", brand: "#EE7B30" }, design: clock() },
+  { id: "mascot", name: "Kucing", tagline: "Kucing mengintip di pojok bubble, beda kucing tiap peran", palette: { bg: "#FFF4E4", text: "#3A2A20", brand: "#6E8B3D" }, design: mascot() },
+  { id: "sticky", name: "Kertas Tempel", tagline: "Catatan miring bergantian, nama di selotip", palette: { bg: "#F6DF6B", text: "#2B2418", brand: "#F6DF6B", accent: "#2E4A9E" }, design: sticky() },
+  { id: "ticket", name: "Tiket", tagline: "Header dan isi dipisah garis sobek, stub ungu menebal per peran", palette: { bg: "#FBF3E4", text: "#2A2118", brand: "#5E44A0" }, design: ticket() },
+  { id: "comic", name: "Komik", tagline: "Balon ucapan berekor ke avatar, Super Chat jadi kotak narasi", palette: { bg: "#FFFFFF", text: "#111111", brand: "#C8281F" }, design: comic() },
+  { id: "plain", name: "Polos", tagline: "Tanpa bubble: teks bersih bertepi lembut", palette: { bg: "#000000", text: "#FFFFFF", brand: null }, design: plain() },
 ];
-
-// Template ini ditulis sebelum field struktur baru (tilt, blok nama); parse mengisi nilai bawaannya.
-export const TEMPLATES: Template[] = RAW_TEMPLATES.map((t) => ({ ...t, design: designSchema.parse(t.design) }));
 
 export const DEFAULT_TEMPLATE_ID = "crystal" as const;
 
 export function templateById(id: TemplateId): Template {
   return TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0];
+}
+
+/** Template untuk `?template=` dari tautan: id sekarang, atau padanan terdekat untuk id template lama. */
+export function templateForLink(id: string): Template | null {
+  const target = Object.hasOwn(LEGACY_TEMPLATE_IDS, id) ? LEGACY_TEMPLATE_IDS[id] : id;
+  return TEMPLATES.find((t) => t.id === target) ?? null;
 }
 
 /** Salinan dalam supaya template asli tidak pernah berubah saat desain diedit. */

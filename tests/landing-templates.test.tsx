@@ -28,7 +28,7 @@ afterEach(() => {
 });
 
 describe("keluarga template", () => {
-  it("TEMPLATE_FAMILIES memuat ke-16 id tepat sekali", () => {
+  it("TEMPLATE_FAMILIES memuat semua id template tepat sekali", () => {
     const ids = TEMPLATE_FAMILIES.flatMap((f) => f.templateIds);
     expect(ids).toHaveLength(TEMPLATES.length);
     expect(new Set(ids)).toEqual(new Set(TEMPLATES.map((t) => t.id)));
@@ -117,7 +117,7 @@ describe("bab template", () => {
     const scroller = screen.getByTestId("template-scroller");
     Object.defineProperty(scroller, "clientWidth", { value: 1000 });
     Object.defineProperty(scroller.firstElementChild!, "scrollWidth", { value: 3000 });
-    const link = screen.getByRole("link", { name: "Pakai template ini: Quest" });
+    const link = screen.getByRole("link", { name: "Pakai template ini: Komik" });
     const card = link.closest("li")!;
     Object.defineProperty(card, "offsetLeft", { value: 1200 });
     Object.defineProperty(card, "offsetWidth", { value: 200 });
@@ -126,7 +126,7 @@ describe("bab template", () => {
     expect(scroll).toHaveBeenCalledWith(1800);
 
     // Kartu di awal dijepit ke 0: posisi scroll tetap di awal pin.
-    const first = screen.getByRole("link", { name: "Pakai template ini: Crystal" });
+    const first = screen.getByRole("link", { name: "Pakai template ini: Tab Nama" });
     Object.defineProperty(first.closest("li")!, "offsetLeft", { value: 100 });
     Object.defineProperty(first.closest("li")!, "offsetWidth", { value: 200 });
     first.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));

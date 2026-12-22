@@ -31,10 +31,9 @@ export const INSTALL: Array<{ title: string; body: string }> = [
 ];
 
 /** Keluarga gaya dari README, urut seperti di bab Template. Tiap id template muncul tepat sekali (dites). */
-export const TEMPLATE_FAMILIES: ReadonlyArray<{ id: "glass" | "vtuber" | "editorial" | "esports" | "plain"; label: string; line: string; templateIds: readonly string[] }> = [
-  { id: "glass", label: "Kaca", line: "Bubble bergradasi dingin dengan ring tipis dua warna di tepinya.", templateIds: ["crystal", "frost"] },
-  { id: "vtuber", label: "VTuber dan pastel", line: "Bubble pastel bersudut bulat yang serasi dengan model VTuber berwarna lembut.", templateIds: ["aurora", "pulse", "sticker-pop"] },
-  { id: "editorial", label: "Editorial dan retro", line: "Huruf serif dan kertas: chat terbaca seperti kolom surat pembaca.", templateIds: ["holo", "lite-glass"] },
-  { id: "esports", label: "Esports dan game", line: "Latar bubble pekat di balik teks, jadi chat tetap terbaca walau gameplay di belakangnya ramai.", templateIds: ["arena", "phantom", "cyber", "grid", "hud", "terminal", "quest", "brutal"] },
+export const TEMPLATE_FAMILIES: ReadonlyArray<{ id: "block" | "rows" | "shape" | "plain"; label: string; line: string; templateIds: readonly string[] }> = [
+  { id: "block", label: "Nama jadi blok", line: "Nama keluar dari baris teks: tab di atas bubble, title bar jendela, atau selotip di kertas.", templateIds: ["crystal", "window", "sticky"] },
+  { id: "rows", label: "Kolom dan baris", line: "Pesan sebagai baris log yang rapi, jam dan peran punya kolom sendiri.", templateIds: ["terminal", "clock"] },
+  { id: "shape", label: "Bentuk bubble", line: "Bentuk bubble yang bercerita: tiket bergigit, balon komik berekor, kucing di pojok.", templateIds: ["ticket", "comic", "mascot"] },
   { id: "plain", label: "Polos", line: "Teks saja tanpa bubble, untuk layar stream yang sudah penuh.", templateIds: ["plain"] },
 ];

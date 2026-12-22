@@ -2,8 +2,8 @@ import postcss from "postcss";
 import { describe, expect, it } from "vitest";
 import { artUrl } from "@/lib/design/art";
 import { generateCss } from "@/lib/design/css";
-import { ART_IDS, decorationSlotTaken, parseDesign, type Decoration, type Design } from "@/lib/design/model";
-
+import { ART_IDS, LEGACY_TEMPLATE_IDS, decorationSlotTaken, parseDesign, type Decoration, type Design } from "@/lib/design/model";
+import { designFromTemplate, templateForLink, TEMPLATES } from "@/lib/design/templates";
 import { RING, ringedDesign } from "./ringed-design";
 
 const base = (): Design => {
@@ -136,5 +136,46 @@ describe("nama sebagai blok dan bubble miring", () => {
     d.edge = "none";
     d.nameStyle.tab.mode = "tab";
     expect(generateCss(d)).not.toContain("text-shadow");
+  });
+});
+
+describe("kompatibilitas template lama", () => {
+  it("desain tersimpan dengan id template lama tetap terbaca sebagai custom, isinya utuh", () => {
+    for (const old of Object.keys(LEGACY_TEMPLATE_IDS)) {
+      const raw = JSON.parse(JSON.stringify(designFromTemplate("crystal")));
+      raw.templateId = old;
+      const r = parseDesign(raw);
+      expect(r.ok, old).toBe(true);
+      if (r.ok) expect(r.design.templateId).toBe("custom");
+    }
+  });
+
+  it("desain v2 lama tanpa field baru mendapat nilai bawaan", () => {
+    const raw = JSON.parse(JSON.stringify(designFromTemplate("plain")));
+    delete raw.nameStyle.tab;
+    delete raw.bubble.tilt;
+    raw.timestamp.size = 75;
+    const r = parseDesign(raw);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.design.nameStyle.tab.mode).toBe("none");
+      expect(r.design.bubble.tilt).toBe(0);
+    }
+  });
+
+  it("id template yang tidak pernah ada tetap ditolak", () => {
+    const raw = JSON.parse(JSON.stringify(designFromTemplate("plain")));
+    raw.templateId = "toString";
+    expect(parseDesign(raw).ok).toBe(false);
+  });
+
+  it("?template= lama diarahkan ke padanan yang ada, id sekarang ke dirinya, id asing ke null", () => {
+    for (const [old, next] of Object.entries(LEGACY_TEMPLATE_IDS)) {
+      expect(TEMPLATES.some((t) => t.id === next), old).toBe(true);
+      expect(templateForLink(old)?.id).toBe(next);
+    }
+    for (const t of TEMPLATES) expect(templateForLink(t.id)?.id).toBe(t.id);
+    expect(templateForLink("tidak-ada")).toBeNull();
+    expect(templateForLink("constructor")).toBeNull();
   });
 });

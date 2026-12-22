@@ -25,7 +25,7 @@ afterEach(() => {
 describe("Editor: keadaan awal", () => {
   it("memuat template Crystal dan menampilkan CSS-nya", () => {
     render(<Editor />);
-    expect(nameInput().value).toBe("Crystal");
+    expect(nameInput().value).toBe("Tab Nama");
     expect(codeText()).toBe(generateCss(designFromTemplate("crystal")));
   });
 
@@ -48,7 +48,7 @@ describe("Editor: keadaan awal", () => {
       "Designs",
       "Properties",
     ]);
-    expect(screen.getByRole("button", { name: "Pakai template Crystal" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Pakai template Tab Nama" })).toHaveAttribute("aria-pressed", "true");
   });
 });
 
@@ -56,15 +56,15 @@ describe("Editor: template, edit, dan undo", () => {
   it("mengganti template mengubah CSS, mempertahankan nama, dan bisa di-undo", () => {
     render(<Editor />);
     fireEvent.change(nameInput(), { target: { value: "Overlay Kopi" } });
-    fireEvent.click(screen.getByRole("button", { name: "Pakai template Grid" }));
-    expect(codeText()).toContain("family=Rajdhani");
+    fireEvent.click(screen.getByRole("button", { name: "Pakai template Jam Besar" }));
+    expect(codeText()).toContain("family=Chakra+Petch");
     expect(nameInput().value).toBe("Overlay Kopi");
-    expect(screen.getByRole("button", { name: "Pakai template Grid" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Pakai template Jam Besar" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    expect(codeText()).not.toContain("family=Rajdhani");
+    expect(codeText()).not.toContain("family=Chakra+Petch");
     expect(screen.getByRole("button", { name: "Redo" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Redo" }));
-    expect(codeText()).toContain("family=Rajdhani");
+    expect(codeText()).toContain("family=Chakra+Petch");
   });
 
   it("memilih layer lewat tab Layers membuka Properties yang sesuai dan edit masuk ke CSS", () => {
@@ -143,14 +143,14 @@ describe("Editor: Copy CSS", () => {
 
 describe("Editor: link Share", () => {
   it("membuka desain dari #d= sebagai desain baru dengan pemberitahuan dan membersihkan alamat", async () => {
-    const shared = designFromTemplate("holo", "Dari Teman");
+    const shared = designFromTemplate("sticky", "Dari Teman");
     const code = await encodeDesign(shared);
     history.replaceState(null, "", "/#d=" + code);
     render(<Editor />);
     await waitFor(() => expect(nameInput().value).toBe("Dari Teman"));
     expect(screen.getByText(/dibuka sebagai desain baru/)).toBeInTheDocument();
     expect(location.hash).toBe("");
-    expect(codeText()).toContain("family=Fraunces");
+    expect(codeText()).toContain("family=Special+Elite");
     expect(designStore.getSnapshot().saved).toHaveLength(2);
   });
 
@@ -159,12 +159,12 @@ describe("Editor: link Share", () => {
     render(<Editor />);
     expect(await screen.findByText("Link Share tidak bisa dibuka")).toBeInTheDocument();
     expect(screen.getByText("LC-TEST")).toBeInTheDocument();
-    expect(nameInput().value).toBe("Crystal");
+    expect(nameInput().value).toBe("Tab Nama");
     expect(designStore.getSnapshot().saved).toHaveLength(1);
   });
 
   it("link yang sama tidak diproses dua kali", async () => {
-    const code = await encodeDesign(designFromTemplate("aurora", "Sekali Saja"));
+    const code = await encodeDesign(designFromTemplate("mascot", "Sekali Saja"));
     history.replaceState(null, "", "/#d=" + code);
     const { rerender } = render(<Editor />);
     await waitFor(() => expect(nameInput().value).toBe("Sekali Saja"));
@@ -198,7 +198,7 @@ describe("Editor: My Designs", () => {
 });
 
 function designWithRemoteImage(name: string): Design {
-  const d = designFromTemplate("aurora", name);
+  const d = designFromTemplate("mascot", name);
   d.bubble.decorations.push({ id: "image-pin-zzzz", kind: "image-pin", url: "https://pelacak.example.net/p.gif", anchor: "top-right", width: 24, offsetX: 0, offsetY: 0 });
   d.avatar.frame = { url: "https://cdn.example.org/frame.png", scale: 130 };
   return d;
@@ -212,7 +212,7 @@ describe("Editor: gambar dari luar pada desain orang lain", () => {
     expect(screen.getByText("pelacak.example.net", { exact: false })).toBeInTheDocument();
     expect(screen.getByText(/alamat IP-mu/)).toBeInTheDocument();
     // Belum dibuka: desain aktif masih Crystal, dan CSS tidak memuat alamat luar.
-    expect(nameInput().value).toBe("Crystal");
+    expect(nameInput().value).toBe("Tab Nama");
     expect(designStore.getSnapshot().saved).toHaveLength(1);
     expect(codeText()).not.toContain("pelacak.example.net");
   });
@@ -240,7 +240,7 @@ describe("Editor: gambar dari luar pada desain orang lain", () => {
   });
 
   it("link Share tanpa gambar luar tetap langsung terbuka tanpa pertanyaan", async () => {
-    history.replaceState(null, "", "/#d=" + (await encodeDesign(designFromTemplate("holo", "Polos"))));
+    history.replaceState(null, "", "/#d=" + (await encodeDesign(designFromTemplate("sticky", "Polos"))));
     render(<Editor />);
     await waitFor(() => expect(nameInput().value).toBe("Polos"));
     expect(screen.queryByText("Desain ini memuat gambar dari alamat luar")).not.toBeInTheDocument();
@@ -253,7 +253,7 @@ describe("Editor: gambar dari luar pada desain orang lain", () => {
     fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [file] } });
     expect(await screen.findByText("Desain ini memuat gambar dari alamat luar")).toBeInTheDocument();
     expect(screen.getByText(/File ini memakai 2 gambar/)).toBeInTheDocument();
-    expect(nameInput().value).toBe("Crystal");
+    expect(nameInput().value).toBe("Tab Nama");
     fireEvent.click(screen.getByRole("button", { name: "Buka tanpa gambar" }));
     await waitFor(() => expect(nameInput().value).toBe("Dari File"));
     expect(remoteImageUrls(designStore.getSnapshot().design)).toEqual([]);
@@ -279,16 +279,26 @@ describe("Editor: tab Roles dan link template", () => {
   });
 
   it("?template=id membuat desain baru dari template itu dan membersihkan alamat", () => {
-    history.replaceState(null, "", "/editor?template=grid");
+    history.replaceState(null, "", "/editor?template=clock");
     render(<Editor />);
-    expect(codeText()).toContain("family=Rajdhani");
+    expect(codeText()).toContain("family=Chakra+Petch");
+    expect(nameInput().value).toBe("New design");
     expect(location.search).toBe("");
   });
 
-  it("?template tidak dikenal diabaikan", () => {
+  it("?template= lama dari tautan lama diarahkan ke padanannya dengan pemberitahuan", () => {
+    history.replaceState(null, "", "/editor?template=grid");
+    render(<Editor />);
+    expect(codeText()).toContain("family=Chakra+Petch");
+    expect(screen.getByText("Template lama diganti padanannya: Jam Besar")).toBeInTheDocument();
+    expect(location.search).toBe("");
+  });
+
+  it("?template tidak dikenal diabaikan dengan pemberitahuan jujur", () => {
     history.replaceState(null, "", "/editor?template=bukan-template");
     render(<Editor />);
-    expect(nameInput().value).toBe("Crystal");
+    expect(nameInput().value).toBe("Tab Nama");
+    expect(screen.getByText(/tidak ditemukan, desain yang terbuka tidak diubah/)).toBeInTheDocument();
     expect(location.search).toBe("");
   });
 });

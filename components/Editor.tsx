@@ -24,7 +24,7 @@ import type { SendKind } from "@/lib/design/preview-doc";
 import { designsEqual, type GridPart, remoteImageHosts, remoteImageUrls, stripRemoteImages, type Design, type LayerId, type TemplateId } from "@/lib/design/model";
 import { decodeDesign, readShareHash } from "@/lib/design/share";
 import { designStore } from "@/lib/design/store";
-import { TEMPLATES, templateById } from "@/lib/design/templates";
+import { templateById, templateForLink } from "@/lib/design/templates";
 import { report } from "@/lib/report";
 import { BubbleField } from "./BubbleField";
 import { CanvasContext, type BubbleScope, type CanvasApi } from "./canvas-context";
@@ -153,9 +153,12 @@ function EditorInner() {
     const id = new URLSearchParams(location.search).get("template");
     if (!id) return;
     history.replaceState(null, "", location.pathname + location.hash);
-    const t = TEMPLATES.find((x) => x.id === id);
-    if (!t) return;
-    if (designStore.newDesign(t.id)) toast(`Desain baru dari template ${t.name} dibuat`);
+    const t = templateForLink(id);
+    if (!t) {
+      toast(`Template "${id.slice(0, 24)}" tidak ditemukan, desain yang terbuka tidak diubah`);
+      return;
+    }
+    if (designStore.newDesign(t.id)) toast(t.id === id ? `Desain baru dari template ${t.name} dibuat` : `Template lama diganti padanannya: ${t.name}`);
   }, [toast]);
 
   const edit = useCallback<Edit>((fn, key) => {

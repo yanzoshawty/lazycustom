@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Inspector, type Edit } from "@/components/Inspector";
 import { LayersPanel } from "@/components/LayersPanel";
 import { LAYERS } from "@/lib/design/layers";
+import { ringedDesign } from "./ringed-design";
 import { designFromTemplate, TEMPLATES } from "@/lib/design/templates";
 import type { Design } from "@/lib/design/model";
 
@@ -18,7 +19,7 @@ function harness(start: Design) {
 }
 
 describe("LayersPanel", () => {
-  const start = () => designFromTemplate("crystal");
+  const start = () => ringedDesign();
   const partNames = () =>
     screen.getAllByRole("listitem").filter((li) => li.querySelector('button[aria-label^="Seret"]')).map((li) => li.querySelector("button.flex-1")!.textContent!.replace(/^\d+/, ""));
 
@@ -69,7 +70,7 @@ describe("LayersPanel", () => {
 
 describe("Inspector", () => {
   it.each(LAYERS)("layer $id tampil tanpa error dengan judul yang benar", ({ id, label }) => {
-    const h = harness(designFromTemplate("crystal"));
+    const h = harness(ringedDesign());
     render(<Inspector design={h.design} layer={id} edit={h.edit} />);
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(label);
   });
@@ -83,7 +84,7 @@ describe("Inspector", () => {
   });
 
   it("slider ukuran font mengubah desain dengan kunci undo yang tetap", () => {
-    const h = harness(designFromTemplate("crystal"));
+    const h = harness(ringedDesign());
     render(<Inspector design={h.design} layer="panel" edit={h.edit} />);
     fireEvent.change(screen.getByLabelText("Base font size"), { target: { value: "28" } });
     expect(h.design.fontSize).toBe(28);
@@ -91,7 +92,7 @@ describe("Inspector", () => {
   });
 
   it("menyediakan seluruh font di daftar pilihan", () => {
-    const h = harness(designFromTemplate("crystal"));
+    const h = harness(ringedDesign());
     render(<Inspector design={h.design} layer="panel" edit={h.edit} />);
     const options = within(screen.getByLabelText("Font chat")).getAllByRole("option");
     expect(options.length).toBeGreaterThanOrEqual(11);
@@ -99,7 +100,7 @@ describe("Inspector", () => {
   });
 
   it("layout dan posisi avatar mengubah model", () => {
-    const h = harness(designFromTemplate("crystal"));
+    const h = harness(ringedDesign());
     render(<Inspector design={h.design} layer="row" edit={h.edit} />);
     fireEvent.click(screen.getByRole("radio", { name: "Stacked" }));
     fireEvent.click(screen.getByRole("radio", { name: "Top" }));
@@ -108,14 +109,14 @@ describe("Inspector", () => {
   });
 
   it("bubble dimatikan menyembunyikan editor surface", () => {
-    const h = harness({ ...designFromTemplate("crystal"), bubble: { ...designFromTemplate("crystal").bubble, show: false } });
+    const h = harness({ ...ringedDesign(), bubble: { ...ringedDesign().bubble, show: false } });
     render(<Inspector design={h.design} layer="bubble" edit={h.edit} />);
     expect(screen.getByText(/Nyalakan bubble/)).toBeInTheDocument();
     expect(screen.queryByText("Dekorasi")).not.toBeInTheDocument();
   });
 
   it("peringatan kontras muncul bila teks sulit dibaca di atas bubble pekat", () => {
-    const d = designFromTemplate("frost");
+    const d = designFromTemplate("window");
     d.text.color = "#EEF6FA";
     const h = harness(d);
     render(<Inspector design={h.design} layer="text" edit={h.edit} />);
@@ -123,7 +124,7 @@ describe("Inspector", () => {
   });
 
   it("tidak ada peringatan kontras untuk template yang terbaca", () => {
-    for (const id of ["crystal", "frost", "pulse"] as const) {
+    for (const id of ["crystal", "window", "mascot"] as const) {
       const h = harness(designFromTemplate(id));
       const { unmount } = render(<Inspector design={h.design} layer="text" edit={h.edit} />);
       expect(screen.queryByText(/hanya berkontras/)).not.toBeInTheDocument();
@@ -133,7 +134,7 @@ describe("Inspector", () => {
 
   it("avatar hexagon menyembunyikan pengaturan ring", () => {
     // Bukan template tertentu: hexagon adalah pilihan bentuk avatar umum, diuji langsung di sini.
-    const d = { ...designFromTemplate("crystal"), avatar: { ...designFromTemplate("crystal").avatar, shape: "hexagon" as const } };
+    const d = { ...ringedDesign(), avatar: { ...ringedDesign().avatar, shape: "hexagon" as const } };
     const h = harness(d);
     render(<Inspector design={h.design} layer="avatar" edit={h.edit} />);
     expect(screen.getByText(/Ring tidak tersedia untuk bentuk Hexagon/)).toBeInTheDocument();
@@ -142,7 +143,7 @@ describe("Inspector", () => {
 
   describe("kartu", () => {
     it("Super Chat mode tier menyembunyikan warna teks dan fill, mode Custom menampilkannya", () => {
-      const d = designFromTemplate("crystal");
+      const d = ringedDesign();
       d.superChat.colorMode = "tier";
       const h = harness(d);
       const { rerender } = render(<Inspector design={h.design} layer="superchat" edit={h.edit} />);
@@ -155,7 +156,7 @@ describe("Inspector", () => {
     });
 
     it("Sticker mode tier tetap menampilkan warna nama karena badannya memakai fill template", () => {
-      const d = designFromTemplate("crystal");
+      const d = ringedDesign();
       d.sticker.colorMode = "tier";
       const h = harness(d);
       render(<Inspector design={h.design} layer="sticker" edit={h.edit} />);
@@ -164,14 +165,14 @@ describe("Inspector", () => {
     });
 
     it("Membership tidak punya pilihan tier maupun nominal", () => {
-      const h = harness(designFromTemplate("crystal"));
+      const h = harness(ringedDesign());
       render(<Inspector design={h.design} layer="membership" edit={h.edit} />);
       expect(screen.queryByText("Tier colors")).not.toBeInTheDocument();
       expect(screen.queryByText("Ukuran nominal")).not.toBeInTheDocument();
     });
 
     it("mengganti sumber warna Super Chat ke Custom mengubah model", () => {
-      const d = designFromTemplate("crystal");
+      const d = ringedDesign();
       d.superChat.colorMode = "tier";
       const h = harness(d);
       render(<Inspector design={h.design} layer="superchat" edit={h.edit} />);
@@ -181,16 +182,16 @@ describe("Inspector", () => {
     });
 
     it("slider ukuran sticker mengubah ukuran sticker saja", () => {
-      const h = harness(designFromTemplate("crystal"));
+      const h = harness(ringedDesign());
       render(<Inspector design={h.design} layer="sticker" edit={h.edit} />);
       fireEvent.change(screen.getByLabelText("Ukuran sticker"), { target: { value: "120" } });
       expect(h.design.sticker.size).toBe(120);
-      expect(h.design.superChat).toEqual(designFromTemplate("crystal").superChat);
+      expect(h.design.superChat).toEqual(ringedDesign().superChat);
     });
   });
 
   it("animasi: semua gaya bisa dipilih", () => {
-    const h = harness(designFromTemplate("crystal"));
+    const h = harness(ringedDesign());
     render(<Inspector design={h.design} layer="animation" edit={h.edit} />);
     const select = screen.getByLabelText("Gaya animasi");
     expect(within(select).getAllByRole("option")).toHaveLength(8);

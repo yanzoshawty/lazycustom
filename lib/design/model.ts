@@ -64,26 +64,29 @@ export type Anchor = (typeof ANCHORS)[number];
 export const PART_IDS = ["timestamp", "name", "badges", "message"] as const;
 export type PartId = (typeof PART_IDS)[number];
 
-export const TEMPLATE_IDS = [
-  "crystal",
-  "frost",
-  "grid",
-  "hud",
-  "terminal",
-  "holo",
-  "pulse",
-  "lite-glass",
-  "sticker-pop",
-  "aurora",
-  "brutal",
-  "phantom",
-  "quest",
-  "arena",
-  "cyber",
-  "plain",
-  "custom",
-] as const;
+export const TEMPLATE_IDS = ["crystal", "window", "terminal", "clock", "mascot", "sticky", "ticket", "comic", "plain", "custom"] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
+
+/**
+ * Id template lama (sebelum desain ulang) dan padanan terdekatnya. Dipakai untuk `?template=` dari tautan
+ * lama. Desain tersimpan dan link Share yang masih membawa id lama dibaca sebagai "custom", karena isinya
+ * tetap gaya lama dan tidak jujur kalau diberi label template baru.
+ */
+export const LEGACY_TEMPLATE_IDS: Readonly<Record<string, Exclude<TemplateId, "custom">>> = {
+  frost: "crystal",
+  grid: "clock",
+  hud: "terminal",
+  holo: "sticky",
+  pulse: "mascot",
+  "lite-glass": "ticket",
+  "sticker-pop": "comic",
+  aurora: "mascot",
+  brutal: "comic",
+  phantom: "comic",
+  quest: "window",
+  arena: "clock",
+  cyber: "terminal",
+};
 
 export const fillSchema = z.object({
   mode: z.enum(["none", "solid", "gradient"]),
@@ -468,7 +471,7 @@ export const designSchema = z.object({
   v: z.literal(DESIGN_VERSION),
   name,
   // Id template lama dari desain tersimpan atau link Share lama dibaca sebagai "custom".
-  templateId: z.enum(TEMPLATE_IDS),
+  templateId: z.preprocess((v) => (typeof v === "string" && Object.hasOwn(LEGACY_TEMPLATE_IDS, v) ? "custom" : v), z.enum(TEMPLATE_IDS)),
 
   font: z.enum(FONT_IDS),
   fontSize: z.number().int().min(12).max(36),

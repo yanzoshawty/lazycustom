@@ -20,24 +20,15 @@ type FamilyId = (typeof TEMPLATE_FAMILIES)[number]["id"];
 // scroll native. Kelas `pinnable:` di bawah memakai syarat ukuran yang sama.
 const PIN_MEDIA = "(min-width: 1024px) and (min-height: 760px) and (prefers-reduced-motion: no-preference)";
 
-// Ukuran kartu per keluarga (R-14). --h adalah tinggi gambar terbesar (editorial); lebar kartu ditulis eksplisit
+// Ukuran kartu per keluarga (R-14). --h adalah tinggi gambar terbesar; lebar kartu ditulis eksplisit
 // (box-content) supaya teks membungkus selebar gambar.
 const LOOK: Record<FamilyId, { frame: string; w: string; card: string; name: string; list: string }> = {
-  // Kaca dan VTuber sengaja sama: keduanya dinilai dari warna bubble dan ring, jarak bacanya sama; jumlah kartu
-  // dan judul keluarga sudah memisahkan keduanya.
-  glass: { frame: "h-[calc(var(--h)*0.8)]", w: "w-[calc(var(--h)*0.54)]", card: "border border-line bg-surface p-3", name: "text-xl", list: "flex gap-5" },
-  vtuber: { frame: "h-[calc(var(--h)*0.8)]", w: "w-[calc(var(--h)*0.54)]", card: "border border-line bg-surface p-3", name: "text-xl", list: "flex gap-5" },
-  // Editorial paling besar: kekuatannya ada di huruf serif yang harus terbaca dari gambar.
-  editorial: { frame: "h-[var(--h)]", w: "w-[calc(var(--h)*0.8)]", card: "border border-line bg-surface p-4", name: "text-2xl", list: "flex gap-6" },
-  // Esports: delapan template dalam dua baris rapat saat di-pin (memperpendek jarak geser); pengunjung
-  // membandingkan, bukan membaca, jadi gambar dipotong melebar.
-  esports: {
-    frame: "h-[calc(var(--h)*0.64)] pinnable:h-[calc((var(--h)-150px)/2)]",
-    w: "w-[calc(var(--h)*0.48)] pinnable:w-[calc((var(--h)-150px)*0.62)]",
-    card: "border border-line bg-surface p-2.5 pinnable:gap-1 pinnable:p-2",
-    name: "text-lg pinnable:text-base",
-    list: "flex gap-3 pinnable:grid pinnable:grid-flow-col pinnable:grid-rows-2",
-  },
+  // Blok nama: bedanya ada di kepala tiap bubble, jadi gambar dipotong cukup tinggi untuk tiga sampai empat pesan.
+  block: { frame: "h-[calc(var(--h)*0.8)]", w: "w-[calc(var(--h)*0.54)]", card: "border border-line bg-surface p-3", name: "text-xl", list: "flex gap-5" },
+  // Kolom dan baris: kekuatannya di kolom yang lurus, jadi kartu melebar dan paling besar.
+  rows: { frame: "h-[var(--h)]", w: "w-[calc(var(--h)*0.8)]", card: "border border-line bg-surface p-4", name: "text-2xl", list: "flex gap-6" },
+  // Bentuk bubble: siluetnya terbaca dari jauh, kartu sedang dan rapat.
+  shape: { frame: "h-[calc(var(--h)*0.72)]", w: "w-[calc(var(--h)*0.5)]", card: "border border-line bg-surface p-3", name: "text-xl", list: "flex gap-4" },
   // Polos: template tanpa bubble, jadi kartunya juga tanpa kotak.
   plain: { frame: "h-[calc(var(--h)*0.64)]", w: "w-[calc(var(--h)*0.43)]", card: "", name: "text-lg", list: "flex gap-3" },
 };
@@ -157,7 +148,7 @@ export function TemplatesChapter() {
                             <ProductShot name={`tpl-${id}`} alt={`Contoh chat template ${t.name}`} sizes="(min-width:1024px) 260px, 220px" className="h-full w-full object-cover object-top" />
                           </div>
                           <h4 className={`mt-1 font-head font-semibold tracking-tight text-ink ${look.name}`}>{t.name}</h4>
-                          <p className={`leading-snug text-ink-2 ${f.id === "esports" ? "text-sm pinnable:text-xs" : "text-sm"}`}>{t.tagline}</p>
+                          <p className="text-sm leading-snug text-ink-2">{t.tagline}</p>
                           <Link
                             href={`/editor?template=${id}`}
                             aria-label={`Pakai template ini: ${t.name}`}

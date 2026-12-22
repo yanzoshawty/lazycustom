@@ -347,6 +347,19 @@ describe("RoleBubbleEditor", () => {
     expect(screen.getByText("EDITOR-DEFAULT")).toBeInTheDocument();
   });
 
+  it("nama berupa tab: bentuk Slant di bubble peran diberi catatan tidak dipakai, Round tidak", () => {
+    const d = ringedDesign();
+    d.nameStyle.tab = { mode: "tab", text: "#FFFFFF", radius: 4 };
+    d.roleBubbles.moderator = { surface: { ...d.bubble, shape: "slant" }, textColor: null };
+    const h = harness(d);
+    const { rerender } = render(<RoleBubbleEditor design={h.design} edit={h.edit}><p /></RoleBubbleEditor>);
+    fireEvent.click(screen.getByRole("radio", { name: "Moderator" }));
+    expect(screen.getByText(/tidak dipakai di bubble Moderator/)).toHaveAttribute("role", "status");
+    h.design.roleBubbles.moderator = { ...h.design.roleBubbles.moderator!, surface: { ...h.design.roleBubbles.moderator!.surface, shape: "round" } };
+    rerender(<RoleBubbleEditor design={{ ...h.design }} edit={h.edit}><p /></RoleBubbleEditor>);
+    expect(screen.queryByText(/tidak dipakai di bubble Moderator/)).toBeNull();
+  });
+
   it("tab peran tanpa override menjelaskan bahwa ia memakai bubble Default", () => {
     setup();
     fireEvent.click(screen.getByRole("radio", { name: "Owner" }));

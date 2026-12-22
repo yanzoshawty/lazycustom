@@ -335,4 +335,16 @@ describe("Editor: tur singkat", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  it("menutup tur mengembalikan fokus ke tombol pembukanya", async () => {
+    localStorage.setItem("lc-tour-done", "1");
+    render(<Editor />);
+    const opener = screen.getByRole("button", { name: "Tur singkat editor" });
+    opener.focus();
+    fireEvent.click(opener);
+    expect(document.activeElement).not.toBe(opener);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(opener);
+  });
 });

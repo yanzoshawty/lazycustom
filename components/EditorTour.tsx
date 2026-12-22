@@ -64,6 +64,8 @@ export function EditorTour({ onClose }: { onClose: () => void }) {
   const [pop, setPop] = useState<{ top: number; left: number } | null>(null);
   const card = useRef<HTMLDivElement>(null);
   const primary = useRef<HTMLButtonElement>(null);
+  // Tombol yang membuka tur, dibaca sekali saat tur dipasang (fokus baru pindah ke kartu di efek).
+  const [opener] = useState(() => (typeof document === "undefined" ? null : document.activeElement));
   const step = STEPS[index];
   const last = index === STEPS.length - 1;
 
@@ -74,7 +76,8 @@ export function EditorTour({ onClose }: { onClose: () => void }) {
       // Tanpa localStorage tur bisa muncul lagi di kunjungan berikutnya.
     }
     onClose();
-  }, [onClose]);
+    if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) opener.focus();
+  }, [onClose, opener]);
 
   const place = useCallback(() => {
     const el = visibleTarget(step.targets);

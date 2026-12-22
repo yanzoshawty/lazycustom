@@ -112,23 +112,25 @@ describe("bab template", () => {
     expect(st!.invalidateOnRefresh).toBe(true);
     expect(typeof st!.end).toBe("function");
 
-    // Fokus ke kartu jauh: offsetLeft kartu dipetakan ke progres pin lalu ke posisi scroll halaman.
+    // Fokus ke kartu jauh: rect kartu (ditambah geseran track) dipetakan ke progres pin lalu ke posisi scroll halaman.
     // Jarak geser 3000 - 1000 = 2000; kartu 200px di x=1200 ditengahkan -> x 800 -> progres 0.4 -> 1000 + 0.4 * 2000.
+    // Media pin aktif: penangan scroll native tidak ikut jalan.
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} }));
     const scroller = screen.getByTestId("template-scroller");
     Object.defineProperty(scroller, "clientWidth", { value: 1000 });
     Object.defineProperty(scroller.firstElementChild!, "scrollWidth", { value: 3000 });
+    const at = (el: Element, left: number, width: number) => (el.getBoundingClientRect = () => ({ left, right: left + width, width, top: 0, bottom: 0, height: 0, x: left, y: 0 }) as DOMRect);
+    at(scroller, 0, 1000);
     const link = screen.getByRole("link", { name: "Pakai template ini: Komik" });
     const card = link.closest("li")!;
-    Object.defineProperty(card, "offsetLeft", { value: 1200 });
-    Object.defineProperty(card, "offsetWidth", { value: 200 });
+    at(card, 1200, 200);
     link.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     expect(scroll).toHaveBeenCalledTimes(1);
     expect(scroll).toHaveBeenCalledWith(1800);
 
     // Kartu di awal dijepit ke 0: posisi scroll tetap di awal pin.
     const first = screen.getByRole("link", { name: "Pakai template ini: Tab Nama" });
-    Object.defineProperty(first.closest("li")!, "offsetLeft", { value: 100 });
-    Object.defineProperty(first.closest("li")!, "offsetWidth", { value: 200 });
+    at(first.closest("li")!, 100, 200);
     first.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     expect(scroll).toHaveBeenLastCalledWith(1000);
 
@@ -137,5 +139,24 @@ describe("bab template", () => {
     (cleanup as () => void)();
     link.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     expect(scroll).toHaveBeenCalledTimes(2);
+  });
+
+  it("tanpa pin: kartu yang terpotong tepi layar dibawa ke titik snap-nya saat fokus, kartu yang utuh tidak", () => {
+    stubMotion(true);
+    render(<TemplatesChapter />);
+    const scroller = screen.getByTestId("template-scroller");
+    const at = (el: Element, left: number, width: number) => (el.getBoundingClientRect = () => ({ left, right: left + width, width, top: 0, bottom: 0, height: 0, x: left, y: 0 }) as DOMRect);
+    at(scroller, 0, 390);
+    vi.stubGlobal("innerWidth", 390);
+    const link = screen.getByRole("link", { name: "Pakai template ini: Komik" });
+    const card = link.closest("li")!;
+    const into = vi.fn();
+    card.scrollIntoView = into;
+    at(card, 200, 240);
+    link.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    expect(into).toHaveBeenCalledWith({ inline: "start", block: "nearest" });
+    at(card, 16, 240);
+    link.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    expect(into).toHaveBeenCalledTimes(1);
   });
 });

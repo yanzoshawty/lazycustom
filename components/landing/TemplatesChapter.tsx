@@ -72,7 +72,11 @@ export function TemplatesChapter() {
           const st = tween.scrollTrigger;
           if (!card || !st) return;
           const d = distance();
-          const x = gsap.utils.clamp(0, d, card.offsetLeft - (sc.clientWidth - card.offsetWidth) / 2);
+          // Dari rect, bukan offsetLeft: posisi kartu saat ini ditambah geseran track menjadi jarak yang dibutuhkan.
+          const r = card.getBoundingClientRect();
+          const v = sc.getBoundingClientRect();
+          const now = -Number(gsap.getProperty(tr, "x"));
+          const x = gsap.utils.clamp(0, d, now + r.left + r.width / 2 - (v.left + sc.clientWidth / 2));
           st.scroll(st.start + (d ? x / d : 0) * (st.end - st.start));
         };
         sc.addEventListener("focusin", onFocus);
@@ -102,11 +106,24 @@ export function TemplatesChapter() {
         });
         return () => offs.forEach((off) => off());
       });
+      // Tanpa pin (scroll native dengan snap): browser menggulir fokus seperlunya lalu snap bisa menarik kartu
+      // kembali setengah keluar layar. Kartu yang belum terlihat utuh dibawa ke titik snap-nya sendiri.
+      const sc = scroller.current!;
+      const onFocusNative = (e: FocusEvent) => {
+        if (window.matchMedia(PIN_MEDIA).matches) return;
+        const card = (e.target as HTMLElement).closest("li");
+        if (!card) return;
+        const r = card.getBoundingClientRect();
+        const v = sc.getBoundingClientRect();
+        if (r.left < Math.max(v.left, 0) || r.right > Math.min(v.right, window.innerWidth)) card.scrollIntoView({ inline: "start", block: "nearest" });
+      };
+      sc.addEventListener("focusin", onFocusNative);
       // Lebar kartu ikut berubah setelah font web selesai dimuat; jarak pin dihitung ulang sekali.
       let live = true;
       document.fonts?.ready.then(() => live && ScrollTrigger.refresh());
       return () => {
         live = false;
+        sc.removeEventListener("focusin", onFocusNative);
       };
     },
     { scope: pin },

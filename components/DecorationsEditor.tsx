@@ -156,7 +156,7 @@ function Fields({ d, onChange, scope }: { d: Decoration; onChange: (next: Decora
           <SliderField label="Ukuran gigitan" value={d.size} min={3} max={14} unit="px" onChange={(size) => onChange({ ...d, size })} />
           <SliderField label="Jarak dari atas" value={d.at} min={8} max={120} unit="px" onChange={(at) => onChange({ ...d, at })} />
           <ColorField label="Warna garis sobek" value={d.color} onChange={(color) => onChange({ ...d, color })} />
-          <p className="text-xs text-ink-3">Gigitan memakai mask, jadi apa pun di luar bubble ikut terpotong: bayangan, glow, ekor balon, art kucing, dan blok nama.</p>
+          <p className="text-xs text-ink-3">Gigitan memakai mask, jadi apa pun di luar bubble ikut terpotong: bayangan, glow, ekor balon, art maskot, dan blok nama.</p>
         </>
       );
     case "tail":

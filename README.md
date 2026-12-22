@@ -45,7 +45,8 @@ kanan). Lihat docs/screenshot.png -->
   - *Tiket*: header dan isi dipisah garis sobek, stub ungu menebal per peran.
   - *Komik*: balon ucapan berekor ke avatar, Super Chat jadi kotak narasi.
   - *Polos*: tanpa bubble, teks bersih bertepi lembut.
-  Tautan Share dan `?template=` dari template lama tetap terbuka: id lama dipetakan ke template terdekat.
+  `?template=` dengan id template lama dipetakan ke template terdekat. Desain tersimpan dan tautan Share dari
+  template lama tetap terbuka dengan gaya lamanya, ditandai sebagai desain custom.
 - **Preview live yang bergerak**: simulasi chat dengan Play/Pause, kecepatan, dan tombol kirim pesan contoh
   (viewer, member, verified, moderator, owner, Super Chat, Membership, Sticker).
 - **Klik langsung di preview untuk mengedit**: klik bubble untuk memilih layer dan tab peran yang sesuai

@@ -90,11 +90,20 @@ dial **ENERGY 3 / RHYTHM 3 / MOTION 3** (MOTION semula 2, naik atas permintaan p
 Dibuat atas permintaan pemilik setelah rancangan di atas disetujui.
 - **Tugas 9**: latar foto orang dihapus dari tampilan; gambar bergerak ala referensi Shopify (muncul dan bergeser saat masuk
   layar); lima ilustrasi SVG asli bergerak (hero, Peran, Template, Pasang, penutup) menggantikan ilustrasi statis.
-- **Tugas 10**: 16 template lama diganti 9 template berstruktur beda (Tab Nama, Jendela, Terminal Log, Jam Besar, Kucing,
-  Kertas Tempel, Tiket, Komik, Polos), palet 2 sampai 3 warna dan satu aksen dijaga tes. Id lama dipetakan ke template
-  terdekat supaya tautan Share dan `?template=` lama tetap terbuka.
+- **Tugas 10**: 16 template lama diganti 9 template berstruktur beda (Tab Nama, Jendela, Terminal Log, Jam Besar, Maskot,
+  Kertas Tempel, Tiket, Komik, Polos), palet 2 sampai 3 warna dan satu aksen dijaga tes. Hanya `?template=` yang memetakan
+  id lama ke template terdekat; desain tersimpan dan tautan Share lama tetap terbuka dengan gaya lamanya sebagai desain custom.
 - **Tugas 11**: lima art memakai tokoh bergaya abad pertengahan buatan sendiri, dan geraknya mengikuti scroll (scrub, hanya
   transform, mundur saat scroll naik) selain gerak sekali jalan di hero. Tanpa animasi atau tanpa JS, DOM adalah keadaan akhir utuh.
+- **Tugas 12**: panggung editor dan bingkai OBS memakai papan catur transparan sebagai tanda latar chat transparan (pilihan
+  Backdrop dihapus); di template Jendela, `#1` duduk di title bar tepat di samping nama.
+- **Tugas 13**: art menjadi ilustrasi SVG berlapis dengan palet situs (crystal blue), tokoh digerakkan rig (diam, ikut pointer,
+  ikut scroll) hanya saat terlihat; landing dijaga tetap tanpa zod oleh tes.
+- **Tugas 15**: art Maskot menjadi empat keluarga (kucing, merpati pos, kepiting pertapa, tokek), masing-masing empat peran.
+- **Tugas 19**: lencana peran bergaya YouTube di preview, jarak lencana ke nama paling jauh 0.3em, dan di kerangka grid
+  lencana ikut nama bila kolomnya bersebelahan.
+- Karena Tugas 10, 12, 15 dan 19, non-tujuan "Editor tidak disentuh" tidak lagi berlaku penuh: template, panggung, dan
+  lencana di editor ikut berubah. Alur dan fitur editor tetap sama.
 
 ## Diserahkan ke pembangun
 Ukuran render, jumlah bab bernomor tepat, detail easing, nama berkas gambar, dan penyesuaian token di editor agar tidak rusak.

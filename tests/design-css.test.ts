@@ -459,3 +459,22 @@ describe("tepi teks dan font", () => {
     expect(generateCss(d)).toContain("family=Orbitron:wght@400;500;600;700");
   });
 });
+
+describe("jarak lencana ke nama", () => {
+  // Jarak nama ke lencana tersusun dari margin/gap/padding kiri lencana. Tiap deklarasi em pada elemen lencana
+  // tidak boleh melebihi 0.3em, di semua template, supaya lencana tidak menjauh dari nama.
+  it.each(TEMPLATES.map((t) => [t.id]))("template %s: celah lencana paling jauh 0.3em", (id) => {
+    const root = postcss.parse(generateCss(clone(id)));
+    const bad: string[] = [];
+    root.walkRules((r) => {
+      if (!/#chat-badges|author-badge-renderer/.test(r.selector)) return;
+      r.walkDecls(/^(gap|column-gap|margin|margin-left|padding-left)$/, (decl) => {
+        // margin kiri = nilai kedua (margin: 0 kanan 0 kiri) atau keempat; periksa semua angka em di deklarasi.
+        for (const m of decl.value.matchAll(/(-?[\d.]+)em/g)) if (Number(m[1]) > 0.3) bad.push(`${r.selector} { ${decl.prop}: ${decl.value} }`);
+        // gap pada wadah lencana ikut menghitung ::before nol-lebar, jadi menambah jarak ke nama: dilarang.
+        if (/gap$/.test(decl.prop) && parseFloat(decl.value) > 0) bad.push(`${r.selector} { ${decl.prop}: ${decl.value} }`);
+      });
+    });
+    expect(bad).toEqual([]);
+  });
+});

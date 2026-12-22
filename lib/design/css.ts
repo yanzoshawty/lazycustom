@@ -891,9 +891,10 @@ export function generateCss(d: Design): string {
             ["display", "inline-flex"],
             ["align-items", "center"],
             ["align-self", "baseline"],
-            ["gap", "0.2em"],
             ["font-size", `${n.size}%`],
-            ["margin", hm],
+            // Hanya sisi kanan: sisi kiri sudah punya setengah celah dari margin nama, jadi nama ke lencana
+            // cukup 0.225em. Jarak antar lencana dipasang di bawah, bukan lewat gap (gap ikut menghitung ::before).
+            ["margin", flexRow ? `0 ${GAP_HALF} 0 0` : "0"],
           ]) +
           "\n" +
           rule(`${M} #chat-badges::before`, [
@@ -913,6 +914,8 @@ export function generateCss(d: Design): string {
             ["margin", "0"],
             ["vertical-align", "middle"],
           ]) +
+          "\n" +
+          rule(`${M} ${SEL.badge} + ${SEL.badge}`, [["margin-left", "0.2em"]]) +
           "\n" +
           rule([`${M} ${SEL.badge} img`, `${M} ${SEL.badge} svg`, `${M} ${SEL.badge} yt-icon`], [
             ["display", "block"],
@@ -1020,9 +1023,9 @@ function nameTabCss(d: Design): string[] {
   const content = [`${M} #content`, `${M}[author-type] #content`];
   const r = `${tab.radius}px`;
   const base: Decl[] = [
-    ["position", "absolute"],
-    ["z-index", "1"],
     ["margin", "0"],
+    ["flex", "0 1 auto"],
+    ["min-width", "0"],
     ["white-space", "nowrap"],
     // Nama panjang dipotong di dalam bubble, bukan menjulur ke atas gameplay atau terpotong tepi layar.
     ["overflow", "hidden"],
@@ -1035,17 +1038,26 @@ function nameTabCss(d: Design): string[] {
   ];
   let name: Decl[];
   let room: Decl[];
+  // Chip (nama + lencana) yang diletakkan absolut, bukan nama saja, supaya lencana ikut menempel di sebelah tab.
+  let chip: Decl[];
   if (tab.mode === "tab") {
-    name = [...base, ["left", `${inset}px`], ["max-width", `calc(100% - ${inset}px)`], ["bottom", `calc(100% + ${bw}px)`], ["top", "auto"], ["padding", "0 0.55em"], ["line-height", "1.5"], ["border-radius", `${r} ${r} 0 0`]];
+    chip = [["left", `${inset}px`], ["max-width", `calc(100% - ${inset}px)`], ["bottom", `calc(100% + ${bw}px)`], ["top", "auto"]];
+    name = [...base, ["padding", "0 0.55em"], ["line-height", "1.5"], ["border-radius", `${r} ${r} 0 0`]];
     room = [["margin-top", em(1.5 * s)]];
   } else {
-    name = [...base, ["left", `${inset + 8}px`], ["max-width", `calc(100% - ${inset + 8}px)`], ["top", "-0.55em"], ["padding", "0 0.7em"], ["line-height", "1.5"], ["border-radius", "1px"], ["transform", "rotate(-2deg)"]];
+    chip = [["left", `${inset + 8}px`], ["max-width", `calc(100% - ${inset + 8}px)`], ["top", "-0.55em"], ["transform", "rotate(-2deg)"]];
+    name = [...base, ["padding", "0 0.7em"], ["line-height", "1.5"], ["border-radius", "1px"]];
     room = [
       ["margin-top", em(0.6 * s)],
       ["padding-top", `calc(${padTop}px + ${em(0.95 * s)})`],
     ];
   }
-  const parts = [rule(`${M} #author-name`, name)];
+  const parts = [
+    rule(`${M} ${SEL.chip}`, [["display", "flex"], ["align-items", "center"], ["position", "absolute"], ["z-index", "1"], ["white-space", "nowrap"], ...chip]),
+    rule(`${M} #author-name`, name),
+    // Lencana tepat di samping tab: satu-satunya jarak adalah celah ini.
+    rule(`${M} #chat-badges`, [["align-self", "center"], ["margin", "0 0 0 0.25em"]]),
+  ];
   for (const role of ["member", "verified", "moderator", "owner"] as const) {
     const color = d.nameStyle.colors[role];
     if (!color) continue;
@@ -1110,7 +1122,7 @@ function nameBarCss(d: Design): string[] {
       ["color", tab.text],
       ["background", colors.viewer],
       ["margin", `0 0 0 ${bleed}`],
-      ["padding", `0 0.5em 0 ${pad}px`],
+      ["padding", `0 ${badges ? "0" : "0.5em"} 0 ${pad}px`],
       ["line-height", "1.6"],
       ["border-radius", `${outer}px 0 0 0`],
     ]),
@@ -1123,9 +1135,9 @@ function nameBarCss(d: Design): string[] {
   if (badges) {
     const fillRule = (part: string, decls: Decl[]) => [rule(`${M} ${part}`, [...decls, ["background", colors.viewer]]), ...paint(part)];
     parts.push(
-      ...fillRule("#chat-badges", [["order", "-2"], ["align-self", "stretch"], ["margin", "0"], ["padding", "0 0.4em 0 0"], ["gap", "0.3em"]]),
+      ...fillRule("#chat-badges", [["order", "-2"], ["align-self", "stretch"], ["margin", "0"], ["padding", "0 0.4em 0 0"], ["gap", "0"]]),
       // Ikon lencana di atas bidang terang: biru dan hijau bawaan YouTube tidak tenggelam di bar berwarna.
-      rule(`${M} ${SEL.badge}`, [["background", chipFill], ["box-shadow", `0 0 0 0.14em ${chipFill}`], ["border-radius", "0.2em"], ["margin", "0 0.14em"]]),
+      rule(`${M} ${SEL.badge}`, [["background", chipFill], ["box-shadow", `0 0 0 0.14em ${chipFill}`], ["border-radius", "0.2em"], ["margin", "0 0.14em 0 0.25em"]]),
       ...fillRule("#before-content-buttons", [
         ["display", "flex"],
         ["align-items", "center"],

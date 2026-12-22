@@ -222,7 +222,29 @@ export function fxCss(d: Design, h: FxHelpers): string[] {
         ["justify-content", "stretch"],
       ]),
     ];
-    for (const { part, selector } of slots) {
+    // Lencana di baris yang sama dengan nama ikut nama: chip (induk keduanya di DOM) jadi satu item grid
+    // berisi baris flex, supaya lencana menempel di ujung nama, bukan di kolom lain yang jauh.
+    const together = d.badges.show && g.cells.badges.row === g.cells.name.row;
+    if (together) {
+      const nc = g.cells.name;
+      const c = clampCell(nc, cols, g.rows);
+      parts.push(
+        rule(`${M} ${SEL.chip}`, [
+          ["display", "flex"],
+          ["align-items", "baseline"],
+          ["grid-column", `${c.col} / span ${c.colSpan}`],
+          ["grid-row", `${c.row} / span ${c.rowSpan}`],
+          ["justify-self", nc.alignX],
+          ["align-self", nc.alignY],
+          ["min-width", "0"],
+        ]),
+        rule(`${M} #chat-badges`, [["margin", "0 0 0 0.25em"]]),
+      );
+    }
+    for (const { part, selector: sel } of slots) {
+      if (together && part === "name") continue;
+      // Tombol Top Fan tetap item grid sendiri; hanya #chat-badges yang masuk ke chip.
+      const selector = together && part === "badges" ? `${M} #before-content-buttons > *` : sel;
       const cell = g.cells[part];
       const c = clampCell(cell, cols, g.rows);
       parts.push(

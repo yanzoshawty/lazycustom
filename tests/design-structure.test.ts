@@ -158,7 +158,8 @@ describe("nama sebagai blok dan bubble miring", () => {
     expect(name).toContain("overflow: hidden");
     expect(name).toContain("text-overflow: ellipsis");
     expect(name).toContain("box-sizing: border-box");
-    expect(name).toMatch(mode === "bar" ? /max-width: calc\(100% - 3\.5em\)/ : /max-width: calc\(100% - \d+px\)/);
+    const holder = mode === "bar" ? name : c.match(/yt-live-chat-author-chip \{[^}]*\}/)![0];
+    expect(holder).toMatch(mode === "bar" ? /max-width: calc\(100% - 3\.5em\)/ : /max-width: calc\(100% - \d+px\)/);
     expect(c).toMatch(/#content,\nyt-live-chat-text-message-renderer\[author-type\] #content \{[^}]*min-width: 10em/);
   });
 
@@ -166,7 +167,7 @@ describe("nama sebagai blok dan bubble miring", () => {
     const d = base();
     d.nameStyle.tab = { mode: "tape", text: "#222222", radius: 1 };
     const c = section(generateCss(d), "Nama sebagai tab");
-    expect(c).toMatch(/#author-name \{[^}]*transform: rotate\(-2deg\)/);
+    expect(c).toMatch(/yt-live-chat-author-chip \{[^}]*transform: rotate\(-2deg\)/);
     expect(c).toMatch(/margin-top: 0\.6em/);
   });
 

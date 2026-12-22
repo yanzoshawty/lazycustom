@@ -291,9 +291,20 @@ describe("kerangka grid", () => {
     expect(css).toContain("column-gap: 9px");
   });
 
+  it("lencana sebaris dengan nama ikut chip: satu item grid, lencana menempel di ujung nama", () => {
+    const d = gridDesign();
+    d.badges.show = true;
+    d.message.grid.cells.badges = { ...d.message.grid.cells.badges, row: d.message.grid.cells.name.row };
+    const css = section(generateCss(d), "Kerangka grid");
+    expect(css).toMatch(/yt-live-chat-author-chip \{[^}]*display: flex[^}]*grid-column/);
+    expect(css).not.toMatch(/#chat-badges[^{]*\{[^}]*grid-column/);
+    expect(css).toMatch(/#chat-badges \{[^}]*margin: 0 0 0 0\.25em/);
+  });
+
   it("menempatkan tiap bagian ke selnya, termasuk label lewat pseudo chip", () => {
     const d = gridDesign();
     d.labels = [label()];
+    d.message.grid.cells.badges = { ...d.message.grid.cells.badges, row: 2 };
     const css = section(generateCss(d), "Kerangka grid");
     expect(css).toMatch(/#author-name \{[^}]*grid-column: 1 \/ span 1[^}]*grid-row: 1 \/ span 1/);
     expect(css).toMatch(/#message-container \{[^}]*grid-row: 2 \/ span 1/);
@@ -507,7 +518,8 @@ describe("template memakai ide strukturnya di CSS keluaran", () => {
 
   it("Tab Nama: nama absolut di atas bubble dengan latar warna peran, bubble diberi ruang di atas", () => {
     const c = section(css("crystal"), "Nama sebagai tab");
-    expect(c).toMatch(/#author-name \{[^}]*position: absolute[^}]*bottom: calc\(100%/);
+    // Chip (nama + lencana) yang absolut, supaya lencana menempel di tab.
+    expect(c).toMatch(/yt-live-chat-author-chip \{[^}]*position: absolute[^}]*bottom: calc\(100%/);
     expect(c).toMatch(/\[author-type="owner"\] #author-name[^{]*\{[^}]*background: #E3F2FD/);
     expect(c).toMatch(/#content,\nyt-live-chat-text-message-renderer\[author-type\] #content \{[^}]*margin-top:/);
   });

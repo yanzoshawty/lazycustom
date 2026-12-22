@@ -4,6 +4,8 @@ import { artUrl } from "@/lib/design/art";
 import { generateCss } from "@/lib/design/css";
 import { ART_IDS, LEGACY_TEMPLATE_IDS, decorationSlotTaken, parseDesign, type Decoration, type Design } from "@/lib/design/model";
 import { designFromTemplate, templateForLink, TEMPLATES } from "@/lib/design/templates";
+import { decodeDesign } from "@/lib/design/share";
+import { LEGACY_CRYSTAL_SHARE } from "./legacy-share";
 import { RING, ringedDesign } from "./ringed-design";
 
 const base = (): Design => {
@@ -84,6 +86,19 @@ describe("dekorasi struktur", () => {
     expect(decodeURIComponent(url)).not.toMatch(/\dpx/);
   });
 
+  // Baris nama ada di dalam display: contents (urutan bagian), jadi tidak bisa diberi ruang: kucing harus duduk di atas bubble.
+  it("template Kucing: kucing hanya menempel kakinya di tepi atas dan tidak menimpa bubble di atasnya", () => {
+    const d = TEMPLATES.find((x) => x.id === "mascot")!.design;
+    const arts = [d.bubble, ...Object.values(d.roleBubbles).map((o) => o?.surface)].flatMap((s) => s?.decorations.filter((x) => x.kind === "art") ?? []);
+    expect(arts.length).toBeGreaterThanOrEqual(4);
+    for (const a of arts) {
+      if (a.kind !== "art") continue;
+      expect(a.anchor.startsWith("top")).toBe(true);
+      expect(a.offsetY + a.size, "bagian kucing di dalam bubble").toBeLessThanOrEqual(8);
+      expect(-a.offsetY - d.row.gap, "tumpang tindih dengan bubble sebelumnya").toBeLessThanOrEqual(4);
+    }
+  });
+
   it("skala otomatis tidak menyentuh isi art", () => {
     const d = base();
     d.row.autoScale = true;
@@ -123,6 +138,18 @@ describe("nama sebagai blok dan bubble miring", () => {
     expect(c).toMatch(/#content,\nyt-live-chat-text-message-renderer\[author-type\] #content \{[^}]*padding-top: calc\(7px \+ 1\.6em\)/);
   });
 
+  it.each(["tab", "bar", "tape"] as const)("blok nama %s: nama panjang dipotong ellipsis di dalam bubble, bubble punya lebar minimum", (mode) => {
+    const d = base();
+    d.nameStyle.tab = { mode, text: "#FFFFFF", radius: 4 };
+    const c = section(generateCss(d), "Nama sebagai tab");
+    const name = c.match(/#author-name \{[^}]*\}/)![0];
+    expect(name).toContain("overflow: hidden");
+    expect(name).toContain("text-overflow: ellipsis");
+    expect(name).toContain("box-sizing: border-box");
+    if (mode !== "bar") expect(name).toMatch(/max-width: calc\(100% - \d+px\)/);
+    expect(c).toMatch(/#content,\nyt-live-chat-text-message-renderer\[author-type\] #content \{[^}]*min-width: 10em/);
+  });
+
   it("selotip miring dan bubble turun memberi ruang", () => {
     const d = base();
     d.nameStyle.tab = { mode: "tape", text: "#222222", radius: 1 };
@@ -160,6 +187,8 @@ describe("kompatibilitas template lama", () => {
     if (r.ok) {
       expect(r.design.nameStyle.tab.mode).toBe("none");
       expect(r.design.bubble.tilt).toBe(0);
+      // Dibuat sebelum desain ulang: label "plain" lama tidak dipertahankan.
+      expect(r.design.templateId).toBe("custom");
     }
   });
 
@@ -177,5 +206,19 @@ describe("kompatibilitas template lama", () => {
     for (const t of TEMPLATES) expect(templateForLink(t.id)?.id).toBe(t.id);
     expect(templateForLink("tidak-ada")).toBeNull();
     expect(templateForLink("constructor")).toBeNull();
+  });
+
+  it("link Share asli dari Crystal lama tetap terbuka sebagai custom dengan ring dan glow-nya", async () => {
+    const r = await decodeDesign(LEGACY_CRYSTAL_SHARE);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.design.templateId).toBe("custom");
+    expect(r.design.name).toBe("Crystal lama");
+    expect(r.design.bubble.decorations.map((x) => x.kind)).toEqual(expect.arrayContaining(["gradient-border", "glow"]));
+    expect(r.design.nameStyle.tab.mode).toBe("none");
+    const css = generateCss(r.design);
+    expect(() => postcss.parse(css)).not.toThrow();
+    expect(css).toMatch(/#content::before \{[^}]*linear-gradient/);
+    expect(css).not.toMatch(/NaN|undefined/);
   });
 });

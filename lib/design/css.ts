@@ -1021,6 +1021,10 @@ function nameTabCss(d: Design): string[] {
     ["z-index", "1"],
     ["margin", "0"],
     ["white-space", "nowrap"],
+    // Nama panjang dipotong di dalam bubble, bukan menjulur ke atas gameplay atau terpotong tepi layar.
+    ["overflow", "hidden"],
+    ["text-overflow", "ellipsis"],
+    ["box-sizing", "border-box"],
     // Tepi teks untuk huruf di atas gameplay tidak perlu di atas blok pekat.
     ...(d.edge === "none" ? [] : ([["text-shadow", "none"]] as Decl[])),
     ["color", tab.text],
@@ -1029,7 +1033,7 @@ function nameTabCss(d: Design): string[] {
   let name: Decl[];
   let room: Decl[];
   if (tab.mode === "tab") {
-    name = [...base, ["left", `${inset}px`], ["bottom", `calc(100% + ${bw}px)`], ["top", "auto"], ["padding", "0 0.55em"], ["line-height", "1.5"], ["border-radius", `${r} ${r} 0 0`]];
+    name = [...base, ["left", `${inset}px`], ["max-width", `calc(100% - ${inset}px)`], ["bottom", `calc(100% + ${bw}px)`], ["top", "auto"], ["padding", "0 0.55em"], ["line-height", "1.5"], ["border-radius", `${r} ${r} 0 0`]];
     room = [["margin-top", em(1.5 * s)]];
   } else if (tab.mode === "bar") {
     const outer = shapeClip(b) || !b.show ? 0 : Math.max(0, b.radius - bw);
@@ -1045,7 +1049,7 @@ function nameTabCss(d: Design): string[] {
     ];
     room = [["padding-top", `calc(${padTop}px + ${em(1.6 * s)})`]];
   } else {
-    name = [...base, ["left", `${inset + 8}px`], ["top", "-0.55em"], ["padding", "0 0.7em"], ["line-height", "1.5"], ["border-radius", "1px"], ["transform", "rotate(-2deg)"]];
+    name = [...base, ["left", `${inset + 8}px`], ["max-width", `calc(100% - ${inset + 8}px)`], ["top", "-0.55em"], ["padding", "0 0.7em"], ["line-height", "1.5"], ["border-radius", "1px"], ["transform", "rotate(-2deg)"]];
     room = [
       ["margin-top", em(0.6 * s)],
       ["padding-top", `calc(${padTop}px + ${em(0.95 * s)})`],
@@ -1062,7 +1066,8 @@ function nameTabCss(d: Design): string[] {
       ]),
     );
   }
-  parts.push(rule(content, room));
+  // Lebar minimum supaya nama biasa tetap utuh di atas pesan pendek seperti "gg".
+  parts.push(rule(content, [...room, ["min-width", "10em"]]));
   // Avatar ikut turun sejajar bubble, bukan sejajar tab.
   if (d.avatar.show && d.row.avatarPosition !== "top" && tab.mode !== "bar") {
     const top = room.find(([p]) => p === "margin-top");

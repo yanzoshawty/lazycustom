@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { demoDesign } from "@/components/landing/demo-design";
+import { ART_FUR_COLORS, artColors } from "@/lib/design/art";
 import { contrastRatio, hexToRgb } from "@/lib/color";
 import type { Design, Fill, Surface } from "@/lib/design/model";
 import { TEMPLATES } from "@/lib/design/templates";
@@ -89,11 +91,12 @@ function hue(hex: string): number | null {
 }
 const gapDeg = (a: number, b: number) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
 
-/** Semua warna yang ditulis template (tanpa art bawaan, yang punya warna ilustrasinya sendiri). */
+/** Semua warna yang ditulis template. Art bawaan diperiksa terpisah (bulunya boleh di luar palet, aksesorinya tidak). */
 function designColors(d: Design): string[] {
   const surf = (s: Surface) => [
     ...stops(s.fill),
     ...(s.borderWidth > 0 ? [s.borderColor] : []),
+    ...(s.shadow !== "none" ? [s.shadowColor] : []),
     ...s.decorations.flatMap((x) => {
       if (x.kind === "accent-bar" || x.kind === "gradient-border") return [x.color, x.color2];
       if (x.kind === "bevel") return [x.light, x.dark];
@@ -103,18 +106,52 @@ function designColors(d: Design): string[] {
   ];
   const roles = Object.values(d.roleBubbles).flatMap((o) => (o ? [...surf(o.surface), ...(o.textColor ? [o.textColor] : [])] : []));
   const cards = (["superChat", "membership", "sticker"] as const).flatMap((k) => [...surf(d[k].surface), ...stops(d[k].headerFill), d[k].nameColor, d[k].amountColor, d[k].textColor]);
-  return [...(d.bubble.show ? surf(d.bubble) : []), d.text.color, ...Object.values(d.nameStyle.colors).filter((c): c is string => !!c), ...(d.nameStyle.tab.mode !== "none" ? [d.nameStyle.tab.text] : []), ...roles, ...cards];
+  return [...(d.bubble.show ? surf(d.bubble) : []), d.text.color, ...Object.values(d.nameStyle.colors).filter((c): c is string => !!c), ...(d.nameStyle.tab.mode !== "none" ? [d.nameStyle.tab.text] : []), ...roles, ...cards,
+    ...(d.avatar.ringWidth > 0 ? [d.avatar.ringColor] : []),
+    ...(d.panel.opacity > 0 ? [d.panel.color] : []),
+    ...d.labels.flatMap((l) => [l.color, ...(l.bgOpacity > 0 ? [l.bgColor] : [])]),
+  ];
+}
+
+/** Id art yang dipakai di bubble utama dan bubble peran. */
+function designArts(d: Design) {
+  return [d.bubble, ...Object.values(d.roleBubbles).map((o) => o?.surface)].flatMap((s) => (s ? s.decorations.flatMap((x) => (x.kind === "art" ? [x.art] : [])) : []));
 }
 
 describe("palet template", () => {
+  const anchorsOf = (p: (typeof TEMPLATES)[number]["palette"]) =>
+    [p.bg, p.text, p.brand, p.accent].flatMap((c) => (c ? [hue(c)] : [])).filter((h): h is number => h !== null);
+  const offPalette = (colors: string[], anchors: number[]) =>
+    colors.filter((c) => {
+      const h = hue(c);
+      return h !== null && !anchors.some((a) => gapDeg(a, h) <= 20);
+    });
+
   // Netral hangat atau dingin (kertas krem, tinta cokelat) boleh membawa hue latar dan teks palet; selain itu hanya merek dan aksen.
   it.each(TEMPLATES)("$id: setiap warna berhue berasal dari palet tertulis (selisih hue paling banyak 20 derajat)", ({ palette, design }) => {
-    const anchors = [palette.bg, palette.text, palette.brand, palette.accent].flatMap((c) => (c ? [hue(c)] : [])).filter((h): h is number => h !== null);
-    for (const c of designColors(design)) {
-      const h = hue(c);
-      if (h === null) continue;
-      expect(anchors.some((a) => gapDeg(a, h) <= 20), `${c} (hue ${Math.round(h)})`).toBe(true);
-    }
+    expect(offPalette(designColors(design), anchorsOf(palette))).toEqual([]);
+  });
+
+  it.each(TEMPLATES)("$id: aksesori art memakai palet template, hanya bulu yang boleh di luar", ({ palette, design }) => {
+    const extra = designArts(design).flatMap((id) => artColors(id).filter((c) => !ART_FUR_COLORS.includes(c)));
+    expect(offPalette(extra, anchorsOf(palette))).toEqual([]);
+  });
+
+  it("art kucing benar-benar diuji (template Kucing memakai keempat kucing)", () => {
+    expect(new Set(designArts(TEMPLATES.find((t) => t.id === "mascot")!.design)).size).toBe(4);
+  });
+
+  // Palet ditulis tangan di samping desain: tes ini mencegah keduanya bergeser.
+  it.each(TEMPLATES)("$id: palet tertulis sama dengan warna desain sebenarnya", ({ palette, design: d }) => {
+    expect(d.text.color).toBe(palette.text);
+    if (d.bubble.show && d.bubble.fill.mode !== "none") expect(d.bubble.fill.color).toBe(palette.bg);
+    if (palette.brand) expect(designColors(d)).toContain(palette.brand);
+    if (palette.accent) expect(designColors(d)).toContain(palette.accent);
+  });
+
+  it("desain contoh di landing tetap di palet Tab Nama", () => {
+    const crystal = TEMPLATES.find((t) => t.id === "crystal")!;
+    expect(offPalette(designColors(demoDesign()), anchorsOf(crystal.palette))).toEqual([]);
   });
 
   it("warna merek tiap template berbeda: hue terpisah minimal 15 derajat", () => {

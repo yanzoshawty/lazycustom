@@ -33,7 +33,8 @@ const halftone = (id: string, color: string, size = 8, opacity = 14): Decoration
 const bevel = (id: string, light: string, dark: string, width = 2): Decoration => ({ id, kind: "bevel", light, dark, width });
 const notch = (id: string, at: number, color: string, size = 7): Decoration => ({ id, kind: "notch", size, at, color });
 const tail = (id: string, side: "left" | "right" | "bottom", size: number, offset: number): Decoration => ({ id, kind: "tail", side, size, offset });
-const art = (id: string, a: ArtId): Decoration => ({ id, kind: "art", art: a, anchor: "top-right", size: 52, offsetX: 16, offsetY: -28 });
+// Kucing duduk di atas tepi bubble: hanya kaki (6px terbawah) yang menempel, jadi baris nama tidak tertutup.
+const art = (id: string, a: ArtId): Decoration => ({ id, kind: "art", art: a, anchor: "top-right", size: 44, offsetX: 14, offsetY: -38 });
 const anim = (style: ElementAnim["style"], duration = 320, delay = 0): ElementAnim => ({ style, duration, delay });
 const cell = (col: number, row: number, alignX: GridCell["alignX"] = "start", o: Partial<GridCell> = {}): GridCell => ({
   col,
@@ -391,7 +392,8 @@ function mascot(): Design {
     font: "nunito",
     edge: "none",
     animation: { style: "pop", duration: 380, easing: "bounce" },
-    row: { ...BASE.row, gap: 24 },
+    // Jarak baris memberi tempat kucing yang duduk di atas bubble, tanpa menutup pesan di atasnya.
+    row: { ...BASE.row, gap: 36 },
     message: { ...BASE.message, layout: "stacked", order: ["name", "badges", "timestamp", "message"] },
     bubble: { ...bubble, show: true, roleTint: false, tilt: 0 },
     nameStyle: { ...BASE.nameStyle, size: 92, colors: { viewer: "#4F6A25", member: "#4F6A25", moderator: "#4F6A25", owner: "#4F6A25" } },
@@ -468,14 +470,15 @@ function ticket(): Design {
       ...BASE.message,
       layout: "grid",
       grid: {
-        columns: [3, 1],
+        // Lencana dan jam di kolom sendiri: di bubble sempit keduanya tidak saling tindih.
+        columns: [4, 1, 1],
         rows: 2,
         gap: 9,
         cells: {
           name: cell(1, 1),
-          badges: cell(2, 1, "start"),
-          timestamp: cell(2, 1, "end"),
-          message: cell(1, 2, "stretch", { colSpan: 2, alignY: "start" }),
+          badges: cell(2, 1, "end"),
+          timestamp: cell(3, 1, "end"),
+          message: cell(1, 2, "stretch", { colSpan: 3, alignY: "start" }),
           label1: cell(2, 1, "start"),
           label2: cell(2, 1, "start"),
         },

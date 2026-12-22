@@ -20,6 +20,9 @@ interface CatLook {
 }
 
 const INK = "#2A1F1A";
+// Aksesori memakai palet template Kucing (zaitun merek, oker redup dekat tinta cokelat), bukan warna baru.
+const OLIVE = "#6E8B3D";
+const OCHRE = "#B08A36";
 
 function cat({ fur, dark, inner, extra, face = INK }: CatLook): string {
   return (
@@ -53,31 +56,39 @@ function cat({ fur, dark, inner, extra, face = INK }: CatLook): string {
 const SVG: Record<ArtId, string> = {
   // Viewer: kucing oranye.
   "cat-ginger": cat({ fur: "#F2A65A", dark: "#C4672A", inner: "#F7B9C4", extra: "" }),
-  // Member: kucing belang tiga dengan hati di pipi.
+  // Member: kucing belang tiga dengan hati zaitun di pipi.
   "cat-calico": cat({
     fur: "#FFF4E6",
     dark: "#8A5A3C",
     inner: "#F49AB0",
     extra:
       `<path d="M45 25 Q52 26 51 35 Q46 33 45 25 Z" fill="#E0833C"/>` +
-      `<path d="M50 44 C50 41.5 53.5 41.5 53.5 44 C53.5 41.5 57 41.5 57 44 C57 46.5 53.5 48.5 53.5 49.5 C53.5 48.5 50 46.5 50 44 Z" fill="#E5486F" stroke="${INK}" stroke-width="1.2"/>`,
+      `<path d="M50 44 C50 41.5 53.5 41.5 53.5 44 C53.5 41.5 57 41.5 57 44 C57 46.5 53.5 48.5 53.5 49.5 C53.5 48.5 50 46.5 50 44 Z" fill="${OLIVE}" stroke="${INK}" stroke-width="1.2"/>`,
   }),
-  // Moderator: kucing abu dengan kalung biru dan lencana.
+  // Moderator: kucing abu dengan kalung zaitun dan lencana oker.
   "cat-gray": cat({
     fur: "#B9C0CB",
     dark: "#6B7380",
     inner: "#F2B3C0",
-    extra: `<path d="M17 46 Q32 52 47 46" fill="none" stroke="#2F6BFF" stroke-width="3.4" stroke-linecap="round"/><circle cx="32" cy="50" r="3.2" fill="#FFD23F" stroke="${INK}" stroke-width="1.2"/>`,
+    extra: `<path d="M17 46 Q32 52 47 46" fill="none" stroke="${OLIVE}" stroke-width="3.4" stroke-linecap="round"/><circle cx="32" cy="50" r="3.2" fill="${OCHRE}" stroke="${INK}" stroke-width="1.2"/>`,
   }),
-  // Owner: kucing hitam dengan mahkota emas.
+  // Owner: kucing hitam dengan mahkota oker.
   "cat-crown": cat({
     fur: "#3A3340",
     dark: "#1E1A22",
     inner: "#F28AA6",
-    face: "#FFE6A3",
-    extra: `<path d="M23 14 L25 5 L29.5 10 L32 3 L34.5 10 L39 5 L41 14 Z" fill="#FFC93C" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`,
+    face: "#FFF4E4",
+    extra: `<path d="M23 14 L25 5 L29.5 10 L32 3 L34.5 10 L39 5 L41 14 Z" fill="${OCHRE}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`,
   }),
 };
+
+/** Warna bulu, kulit telinga, hidung, dan garis: warna ilustrasi yang boleh di luar palet template. Aksesori tidak termasuk. */
+export const ART_FUR_COLORS: readonly string[] = ["#2A1F1A", "#F2A65A", "#C4672A", "#F7B9C4", "#FFF4E6", "#8A5A3C", "#F49AB0", "#E0833C", "#B9C0CB", "#6B7380", "#F2B3C0", "#3A3340", "#1E1A22", "#F28AA6", "#FFF4E4"];
+
+/** Semua warna hex di SVG art, untuk tes palet. */
+export function artColors(id: ArtId): string[] {
+  return [...new Set(SVG[id].match(/#[0-9A-F]{6}/gi) ?? [])].map((c) => c.toUpperCase());
+}
 
 /** data URI SVG siap dipakai di url("..."). Tanda kurung ikut di-encode supaya url() tidak terputus. */
 export function artUrl(id: ArtId): string {

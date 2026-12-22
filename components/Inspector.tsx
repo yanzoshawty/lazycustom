@@ -239,7 +239,7 @@ function LayerFields({ design: d, layer, edit, dragMode, onDragMode }: Required<
             />
           </Section>
           <Section title="Spacing and width">
-            <SliderField label="Message gap" value={d.row.gap} min={0} max={24} unit="px" onChange={(gap) => edit((x) => ({ ...x, row: { ...x.row, gap } }), "row.gap")} />
+            <SliderField label="Message gap" value={d.row.gap} min={0} max={48} unit="px" onChange={(gap) => edit((x) => ({ ...x, row: { ...x.row, gap } }), "row.gap")} />
             <SliderField label="Max bubble width" value={d.row.maxWidth} min={50} max={100} unit="%" onChange={(maxWidth) => edit((x) => ({ ...x, row: { ...x.row, maxWidth } }), "row.maxWidth")} />
             <ToggleField
               label="Auto scale with panel width"

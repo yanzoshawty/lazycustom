@@ -487,7 +487,7 @@ export const designSchema = z.object({
   }),
 
   row: z.object({
-    gap: z.number().int().min(0).max(24),
+    gap: z.number().int().min(0).max(48),
     align: z.enum(["left", "right"]),
     maxWidth: z.number().int().min(50).max(100),
     /** Ukuran chat ikut lebar Browser Source: semua panjang px dikonversi ke vw terhadap lebar acuan. */
@@ -607,6 +607,10 @@ export function parseDesign(input: unknown): ParseDesignResult {
   }
   const r = designSchema.safeParse(input);
   if (!r.success) return { ok: false, code: "IMPORT_INVALID" };
+  // Desain tanpa nameStyle.tab dibuat sebelum template didesain ulang: id yang dipertahankan (crystal,
+  // terminal, plain) kini berisi gaya lain, jadi label template lama tidak lagi jujur.
+  const nameStyle = (input as { nameStyle?: unknown }).nameStyle;
+  if (typeof nameStyle === "object" && nameStyle !== null && !("tab" in nameStyle)) r.data.templateId = "custom";
   return { ok: true, design: r.data };
 }
 

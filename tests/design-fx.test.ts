@@ -294,11 +294,33 @@ describe("kerangka grid", () => {
   it("lencana sebaris dengan nama ikut chip: satu item grid, lencana menempel di ujung nama", () => {
     const d = gridDesign();
     d.badges.show = true;
-    d.message.grid.cells.badges = { ...d.message.grid.cells.badges, row: d.message.grid.cells.name.row };
+    d.message.grid.cells.badges = { ...d.message.grid.cells.badges, col: d.message.grid.cells.name.col, row: d.message.grid.cells.name.row };
     const css = section(generateCss(d), "Kerangka grid");
     expect(css).toMatch(/yt-live-chat-author-chip \{[^}]*display: flex[^}]*grid-column/);
     expect(css).not.toMatch(/#chat-badges[^{]*\{[^}]*grid-column/);
     expect(css).toMatch(/#chat-badges \{[^}]*margin: 0 0 0 0\.25em/);
+  });
+
+  it("lencana di kolom 3 rata kanan: penempatan sel lama tetap dipakai, chip tidak jadi item grid", () => {
+    const d = gridDesign();
+    d.badges.show = true;
+    d.message.grid.columns = [1, 1, 1];
+    d.message.grid.cells.name = { ...d.message.grid.cells.name, col: 1, row: 1 };
+    d.message.grid.cells.badges = { ...d.message.grid.cells.badges, col: 3, row: 1, alignX: "end" };
+    const css = section(generateCss(d), "Kerangka grid");
+    expect(css).toMatch(/#author-name \{[^}]*grid-column: 1 \/ span 1/);
+    expect(css).toMatch(/#chat-badges[^{]*\{[^}]*grid-column: 3 \/ span 1[^}]*justify-self: end/);
+    expect(css).not.toMatch(/yt-live-chat-author-chip \{[^}]*display: flex/);
+  });
+
+  it("ada label: lencana tidak digabung ke chip, label tetap lewat pseudo chip", () => {
+    const d = gridDesign();
+    d.badges.show = true;
+    d.labels = [label()];
+    d.message.grid.cells.badges = { ...d.message.grid.cells.badges, col: d.message.grid.cells.name.col, row: d.message.grid.cells.name.row };
+    const css = section(generateCss(d), "Kerangka grid");
+    expect(css).not.toMatch(/yt-live-chat-author-chip \{[^}]*display: flex/);
+    expect(css).toMatch(/#author-name \{[^}]*grid-column/);
   });
 
   it("menempatkan tiap bagian ke selnya, termasuk label lewat pseudo chip", () => {

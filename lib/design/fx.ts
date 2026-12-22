@@ -224,7 +224,12 @@ export function fxCss(d: Design, h: FxHelpers): string[] {
     ];
     // Lencana di baris yang sama dengan nama ikut nama: chip (induk keduanya di DOM) jadi satu item grid
     // berisi baris flex, supaya lencana menempel di ujung nama, bukan di kolom lain yang jauh.
-    const together = d.badges.show && g.cells.badges.row === g.cells.name.row;
+    // Hanya bila kolomnya bersebelahan (atau sel sama) dan tanpa label: selain itu penempatan sel tersimpan dipakai apa adanya.
+    const together =
+      d.badges.show &&
+      d.labels.length === 0 &&
+      g.cells.badges.row === g.cells.name.row &&
+      Math.abs(g.cells.badges.col - g.cells.name.col) <= 1;
     if (together) {
       const nc = g.cells.name;
       const c = clampCell(nc, cols, g.rows);

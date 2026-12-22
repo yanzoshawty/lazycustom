@@ -161,6 +161,8 @@ function stickerSvg(){
 }
 var clock=8*60+12;
 function time(){clock+=1;var h=Math.floor(clock/60)%24,m=clock%60;return h+':'+(m<10?'0':'')+m;}
+// Belum dicocokkan dengan DOM YouTube asli: struktur dalam (yt-icon#image, img#image, 16px) hanya untuk ukuran pratinjau;
+// CSS keluaran tidak boleh bergantung padanya.
 // Lencana seperti di YouTube: moderator = ikon kunci pas biru, terverifikasi = centang dalam lingkaran abu-abu,
 // member = gambar lencana milik kanal (di sini pengganti netral berupa img; bukan logo siapa pun).
 function badge(role){

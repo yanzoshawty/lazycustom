@@ -467,8 +467,10 @@ describe("jarak lencana ke nama", () => {
     const root = postcss.parse(generateCss(clone(id)));
     const bad: string[] = [];
     root.walkRules((r) => {
-      if (!/#chat-badges|author-badge-renderer/.test(r.selector)) return;
-      r.walkDecls(/^(gap|column-gap|margin|margin-left|padding-left)$/, (decl) => {
+      // #author-name ikut: margin-nya (GAP_HALF) adalah sisi nama dari celah yang sama.
+      if (!/#chat-badges|author-badge-renderer|#author-name/.test(r.selector)) return;
+      r.walkDecls(/^(gap|column-gap|margin|margin-left|margin-right)$/, (decl) => {
+        if (/px|calc\(/.test(decl.value) && !/#author-name/.test(r.selector)) bad.push(`${r.selector} { ${decl.prop}: ${decl.value} }`);
         // margin kiri = nilai kedua (margin: 0 kanan 0 kiri) atau keempat; periksa semua angka em di deklarasi.
         for (const m of decl.value.matchAll(/(-?[\d.]+)em/g)) if (Number(m[1]) > 0.3) bad.push(`${r.selector} { ${decl.prop}: ${decl.value} }`);
         // gap pada wadah lencana ikut menghitung ::before nol-lebar, jadi menambah jarak ke nama: dilarang.

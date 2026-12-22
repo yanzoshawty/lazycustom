@@ -1122,7 +1122,7 @@ function nameBarCss(d: Design): string[] {
       ["color", tab.text],
       ["background", colors.viewer],
       ["margin", `0 0 0 ${bleed}`],
-      ["padding", `0 ${badges ? "0" : "0.5em"} 0 ${pad}px`],
+      ["padding", `0 0.5em 0 ${pad}px`],
       ["line-height", "1.6"],
       ["border-radius", `${outer}px 0 0 0`],
     ]),
@@ -1136,8 +1136,9 @@ function nameBarCss(d: Design): string[] {
     const fillRule = (part: string, decls: Decl[]) => [rule(`${M} ${part}`, [...decls, ["background", colors.viewer]]), ...paint(part)];
     parts.push(
       ...fillRule("#chat-badges", [["order", "-2"], ["align-self", "stretch"], ["margin", "0"], ["padding", "0 0.4em 0 0"], ["gap", "0"]]),
+      // Margin kiri negatif menyerap padding kanan nama (0.5em, tetap ada untuk peran tanpa ikon): teks ke ikon <= 0.3em.
       // Ikon lencana di atas bidang terang: biru dan hijau bawaan YouTube tidak tenggelam di bar berwarna.
-      rule(`${M} ${SEL.badge}`, [["background", chipFill], ["box-shadow", `0 0 0 0.14em ${chipFill}`], ["border-radius", "0.2em"], ["margin", "0 0.14em 0 0.25em"]]),
+      rule(`${M} ${SEL.badge}`, [["background", chipFill], ["box-shadow", `0 0 0 0.14em ${chipFill}`], ["border-radius", "0.2em"], ["margin", "0 0.14em 0 -0.15em"]]),
       ...fillRule("#before-content-buttons", [
         ["display", "flex"],
         ["align-items", "center"],

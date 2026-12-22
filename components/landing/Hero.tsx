@@ -88,7 +88,7 @@ export function Hero() {
               <ProductShot
                 name="hero"
                 priority
-                alt="Simulasi chat live YouTube dengan template Tab Nama: nama tiap pengirim tampil sebagai tab di atas bubble biru gelap, tab biru muda untuk viewer, hijau untuk member, ungu muda untuk moderator, lalu kartu Super Chat berheader biru muda"
+                alt="Simulasi chat live YouTube dengan template Tab Nama: nama tiap pengirim tampil sebagai tab biru di atas bubble biru gelap. Tab viewer biru muda, tab member lebih pucat, tab moderator biru lebih tua, lalu kartu Super Chat Rp50.000 berheader biru muda"
                 className="hero-shot absolute bottom-[6%] right-[5%] h-auto w-[66%] sm:w-[34%]"
               />
             </div>

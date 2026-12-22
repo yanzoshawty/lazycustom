@@ -27,7 +27,8 @@ async function launch() {
 async function toWebp(png, name) {
   const base = sharp(png).resize({ width: MAX_W, withoutEnlargement: true });
   for (const q of [80, 70, 60, 50]) {
-    const buf = await base.clone().webp({ quality: q }).toBuffer();
+    // smartSubsample: tanpa ini warna pucat (kertas krem) muncul pita vertikal tipis di tepi teks.
+    const buf = await base.clone().webp({ quality: q, smartSubsample: true }).toBuffer();
     if (buf.length < MAX_BYTES || q === 50) {
       fs.writeFileSync(path.join(OUT, name + ".webp"), buf);
       const m = await sharp(buf).metadata();

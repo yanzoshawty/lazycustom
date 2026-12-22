@@ -10,7 +10,7 @@ import { HeroArt } from "@/components/landing/art/HeroArt";
 import { InstallCableArt } from "@/components/landing/art/InstallCableArt";
 import { RolesArt } from "@/components/landing/art/RolesArt";
 import { TemplatesArt } from "@/components/landing/art/TemplatesArt";
-import { findRig, ImageRig, lookAngle, LOOK_MAX_DEG, type RigSpec } from "@/components/landing/art/Rig";
+import { findRig, IDLE_MAX_DEG, ImageRig, lookAngle, LOOK_MAX_DEG, type RigSpec } from "@/components/landing/art/Rig";
 import { useArtMotion } from "@/components/landing/art/useArtMotion";
 
 /** Render lalu jalankan setTimeout yang tertunda: art menandai diri "dekat layar" di task terpisah. */
@@ -25,29 +25,35 @@ function render(ui: ReactElement) {
   }
 }
 
-
 let fire = true;
 /** IO uji: art langsung "dekat layar" kecuali `fire` dimatikan (art jauh di bawah, belum pernah didekati). */
 const observers: IO[] = [];
 class IO {
   cb: IntersectionObserverCallback;
+  targets: Element[] = [];
+  live = true;
   constructor(cb: IntersectionObserverCallback) { this.cb = cb; observers.push(this); }
   /** Simulasi art masuk atau keluar layar. */
   set(visible: boolean) { this.cb([{ isIntersecting: visible } as IntersectionObserverEntry], this as unknown as IntersectionObserver); }
-  observe(el: Element) { if (fire) this.cb([{ isIntersecting: true, target: el } as IntersectionObserverEntry], this as unknown as IntersectionObserver); }
+  observe(el: Element) { this.targets.push(el); if (fire) this.cb([{ isIntersecting: true, target: el } as IntersectionObserverEntry], this as unknown as IntersectionObserver); }
   unobserve() {}
-  disconnect() {}
+  disconnect() { this.live = false; }
   takeRecords() { return []; }
 }
 
-function setMotion(full: boolean) {
+/** Pengamat visibilitas idle: masih tersambung dan mengamati `el` (pengamat "dekat layar" sudah putus sesudah memicu). */
+const idleObserver = (el: Element) => observers.find((o) => o.live && o.targets.includes(el))!;
+
+/** `fine` false = layar sentuh: kueri (pointer: fine) dan (hover: hover) tidak cocok. */
+function setMotion(full: boolean, fine = true) {
   vi.stubGlobal("matchMedia", (q: string) => ({
-    matches: full ? !q.includes("reduce)") || q.includes("no-preference") : q.includes("reduce)") && !q.includes("no-preference"),
+    matches: !fine && /pointer: fine|hover: hover/.test(q) ? false
+      : full ? !q.includes("reduce)") || q.includes("no-preference") : q.includes("reduce)") && !q.includes("no-preference"),
     media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false,
   }));
 }
 
-beforeEach(() => { fire = true; vi.stubGlobal("IntersectionObserver", IO); });
+beforeEach(() => { fire = true; observers.length = 0; vi.stubGlobal("IntersectionObserver", IO); });
 afterEach(() => vi.unstubAllGlobals());
 
 const tweens = () => gsap.globalTimeline.getChildren(false, true, true).length;
@@ -125,12 +131,11 @@ describe("rig: SVG dan gambar berperilaku sama", () => {
     unmount();
   });
 
-  it("idle hanya jalan saat art terlihat dan tab aktif", () => {
+  it("idle dijeda saat art di luar layar atau tab tersembunyi, jalan lagi saat terlihat", () => {
     setMotion(true);
     const { container, unmount } = render(<Pair />);
     const idle = gsap.getTweensOf(findRig(container, "img")!.joint("torso"))[0].parent as gsap.core.Timeline;
-    // Pengamat terakhir = pengamat visibilitas idle (dibuat setelah pengamat "dekat layar").
-    const seen = observers.at(-1)!;
+    const seen = idleObserver(container.querySelector("svg")!);
     seen.set(false);
     expect(idle.paused()).toBe(true);
     seen.set(true);
@@ -159,6 +164,41 @@ describe("rig: SVG dan gambar berperilaku sama", () => {
     expect(reaction.reversed()).toBe(true);
     unmount();
   });
+
+  it("layar sentuh (tanpa pointer: fine): tidak ada listener pointermove dan tidak ada timeline reaksi", () => {
+    setMotion(true, false);
+    const add = vi.spyOn(window, "addEventListener");
+    const { container, unmount } = render(<Pair react />);
+    expect(add.mock.calls.some(([type]) => type === "pointermove")).toBe(false);
+    const arm = findRig(container, "img")!.joint("upperArmR");
+    expect(gsap.getTweensOf(arm).some((t) => (t.parent as gsap.core.Timeline | null)?.vars.paused)).toBe(false);
+    add.mockRestore();
+    unmount();
+  });
+
+  it("tolehan kepala lewat onMove tetap dalam batas pada koordinat ekstrem, dan kembali 0 sesudah revert", () => {
+    setMotion(true);
+    const { container, unmount } = render(<Pair />);
+    const svg = container.querySelector("svg")!;
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON() {} });
+    const heads = ["svg", "img"].map((n) => findRig(container, n)!.joint("head")!);
+    // Selesaikan tween quickTo "look" seketika (jsdom tidak memajukan waktu GSAP).
+    const settle = () => gsap.globalTimeline.getChildren(true, true, false)
+      .filter((t) => (t as gsap.core.Tween).targets().some((o) => o && typeof o === "object" && "look" in o))
+      .forEach((t) => t.progress(1));
+    for (const [x, y] of [[1e6, 1e6], [-1e6, -1e6], [1e6, -1e6]]) {
+      fireEvent.pointerMove(window, { clientX: x, clientY: y });
+      settle();
+      for (const h of heads) {
+        const r = Math.abs(gsap.getProperty(h, "rotation") as number);
+        // Batas tolehan ditambah miring idle yang dijumlahkan pada rotasi kepala yang sama.
+        expect(r).toBeLessThanOrEqual(LOOK_MAX_DEG + IDLE_MAX_DEG);
+        expect(r).toBeGreaterThan(0);
+      }
+    }
+    unmount();
+    for (const h of heads) expect(gsap.getProperty(h, "rotation")).toBe(0);
+  });
 });
 
 describe("lookAngle", () => {
@@ -172,7 +212,7 @@ describe("lookAngle", () => {
 });
 
 describe("palet art", () => {
-  it("setiap fill/stroke SVG di kelima art adalah token situs atau none (bagian lukis dikecualikan)", () => {
+  it("setiap fill/stroke SVG di kelima art adalah token situs atau none", () => {
     for (const Art of [HeroArt, RolesArt, TemplatesArt, InstallCableArt, ClosingArt]) {
       const { container, unmount } = render(<Art />);
       container.querySelectorAll("[fill], [stroke]").forEach((el) => {
@@ -187,15 +227,16 @@ describe("palet art", () => {
 });
 
 describe("pivot sendi", () => {
-  it("setiap tween from di sendi kelima art membawa svgOrigin = data-pivot (origin tidak bergeser setelah refresh)", () => {
+  it("setiap tween from/fromTo di sendi kelima art membawa svgOrigin = data-pivot (origin tidak bergeser setelah refresh)", () => {
     setMotion(true);
     let n = 0;
     for (const Art of [HeroArt, RolesArt, TemplatesArt, InstallCableArt, ClosingArt]) {
       const { container, unmount } = render(<Art />);
       for (const j of container.querySelectorAll("[data-joint]")) for (const t of gsap.getTweensOf(j)) {
-        if (!t.vars.runBackwards) continue;
+        // from() menandai runBackwards; fromTo() menyimpan nilai awal di startAt.
+        if (!t.vars.runBackwards && !t.vars.startAt) continue;
         n++;
-        expect(t.vars.svgOrigin, `${Art.name} ${j.getAttribute("data-joint")}`).toBe(j.getAttribute("data-pivot"));
+        expect(t.vars.startAt?.svgOrigin ?? t.vars.svgOrigin, `${Art.name} ${j.getAttribute("data-joint")}`).toBe(j.getAttribute("data-pivot"));
       }
       unmount();
     }

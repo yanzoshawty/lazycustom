@@ -110,6 +110,12 @@ export function useArtMotion(
         return () => {
           seen.disconnect();
           document.removeEventListener("visibilitychange", sync);
+          // Tolehan kepala ditulis lewat gsap.set di luar konteks (onUpdate quickTo), jadi revert tidak mengembalikannya.
+          for (const { head } of heads) {
+            gsap.killTweensOf(head.p);
+            head.p.look = head.p.tilt = 0;
+            head.apply();
+          }
           heads = [];
         };
       });

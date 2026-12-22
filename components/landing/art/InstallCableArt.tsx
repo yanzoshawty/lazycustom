@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { Figure } from "./Figure";
+import { pivot } from "./Rig";
 import { bubble, INK, LABEL, useArtMotion } from "./useArtMotion";
 
 const G = 168;
@@ -27,7 +28,7 @@ export function InstallCableArt({ className = "" }: { className?: string }) {
       // Langkah: kedua kaki mengayun berlawanan seirama dengan naik turun badan, kembali lurus saat tiba.
       const walker = rig("courier");
       const legs = [walker?.joint("legL"), walker?.joint("legR")].filter((l): l is Element => !!l);
-      legs.forEach((leg, i) => tl.fromTo(leg, { rotation: 0 }, { rotation: i ? -14 : 14, duration: 0.25, yoyo: true, repeat: 15, ease: "sine.inOut" }, 0));
+      legs.forEach((leg, i) => tl.fromTo(leg, { ...pivot(leg), rotation: 0 }, { rotation: i ? -14 : 14, duration: 0.25, yoyo: true, repeat: 15, ease: "sine.inOut" }, 0));
     },
     range: ["clamp(top 92%)", "clamp(top 20%)"],
   });

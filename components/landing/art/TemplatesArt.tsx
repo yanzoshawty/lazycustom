@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { Figure } from "./Figure";
+import { pivot } from "./Rig";
 import { bubble, INK, useArtMotion } from "./useArtMotion";
 
 const G = 182;
@@ -28,7 +29,7 @@ export function TemplatesArt({ className = "" }: { className?: string }) {
         .from(q(".t-ink"), { scaleX: 0.3, transformOrigin: "0% 50%" }, 0.3);
       // Juru tulis menggoreskan pena: lengan pena naik turun kecil selama pesan tertulis, berhenti di pose diam.
       const pen = rig("scribe")?.joint("upperArmR");
-      if (pen) tl.fromTo(pen, { rotation: 0 }, { rotation: -6, duration: 0.12, yoyo: true, repeat: 5, ease: "sine.inOut" }, 0.3);
+      if (pen) tl.fromTo(pen, { ...pivot(pen), rotation: 0 }, { rotation: -6, duration: 0.12, yoyo: true, repeat: 5, ease: "sine.inOut" }, 0.3);
     },
   });
 

@@ -160,6 +160,16 @@ input[type="range"] {
   background-position: 0 0, 10px 10px;
 }
 
+/* Papan catur transparan (PNG beralfa) di atas dasar gelap tetap di kedua tema: penanda bahwa latar chat di OBS
+   transparan. Dasar gelap menjaga teks terang template tanpa bubble (Polos) terbaca di tema terang. Hanya editor dan landing. */
+.obs-grid {
+  background-color: #1c1c13;
+  background-image: url("/checker-tile.png");
+  background-size: 32px 32px;
+  background-repeat: repeat;
+  image-rendering: pixelated;
+}
+
 /* Lenis: kelas yang dipasang di <html> saat smooth scroll aktif. Dari panduan resmi lenis. */
 html.lenis,
 html.lenis body {

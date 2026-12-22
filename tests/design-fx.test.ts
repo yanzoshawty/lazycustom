@@ -1,5 +1,6 @@
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
+import { contrastRatio } from "@/lib/color";
 import { generateCss } from "@/lib/design/css";
 import { cssString } from "@/lib/design/fx";
 import { EFFECT_KINDS, ELEMENT_ANIMS, isSafeLabelText, parseDesign, type Design, type Effect, type Label } from "@/lib/design/model";
@@ -511,12 +512,23 @@ describe("template memakai ide strukturnya di CSS keluaran", () => {
     expect(c).toMatch(/#content,\nyt-live-chat-text-message-renderer\[author-type\] #content \{[^}]*margin-top:/);
   });
 
-  it("Jendela: nama di title bar selebar bubble dan tepi timbul lewat bayangan inset", () => {
+  it("Jendela: nama dan lencana satu baris di title bar selebar bubble, tepi timbul lewat bayangan inset", () => {
     const d = t("window");
     expect(d.nameStyle.tab.mode).toBe("bar");
     const c = generateCss(d);
-    expect(section(c, "Nama sebagai tab")).toMatch(/#author-name \{[^}]*left: 0[^}]*right: 0/);
+    const tab = section(c, "Nama sebagai tab");
+    // Nama tidak lagi absolut: ia item flex baris pertama, sejajar #chat-badges dan #before-content-buttons (#1).
+    expect(tab).toMatch(/#author-name \{[^}]*overflow: hidden[^}]*text-overflow: ellipsis/);
+    expect(tab).not.toMatch(/#author-name \{[^}]*position: absolute/);
+    expect(tab).toMatch(/#chat-badges \{[^}]*order: -2/);
+    expect(tab).toMatch(/#before-content-buttons \{[^}]*flex: 1 1 0[^}]*background: #1D6A72/);
     expect(c).toMatch(/box-shadow: inset 2px 2px 0 #FFFFFF, inset -2px -2px 0 #6E7378/);
+  });
+
+  it("Jendela: teks tombol #1 minimal 7:1 di atas isinya", () => {
+    const tab = section(css("window"), "Nama sebagai tab");
+    const m = tab.match(/#before-content-buttons button[^{]*\{[^}]*background: (#[0-9A-F]{6})[^}]*color: (#[0-9A-F]{6})/)!;
+    expect(contrastRatio(m[1], m[2])).toBeGreaterThanOrEqual(7);
   });
 
   it("Terminal Log: satu baris tiga kolom, nama diapit <>, peran ditandai strip kiri", () => {

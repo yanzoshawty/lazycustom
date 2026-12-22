@@ -55,7 +55,7 @@ satu layar: ini generator CSS chat YouTube untuk OBS, gratis, tanpa akun.
   kartu seragam: render, nama, dua kalimat, tautan), bab 03 Pasang (4 langkah dengan gambar kecil), penutup, footer.
 - Gambar: tangkapan dari komponen `LivePreview` dengan template asli, disimpan WebP di `public/landing/`, ditambah
   ilustrasi SVG bergerak buatan sendiri (tokoh bergaya abad pertengahan) di hero, bab Peran, bab Template, bab Pasang dan
-  penutup. Tidak ada latar foto: `backdrop-gameplay.webp` tidak dipakai di tampilan (berkas tetap ada, milik pemilik).
+  penutup. Tidak ada latar foto: `backdrop-gameplay.webp` tidak dipakai di tampilan (berkas tetap ada, milik pemilik). Panggung editor dan bingkai OBS memakai PNG papan catur transparan (`public/checker-tile.png`, kelas `.obs-grid`, dasar gelap tetap) sebagai penanda latar chat transparan; CSS keluaran OBS tidak memuatnya.
   Pembuatan tangkapan lewat skrip tunggal yang bisa dijalankan ulang (`npm run shots`, e2e Playwright di repo).
 - Loading: tiga bubble masuk, nama produk, garis crystal blue yang maju sesuai pemuatan nyata (`document.fonts.ready` dan
   event `load`, bukan hitungan palsu), lalu tirai naik. Maksimal 2 detik. Kunci sesi `INTRO_KEY` dan pengaman 6 detik dipertahankan.

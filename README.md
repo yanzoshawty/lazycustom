@@ -36,7 +36,7 @@ kanan). Lihat docs/screenshot.png -->
   tengah baris nama, termasuk saat skala otomatis mengecilkan chat.
 - **9 template siap pakai**, tiap template punya satu ide struktur, bukan hanya palet beda:
   - *Tab Nama* (bawaan): nama jadi tab biru es di atas bubble, owner bertepi.
-  - *Jendela*: tiap pesan satu jendela lawas, nama di title bar teal.
+  - *Jendela*: tiap pesan satu jendela lawas, nama di title bar teal, lencana dan #1 sebaris di sebelah nama.
   - *Terminal Log*: satu baris per pesan dalam kolom jam, `<nama>`, pesan.
   - *Jam Besar*: jam kirim besar di kolom kiri, baris bergaris.
   - *Kucing*: kucing duduk di pojok bubble, beda kucing per peran.

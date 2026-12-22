@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /**
- * Bingkai jendela bergaya OBS: bar judul dengan label sumber, lalu layar gelap seperti kanvas siaran.
+ * Bingkai jendela bergaya OBS: bar judul dengan label sumber, lalu bidang papan catur transparan seperti kanvas siaran.
  * Chat diletakkan di atas latar itu supaya pengunjung melihatnya seperti overlay di siaran, bukan kotak lepas.
  */
 export function ObsFrame({ children, label }: { children: ReactNode; label: string }) {
@@ -17,8 +17,8 @@ export function ObsFrame({ children, label }: { children: ReactNode; label: stri
         </span>
         <span className="truncate text-xs font-medium text-ink-2">{label}</span>
       </div>
-      {/* Gradasi gelap tetap di kedua tema, tanpa foto: bubble terang dan gelap sama-sama terbaca, seperti kanvas OBS. */}
-      <div className="relative bg-[linear-gradient(160deg,#14140d,#1f2a30)]">{children}</div>
+      {/* Papan catur transparan, bukan foto atau gradasi: menunjukkan bahwa latar chat di OBS memang transparan. */}
+      <div className="obs-grid relative">{children}</div>
     </div>
   );
 }

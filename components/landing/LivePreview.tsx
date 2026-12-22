@@ -13,9 +13,6 @@ interface Props {
   className?: string;
 }
 
-/** Latar solid ungu tua (permintaan pemilik): tenang, satu keluarga dengan palet situs, dan bubble terang tetap menonjol di kedua tema. */
-const BACKDROP = { backgroundColor: "#231C30" };
-
 /**
  * Simulator chat yang sama dengan editor (iframe bersandbox, tanpa allow-same-origin), dipakai sebagai
  * produk sungguhan di halaman utama. Tidak bisa diklik: ini tontonan, editornya ada di /editor.
@@ -57,7 +54,7 @@ export function LivePreview({ design, focus = null, title, className = "", lazy 
   }, [ready, focus]);
 
   return (
-    <div ref={box} className={`relative overflow-hidden ${className}`} style={BACKDROP}>
+    <div ref={box} className={`relative overflow-hidden ${className}`}>
       {near ? (
         <iframe
           ref={frame}

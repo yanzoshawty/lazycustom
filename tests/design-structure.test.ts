@@ -130,12 +130,14 @@ describe("nama sebagai blok dan bubble miring", () => {
     expect(generateCss(d)).not.toContain("Nama sebagai tab");
   });
 
-  it("title bar menambah padding atas bubble sebesar tinggi baris nama, juga untuk bubble peran", () => {
+  it("title bar: baris pertama bubble tanpa padding atas, jam di bawahnya diberi jarak, juga untuk bubble peran", () => {
     const d = base();
     d.nameStyle.tab = { mode: "bar", text: "#FFFFFF", radius: 0 };
     d.nameStyle.size = 100;
+    d.timestamp.show = true;
     const c = section(generateCss(d), "Nama sebagai tab");
-    expect(c).toMatch(/#content,\nyt-live-chat-text-message-renderer\[author-type\] #content \{[^}]*padding-top: calc\(7px \+ 1\.6em\)/);
+    expect(c).toMatch(/#content,\nyt-live-chat-text-message-renderer\[author-type\] #content \{[^}]*padding-top: 0/);
+    expect(c).toMatch(/#timestamp \{[^}]*margin-top: 7px/);
   });
 
   it.each(["tab", "bar", "tape"] as const)("blok nama %s: nama panjang dipotong ellipsis di dalam bubble, bubble punya lebar minimum", (mode) => {
@@ -146,7 +148,7 @@ describe("nama sebagai blok dan bubble miring", () => {
     expect(name).toContain("overflow: hidden");
     expect(name).toContain("text-overflow: ellipsis");
     expect(name).toContain("box-sizing: border-box");
-    if (mode !== "bar") expect(name).toMatch(/max-width: calc\(100% - \d+px\)/);
+    expect(name).toMatch(mode === "bar" ? /max-width: calc\(100% - 3\.5em\)/ : /max-width: calc\(100% - \d+px\)/);
     expect(c).toMatch(/#content,\nyt-live-chat-text-message-renderer\[author-type\] #content \{[^}]*min-width: 10em/);
   });
 

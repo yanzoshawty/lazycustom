@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { generateCss } from "@/lib/design/css";
 import type { Design } from "@/lib/design/model";
 import { buildPreviewDoc, type SendKind } from "@/lib/design/preview-doc";
+import { landingFace, landingPreviewCss } from "./preview-font";
 
 interface Props {
   design: Design;
@@ -18,12 +19,23 @@ interface Props {
  * produk sungguhan di halaman utama. Tidak bisa diklik: ini tontonan, editornya ada di /editor.
  */
 export function LivePreview({ design, focus = null, title, className = "", lazy = false }: Props & { lazy?: boolean }) {
-  const doc = useMemo(() => buildPreviewDoc(generateCss(design), "live"), [design]);
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   // lazy: simulator baru dinyalakan saat bingkainya mendekati layar, supaya tidak ikut membebani muat awal.
   const [near, setNear] = useState(!lazy);
+  // undefined: font masih dibaca. Iframe menunggu supaya tidak dimuat dua kali.
+  const [face, setFace] = useState<string | null | undefined>(undefined);
+  const doc = useMemo(() => (face === undefined ? "" : buildPreviewDoc(landingPreviewCss(generateCss(design), design.font, face), "live")), [design, face]);
+
+  useEffect(() => {
+    if (!near) return;
+    let live = true;
+    landingFace().then((f) => live && setFace(f));
+    return () => {
+      live = false;
+    };
+  }, [near]);
 
   useEffect(() => {
     if (near || !box.current) return;
@@ -55,7 +67,7 @@ export function LivePreview({ design, focus = null, title, className = "", lazy 
 
   return (
     <div ref={box} className={`relative overflow-hidden ${className}`}>
-      {near ? (
+      {near && doc ? (
         <iframe
           ref={frame}
           title={title}

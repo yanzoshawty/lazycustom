@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { designFromTemplate, DEFAULT_DESIGN, TEMPLATES } from "@/lib/design/templates";
 import { designsEqual, isSafeImageUrl, newId, parseDesign, TEMPLATE_IDS } from "@/lib/design/model";
 
@@ -148,5 +149,12 @@ describe("newId", () => {
     const ids = new Set(Array.from({ length: 300 }, () => newId()));
     expect(ids.size).toBeGreaterThan(295);
     for (const id of ids) expect(id).toMatch(/^d-[a-z0-9]{8}$/);
+  });
+});
+
+describe("zod tanpa JIT", () => {
+  // CSP tanpa unsafe-eval memblokir uji eval zod (Function("")) dan memunculkan error konsol di editor.
+  it("model desain memasang jitless sebelum skema dibuat", () => {
+    expect(z.config().jitless).toBe(true);
   });
 });

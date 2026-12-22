@@ -28,6 +28,8 @@ describe("header keamanan produksi", () => {
     for (const f of ["camera=()", "microphone=()", "geolocation=()", "payment=()", "usb=()"]) expect(p).toContain(f);
     // Salin ke clipboard harus tetap berjalan.
     expect(p).not.toContain("clipboard-write");
+    // Fitur yang tidak dikenal Chromium memunculkan peringatan di konsol setiap halaman.
+    expect(p).not.toContain("interest-cohort");
   });
 
   describe("CSP", () => {

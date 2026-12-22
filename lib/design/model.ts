@@ -2,6 +2,9 @@ import { z } from "zod";
 import { FONT_IDS } from "../fonts";
 import { TEMPLATE_IDS, LEGACY_TEMPLATE_IDS, DEFAULT_ELEMENTS, DEFAULT_AFFIXES, DEFAULT_GRID, DEFAULT_FREE, ROLE_IDS, DEFAULT_ROLE_BUBBLES } from "./defaults";
 
+// Tanpa JIT: zod menguji eval lewat Function(""), yang diblokir CSP (tanpa unsafe-eval) dan memunculkan error konsol.
+z.config({ jitless: true });
+
 // Nilai bawaan tanpa zod ada di defaults.ts supaya landing tidak ikut memuat zod.
 export { TEMPLATE_IDS, LEGACY_TEMPLATE_IDS, DEFAULT_ELEMENTS, DEFAULT_AFFIXES, DEFAULT_GRID, DEFAULT_FREE, ROLE_IDS, DEFAULT_ROLE_BUBBLES };
 

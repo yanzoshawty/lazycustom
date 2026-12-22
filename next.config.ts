@@ -35,7 +35,7 @@ const nextConfig: NextConfig = {
       { key: "X-Frame-Options", value: "DENY" },
       { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
       { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
-      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
     ];
     if (process.env.NODE_ENV === "production") headers.push({ key: "Content-Security-Policy", value: csp });
     return [{ source: "/(.*)", headers }];

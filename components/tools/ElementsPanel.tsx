@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Plus } from "@phosphor-icons/react";
-import { DECORATION_KINDS, type DecorationKind, type Design, type Surface } from "@/lib/design/model";
+import { DECORATION_KINDS, decorationSlotTaken, type DecorationKind, type Design, type Surface } from "@/lib/design/model";
 import { DECORATION_LABEL, newDecoration } from "../DecorationsEditor";
 import { Section, Segmented, SliderField } from "../controls";
 import type { Edit } from "../Inspector";
@@ -26,10 +26,12 @@ const DESCRIPTION: Record<DecorationKind, string> = {
   "image-pin": "Gambar kecil di titik pilihan",
   halftone: "Pola titik komik",
   stripes: "Garis miring berulang",
+  bevel: "Tepi timbul ala jendela lama",
+  notch: "Gigitan dan garis sobek tiket",
+  tail: "Ekor balon ucapan ke avatar",
+  art: "Kucing yang mengintip dari tepi",
 };
 
-/** Gradient border dan gambar latar hanya satu per permukaan, karena masing-masing memakai satu pseudo-element. */
-const SINGLE: DecorationKind[] = ["gradient-border", "image"];
 const MAX = 8;
 
 function surfaceOf(d: Design, t: Target): Surface {
@@ -86,7 +88,7 @@ export function ElementsPanel({ design: d, edit, onOpenLayer, onNotice }: Props)
       <Section title={`Elements (${surface.decorations.length}/${MAX})`}>
         <ul className="grid grid-cols-2 gap-2">
           {DECORATION_KINDS.map((kind) => {
-            const taken = SINGLE.includes(kind) && surface.decorations.some((x) => x.kind === kind);
+            const taken = decorationSlotTaken(kind, surface.decorations);
             const full = surface.decorations.length >= MAX;
             return (
               <li key={kind}>
@@ -94,7 +96,7 @@ export function ElementsPanel({ design: d, edit, onOpenLayer, onNotice }: Props)
                   type="button"
                   disabled={taken || full}
                   onClick={() => add(kind)}
-                  title={taken ? `${DECORATION_LABEL[kind]} hanya bisa satu per permukaan` : undefined}
+                  title={taken ? `${DECORATION_LABEL[kind]} berbagi tempat dengan dekorasi yang sudah ada` : undefined}
                   className="grid h-full w-full gap-0.5 rounded-field border border-line-strong bg-surface p-2.5 text-left transition hover:border-accent active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line-strong"
                 >
                   <span className="inline-flex items-center gap-1.5 font-display text-sm font-semibold text-ink">

@@ -1,0 +1,140 @@
+import postcss from "postcss";
+import { describe, expect, it } from "vitest";
+import { artUrl } from "@/lib/design/art";
+import { generateCss } from "@/lib/design/css";
+import { ART_IDS, decorationSlotTaken, parseDesign, type Decoration, type Design } from "@/lib/design/model";
+
+import { RING, ringedDesign } from "./ringed-design";
+
+const base = (): Design => {
+  const d = ringedDesign();
+  d.row.autoScale = false;
+  return d;
+};
+const section = (css: string, name: string) => css.split(`/* ${name} */`)[1]?.split("\n\n/* ")[0] ?? "";
+const TAIL: Decoration = { id: "tail-aaaa", kind: "tail", side: "left", size: 12, offset: 10 };
+const ART: Decoration = { id: "art-aaaa", kind: "art", art: "cat-ginger", anchor: "top-right", size: 44, offsetX: 16, offsetY: -24 };
+const NOTCH: Decoration = { id: "notch-aaaa", kind: "notch", size: 7, at: 30, color: "#9A9A9A" };
+
+describe("dekorasi struktur", () => {
+  it("bevel menjadi dua bayangan inset terang dan gelap", () => {
+    const d = base();
+    d.bubble.decorations = [{ id: "bevel-aaaa", kind: "bevel", light: "#FFFFFF", dark: "#555555", width: 3 }];
+    expect(generateCss(d)).toMatch(/#content \{[^}]*box-shadow: inset 3px 3px 0 #FFFFFF, inset -3px -3px 0 #555555/);
+  });
+
+  it("gigitan tiket memakai mask di dua sisi dan garis sobek di ketinggian yang sama", () => {
+    const d = base();
+    d.bubble.decorations = [NOTCH];
+    const css = generateCss(d);
+    expect(css).toMatch(/#content \{[^}]*-webkit-mask: radial-gradient\(circle at 0 30px, transparent 7px, #000 7\.5px\) left \/ 51% 100% no-repeat, radial-gradient\(circle at 100% 30px/);
+    expect(css).toMatch(/#content \{[^}]*background-position: 0 29px/);
+  });
+
+  it("peran tanpa gigitan mematikan mask milik bubble utama", () => {
+    const d = base();
+    d.bubble.decorations = [NOTCH];
+    d.roleBubbles.owner = { surface: { ...d.bubble, decorations: [] }, textColor: null };
+    expect(section(generateCss(d), "Bubble per peran")).toMatch(/\[author-type="owner"\] #content \{[^}]*mask: none/);
+  });
+
+  it("ekor balon digambar di ::before dengan garis bubble di dua sisi luar", () => {
+    const d = base();
+    d.bubble.decorations = [TAIL];
+    d.bubble.borderWidth = 3;
+    d.bubble.borderColor = "#111111";
+    const before = generateCss(d).match(/#content::before \{[^}]*\}/)![0];
+    expect(before).toContain("transform: rotate(45deg)");
+    expect(before).toContain("left: -9px");
+    expect(before).toContain("border-left: 3px solid #111111");
+    expect(before).toContain("border-bottom: 3px solid #111111");
+    expect(before).toContain("z-index: -1");
+  });
+
+  it("ekor tidak menimpa gradient border yang memakai slot yang sama", () => {
+    const d = base();
+    d.bubble.decorations = [RING, TAIL];
+    const css = generateCss(d);
+    expect(css).toMatch(/#content::before \{[^}]*mask-composite/);
+    expect(css).not.toMatch(/#content::before \{[^}]*rotate\(45deg\)/);
+  });
+
+  it("peran tanpa ekor menyembunyikan ekor bubble utama", () => {
+    const d = base();
+    d.bubble.decorations = [TAIL];
+    d.roleBubbles.member = { surface: { ...d.bubble, decorations: [] }, textColor: null };
+    expect(section(generateCss(d), "Bubble per peran")).toMatch(/\[author-type="member"\] #content::before \{[^}]*display: none/);
+  });
+
+  it("art bawaan di ::after sebagai SVG data URI, posisi dinolkan dulu lalu dipasang", () => {
+    const d = base();
+    d.bubble.decorations = [ART];
+    const after = generateCss(d).match(/#content::after \{[^}]*\}/)![0];
+    expect(after).toContain('background: url("data:image/svg+xml,');
+    expect(after).toMatch(/left: auto[^}]*right: 16px/);
+    expect(after).toMatch(/top: -24px/);
+    expect(() => postcss.parse(generateCss(d))).not.toThrow();
+  });
+
+  it.each(ART_IDS)("art %s: data URI tanpa karakter yang bisa memutus url() atau string", (id) => {
+    const url = artUrl(id);
+    expect(url.startsWith("data:image/svg+xml,")).toBe(true);
+    expect(url).not.toMatch(/["'()\s\\<>]/);
+    // Skala otomatis melewati isi url(): tidak ada angka px di dalam SVG.
+    expect(decodeURIComponent(url)).not.toMatch(/\dpx/);
+  });
+
+  it("skala otomatis tidak menyentuh isi art", () => {
+    const d = base();
+    d.row.autoScale = true;
+    d.bubble.decorations = [ART];
+    const css = generateCss(d);
+    expect(css).toContain(artUrl("cat-ginger"));
+  });
+
+  it("slot pseudo-element: ring dan ekor berbagi ::before, gambar dan art berbagi ::after", () => {
+    expect(decorationSlotTaken("tail", [RING])).toBe(true);
+    expect(decorationSlotTaken("gradient-border", [TAIL])).toBe(true);
+    expect(decorationSlotTaken("art", [{ id: "image-aaaa", kind: "image", url: "", fit: "cover", position: "center", opacity: 50 } as Decoration])).toBe(true);
+    expect(decorationSlotTaken("art", [RING, TAIL])).toBe(false);
+    expect(decorationSlotTaken("glow", [RING, TAIL, ART])).toBe(false);
+  });
+});
+
+describe("nama sebagai blok dan bubble miring", () => {
+  it("mode none dan tilt 0 tidak menulis bagian apa pun", () => {
+    const css = generateCss(base());
+    expect(css).not.toContain("Nama sebagai tab");
+    expect(css).not.toContain("Bubble miring");
+  });
+
+  it("mode bebas mengabaikan blok nama", () => {
+    const d = base();
+    d.nameStyle.tab.mode = "tab";
+    d.message.layout = "free";
+    expect(generateCss(d)).not.toContain("Nama sebagai tab");
+  });
+
+  it("title bar menambah padding atas bubble sebesar tinggi baris nama, juga untuk bubble peran", () => {
+    const d = base();
+    d.nameStyle.tab = { mode: "bar", text: "#FFFFFF", radius: 0 };
+    d.nameStyle.size = 100;
+    const c = section(generateCss(d), "Nama sebagai tab");
+    expect(c).toMatch(/#content,\nyt-live-chat-text-message-renderer\[author-type\] #content \{[^}]*padding-top: calc\(7px \+ 1\.6em\)/);
+  });
+
+  it("selotip miring dan bubble turun memberi ruang", () => {
+    const d = base();
+    d.nameStyle.tab = { mode: "tape", text: "#222222", radius: 1 };
+    const c = section(generateCss(d), "Nama sebagai tab");
+    expect(c).toMatch(/#author-name \{[^}]*transform: rotate\(-2deg\)/);
+    expect(c).toMatch(/margin-top: 0\.6em/);
+  });
+
+  it("tepi teks mati: blok nama tidak menulis text-shadow", () => {
+    const d = base();
+    d.edge = "none";
+    d.nameStyle.tab.mode = "tab";
+    expect(generateCss(d)).not.toContain("text-shadow");
+  });
+});

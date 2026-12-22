@@ -36,9 +36,10 @@ export function RoleBubbleEditor({ design: d, edit, children }: Props) {
 
   function enable(role: RoleId) {
     edit((x) => {
-      const { show, roleTint, ...surface } = x.bubble;
+      const { show, roleTint, tilt, ...surface } = x.bubble;
       void show;
       void roleTint;
+      void tilt;
       return { ...x, roleBubbles: { ...x.roleBubbles, [role]: { surface: JSON.parse(JSON.stringify(surface)) as Surface, textColor: null } } };
     });
   }

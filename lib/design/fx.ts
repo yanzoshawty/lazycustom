@@ -138,6 +138,17 @@ function hasFillImage(s: Surface): boolean {
   return s.decorations.some((d) => d.kind === "image" && d.url !== "");
 }
 
+/** Slot pseudo-element #content: ::before dipakai gradient border atau ekor, ::after dipakai gambar atau art. */
+function usesBefore(s: Surface): boolean {
+  return s.decorations.some((d) => d.kind === "gradient-border" || d.kind === "tail");
+}
+function usesAfter(s: Surface): boolean {
+  return hasFillImage(s) || s.decorations.some((d) => d.kind === "art");
+}
+function hasNotch(s: Surface): boolean {
+  return s.decorations.some((d) => d.kind === "notch");
+}
+
 /* ---------- Grid dan bebas ---------- */
 
 type PartSlot = { part: GridPart; selector: string };
@@ -187,8 +198,9 @@ export function fxCss(d: Design, h: FxHelpers): string[] {
     roleParts.push(rule(sel, decls));
     roleParts.push(...h.pseudoRules(sel, o.surface));
     // Gambar dan ring milik bubble utama tidak ikut ke peran yang tidak memilikinya.
-    if (hasRing(d.bubble) && !hasRing(o.surface)) roleParts.push(rule(`${sel}::before`, [["display", "none"]]));
-    if (hasFillImage(d.bubble) && !hasFillImage(o.surface)) roleParts.push(rule(`${sel}::after`, [["display", "none"]]));
+    if (usesBefore(d.bubble) && !usesBefore(o.surface)) roleParts.push(rule(`${sel}::before`, [["display", "none"]]));
+    if (usesAfter(d.bubble) && !usesAfter(o.surface)) roleParts.push(rule(`${sel}::after`, [["display", "none"]]));
+    if (hasNotch(d.bubble) && !hasNotch(o.surface)) roleParts.push(rule(sel, [["-webkit-mask", "none"], ["mask", "none"]]));
     if (o.textColor) roleParts.push(rule(`${M}[author-type="${role}"] #message`, [["color", o.textColor]]));
   }
   if (roleParts.length) out.push("/* Bubble per peran */\n" + roleParts.join("\n"));

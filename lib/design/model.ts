@@ -44,6 +44,10 @@ export function isSafeImageSource(value: string): boolean {
 
 const imageSource = z.string().max(MAX_DATA_URI_CHARS).refine(isSafeImageSource, "url");
 
+/** Art bawaan buatan sendiri (SVG di lib/design/art.ts). Hanya id yang disimpan, jadi aman dan ikut link Share. */
+export const ART_IDS = ["cat-ginger", "cat-calico", "cat-gray", "cat-crown"] as const;
+export type ArtId = (typeof ART_IDS)[number];
+
 export const ANCHORS = [
   "top-left",
   "top-center",
@@ -156,6 +160,39 @@ export const decorationSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     id,
+    kind: z.literal("bevel"),
+    light: hex,
+    dark: hex,
+    width: z.number().int().min(1).max(4),
+  }),
+  z.object({
+    id,
+    kind: z.literal("notch"),
+    /** Jari-jari gigitan di kiri dan kanan (px). */
+    size: z.number().int().min(3).max(14),
+    /** Jarak gigitan dan garis sobek dari tepi atas (px). */
+    at: z.number().int().min(8).max(120),
+    color: hex,
+  }),
+  z.object({
+    id,
+    kind: z.literal("tail"),
+    side: z.enum(["left", "right", "bottom"]),
+    size: z.number().int().min(6).max(24),
+    /** Jarak ekor dari tepi atas (kiri, kanan) atau dari tepi kiri (bawah), px. */
+    offset: z.number().int().min(0).max(200),
+  }),
+  z.object({
+    id,
+    kind: z.literal("art"),
+    art: z.enum(ART_IDS),
+    anchor: z.enum(ANCHORS),
+    size: z.number().int().min(16).max(120),
+    offsetX: z.number().int().min(-80).max(400),
+    offsetY: z.number().int().min(-80).max(400),
+  }),
+  z.object({
+    id,
     kind: z.literal("image-pin"),
     url: imageSource,
     anchor: z.enum(ANCHORS),
@@ -176,7 +213,28 @@ export const DECORATION_KINDS: DecorationKind[] = [
   "image-pin",
   "halftone",
   "stripes",
+  "bevel",
+  "notch",
+  "tail",
+  "art",
 ];
+
+/**
+ * Dekorasi yang memakai pseudo-element #content berbagi slot: ::before untuk gradient border atau ekor,
+ * ::after untuk gambar latar atau art. Satu slot hanya bisa diisi satu dekorasi.
+ */
+const DECORATION_SLOT: Partial<Record<DecorationKind, "before" | "after">> = {
+  "gradient-border": "before",
+  tail: "before",
+  image: "after",
+  art: "after",
+};
+
+/** True kalau slot pseudo-element milik jenis ini sudah dipakai dekorasi lain di permukaan yang sama. */
+export function decorationSlotTaken(kind: DecorationKind, decorations: ReadonlyArray<{ kind: DecorationKind }>): boolean {
+  const slot = DECORATION_SLOT[kind];
+  return slot !== undefined && decorations.some((d) => DECORATION_SLOT[d.kind] === slot);
+}
 
 export const surfaceSchema = z.object({
   fill: fillSchema,
@@ -409,6 +467,7 @@ export const EASINGS = ["smooth", "snappy", "bounce", "linear"] as const;
 export const designSchema = z.object({
   v: z.literal(DESIGN_VERSION),
   name,
+  // Id template lama dari desain tersimpan atau link Share lama dibaca sebagai "custom".
   templateId: z.enum(TEMPLATE_IDS),
 
   font: z.enum(FONT_IDS),
@@ -445,7 +504,12 @@ export const designSchema = z.object({
     /** Kerangka bebas dengan posisi tiap bagian: dipakai saat layout "free". */
     free: freeSchema.default(DEFAULT_FREE),
   }),
-  bubble: surfaceSchema.extend({ show: z.boolean(), roleTint: z.boolean() }),
+  bubble: surfaceSchema.extend({
+    show: z.boolean(),
+    roleTint: z.boolean(),
+    /** Kemiringan bubble (derajat). Baris genap miring ke arah sebaliknya, seperti kertas yang ditempel. */
+    tilt: z.number().int().min(-6).max(6).default(0),
+  }),
   avatar: z.object({
     show: z.boolean(),
     size: z.number().int().min(16).max(64),
@@ -460,6 +524,13 @@ export const designSchema = z.object({
     weight,
     uppercase: z.boolean(),
     spacing: z.number().int().min(0).max(4),
+    /**
+     * Nama sebagai blok berwarna peran: tab di atas bubble, title bar selebar bubble, atau selotip miring
+     * di tepi atas. Warna latar memakai warna peran, warna huruf memakai `text`. Tidak berlaku di mode bebas.
+     */
+    tab: z
+      .object({ mode: z.enum(["none", "tab", "bar", "tape"]), text: hex, radius: z.number().int().min(0).max(12) })
+      .default({ mode: "none", text: "#FFFFFF", radius: 6 }),
     // verified ditambahkan setelah v2 dirilis: kosong berarti ikut warna viewer.
     colors: z.object({ viewer: hex, member: hex, verified: hex.optional(), moderator: hex, owner: hex }),
   }),
@@ -469,7 +540,7 @@ export const designSchema = z.object({
     size: z.number().int().min(80).max(140),
     lineHeight: z.number().int().min(100).max(200),
   }),
-  timestamp: z.object({ show: z.boolean(), opacity: z.number().int().min(20).max(100), size: z.number().int().min(60).max(100) }),
+  timestamp: z.object({ show: z.boolean(), opacity: z.number().int().min(20).max(100), size: z.number().int().min(60).max(240) }),
   badges: z.object({ show: z.boolean() }),
 
   /** Animasi masuk per elemen (avatar, nama, lencana, timestamp, isi pesan). */

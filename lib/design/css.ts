@@ -1,5 +1,6 @@
 import { FONTS, fontImport } from "../fonts";
 import { pickEdge, rgba } from "../color";
+import { artUrl } from "./art";
 import { fxCss } from "./fx";
 import type { Anchor, Card, Decoration, Design, Fill, PanelImage, Surface } from "./model";
 
@@ -108,6 +109,17 @@ function decorationLayers(d: Decoration): Layer[] {
       },
     ];
   }
+  if (d.kind === "notch") {
+    // Garis sobek putus-putus sejajar gigitan, dari gigitan kiri sampai kanan.
+    return [
+      {
+        image: `linear-gradient(to right, ${d.color} 50%, transparent 50%)`,
+        size: `8px 2px`,
+        position: `0 ${d.at - 1}px`,
+        repeat: "repeat-x",
+      },
+    ];
+  }
   if (d.kind === "scanlines") {
     const c = rgba(d.color, d.opacity);
     return [
@@ -128,6 +140,7 @@ function boxShadows(s: Surface): string {
   if (s.shadow === "hard") parts.push(`3px 3px 0 ${s.shadowColor}`);
   for (const d of s.decorations) {
     if (d.kind === "glow") parts.push(`0 0 ${d.blur}px ${d.spread}px ${rgba(d.color, d.opacity)}`);
+    if (d.kind === "bevel") parts.push(`inset ${d.width}px ${d.width}px 0 ${d.light}`, `inset -${d.width}px -${d.width}px 0 ${d.dark}`);
   }
   return parts.length ? parts.join(", ") : "none";
 }
@@ -199,8 +212,17 @@ export function scaleLengths(css: string, refWidth: number): string {
   );
 }
 
+/** Gigitan setengah lingkaran di kiri dan kanan (tiket), lewat mask. Mask juga memotong bayangan di luar kotak. */
+export function notchMask(s: Surface): string | null {
+  const n = s.decorations.find((d) => d.kind === "notch");
+  if (!n || n.kind !== "notch") return null;
+  const hole = (x: string) => `radial-gradient(circle at ${x} ${n.at}px, transparent ${n.size}px, #000 ${n.size + 0.5}px)`;
+  return `${hole("0")} left / 51% 100% no-repeat, ${hole("100%")} right / 51% 100% no-repeat`;
+}
+
 export function surfaceDecls(s: Surface, o: BackgroundOpts = {}): Decl[] {
   const clip = shapeClip(s);
+  const mask = notchMask(s);
   return [
     ...backgroundDecls(s, o),
     ["border", s.borderWidth > 0 ? `${s.borderWidth}px solid ${s.borderColor}` : "0"],
@@ -208,6 +230,50 @@ export function surfaceDecls(s: Surface, o: BackgroundOpts = {}): Decl[] {
     ...(clip ? ([["clip-path", clip]] as Decl[]) : []),
     ["padding", `${Math.max(2, Math.round(s.padding * 0.6))}px ${s.padding}px`],
     ["box-shadow", boxShadows(s)],
+    ...(mask
+      ? ([
+          ["-webkit-mask", mask],
+          ["mask", mask],
+        ] as Decl[])
+      : []),
+  ];
+}
+
+const ANCHOR_RESET: Decl[] = [
+  ["top", "auto"],
+  ["right", "auto"],
+  ["bottom", "auto"],
+  ["left", "auto"],
+  ["transform", "none"],
+];
+
+/** Ekor balon ucapan: persegi diputar 45 derajat yang menempel di tepi, dengan garis tepi di dua sisi luarnya. */
+function tailDecls(s: Surface, t: Extract<Decoration, { kind: "tail" }>): Decl[] {
+  const fill = s.fill.mode === "none" ? "transparent" : rgba(s.fill.color, s.fill.opacity);
+  const bw = s.borderWidth;
+  const line = bw > 0 ? `${bw}px solid ${s.borderColor}` : "0";
+  // Pusat persegi tepat di tepi luar garis bubble, jadi garis ekor bersambung dengan garis bubble.
+  const center = `${-bw - t.size / 2}px`;
+  const place: Decl[] =
+    t.side === "left"
+      ? [["left", center], ["top", `${t.offset}px`], ["border-left", line], ["border-bottom", line]]
+      : t.side === "right"
+        ? [["right", center], ["top", `${t.offset}px`], ["border-top", line], ["border-right", line]]
+        : [["bottom", center], ["left", `${t.offset}px`], ["border-right", line], ["border-bottom", line]];
+  return [
+    ["content", '""'],
+    ["position", "absolute"],
+    ["z-index", "-1"],
+    ["pointer-events", "none"],
+    ["box-sizing", "border-box"],
+    ["width", `${t.size}px`],
+    ["height", `${t.size}px`],
+    ["border", "0"],
+    ["border-radius", "0"],
+    ["background", fill],
+    ["transform", "rotate(45deg)"],
+    ...ANCHOR_RESET.filter(([p]) => p !== "transform"),
+    ...place,
   ];
 }
 
@@ -235,7 +301,28 @@ export function pseudoRules(selector: string, s: Surface): string[] {
       ]),
     );
   }
+  const tail = s.decorations.find((d) => d.kind === "tail");
+  if (!ring && tail && tail.kind === "tail") out.push(rule(`${selector}::before`, tailDecls(s, tail)));
+  const art = s.decorations.find((d) => d.kind === "art");
   const image = s.decorations.find((d) => d.kind === "image" && d.url !== "");
+  if (art && art.kind === "art" && !image) {
+    out.push(
+      rule(`${selector}::after`, [
+        ["content", '""'],
+        ["position", "absolute"],
+        ["z-index", "1"],
+        ["pointer-events", "none"],
+        ["width", `${art.size}px`],
+        ["height", `${art.size}px`],
+        ["border-radius", "0"],
+        ["background", `url("${artUrl(art.art)}") center / contain no-repeat`],
+        ["opacity", "1"],
+        // Bubble peran bisa memakai anchor lain: posisi milik bubble utama dinolkan dulu.
+        ...ANCHOR_RESET,
+        ...panelAnchor(art.anchor, art.offsetX, art.offsetY),
+      ]),
+    );
+  }
   if (image && image.kind === "image") {
     const size = image.fit === "tile" ? "auto" : image.fit;
     out.push(
@@ -891,9 +978,97 @@ export function generateCss(d: Design): string {
   }
 
   out.push(...fxCss(d, { rule, surfaceDecls, pseudoRules, SEL, flexInset, GAP_HALF }));
+  // Setelah fx: aturan ini harus menang atas padding bubble per peran dan kerangka grid.
+  out.push(...bubbleTiltCss(d), ...nameTabCss(d));
 
   const css = out.join("\n\n") + "\n";
   return d.row.autoScale ? scaleLengths(css, d.row.refWidth) : css;
+}
+
+/** Bubble miring seperti kertas tempel: baris genap miring ke arah sebaliknya. */
+function bubbleTiltCss(d: Design): string[] {
+  const t = d.bubble.tilt;
+  if (!d.bubble.show || t === 0) return [];
+  const M = SEL.text;
+  return [
+    "/* Bubble miring */\n" +
+      rule(`${M} #content`, [["transform", `rotate(${t}deg)`], ["transform-origin", "left center"]]) +
+      "\n" +
+      rule(`${M}:nth-child(even) #content`, [["transform", `rotate(${-t}deg)`]]),
+  ];
+}
+
+const em = (n: number) => `${+n.toFixed(3)}em`;
+
+/**
+ * Nama sebagai blok berwarna peran (tab di atas bubble, title bar, atau selotip). Nama dilepas dari alur
+ * (position absolute terhadap #content), lalu bubble diberi ruang lewat margin atau padding atas yang
+ * dihitung dari tinggi baris nama. Tidak berlaku di mode bebas karena di sana posisi nama sudah absolut.
+ */
+function nameTabCss(d: Design): string[] {
+  const tab = d.nameStyle.tab;
+  if (tab.mode === "none" || d.message.layout === "free") return [];
+  const M = SEL.text;
+  const b = d.bubble;
+  const s = d.nameStyle.size / 100;
+  const bw = b.show ? b.borderWidth : 0;
+  const padTop = b.show ? Math.max(2, Math.round(b.padding * 0.6)) : 0;
+  const inset = b.show ? Math.max(0, Math.round(b.radius * 0.7)) : 0;
+  const content = [`${M} #content`, `${M}[author-type] #content`];
+  const r = `${tab.radius}px`;
+  const base: Decl[] = [
+    ["position", "absolute"],
+    ["z-index", "1"],
+    ["margin", "0"],
+    ["white-space", "nowrap"],
+    // Tepi teks untuk huruf di atas gameplay tidak perlu di atas blok pekat.
+    ...(d.edge === "none" ? [] : ([["text-shadow", "none"]] as Decl[])),
+    ["color", tab.text],
+    ["background", d.nameStyle.colors.viewer],
+  ];
+  let name: Decl[];
+  let room: Decl[];
+  if (tab.mode === "tab") {
+    name = [...base, ["left", `${inset}px`], ["bottom", `calc(100% + ${bw}px)`], ["top", "auto"], ["padding", "0 0.55em"], ["line-height", "1.5"], ["border-radius", `${r} ${r} 0 0`]];
+    room = [["margin-top", em(1.5 * s)]];
+  } else if (tab.mode === "bar") {
+    const outer = shapeClip(b) || !b.show ? 0 : Math.max(0, b.radius - bw);
+    name = [
+      ...base,
+      ["left", "0"],
+      ["right", "0"],
+      ["top", "0"],
+      ["display", "block"],
+      ["padding", `0 ${b.show ? b.padding : 0}px`],
+      ["line-height", "1.6"],
+      ["border-radius", `${outer}px ${outer}px 0 0`],
+    ];
+    room = [["padding-top", `calc(${padTop}px + ${em(1.6 * s)})`]];
+  } else {
+    name = [...base, ["left", `${inset + 8}px`], ["top", "-0.55em"], ["padding", "0 0.7em"], ["line-height", "1.5"], ["border-radius", "1px"], ["transform", "rotate(-2deg)"]];
+    room = [
+      ["margin-top", em(0.6 * s)],
+      ["padding-top", `calc(${padTop}px + ${em(0.95 * s)})`],
+    ];
+  }
+  const parts = [rule(`${M} #author-name`, name)];
+  for (const role of ["member", "verified", "moderator", "owner"] as const) {
+    const color = d.nameStyle.colors[role];
+    if (!color) continue;
+    parts.push(
+      rule([`${M}[author-type="${role}"] #author-name`, `${M} #author-name.${role}`, `${M} #author-name[type="${role}"]`], [
+        ["color", tab.text],
+        ["background", color],
+      ]),
+    );
+  }
+  parts.push(rule(content, room));
+  // Avatar ikut turun sejajar bubble, bukan sejajar tab.
+  if (d.avatar.show && d.row.avatarPosition !== "top" && tab.mode !== "bar") {
+    const top = room.find(([p]) => p === "margin-top");
+    if (top) parts.push(rule(`${M} #author-photo`, [top]));
+  }
+  return ["/* Nama sebagai tab */\n" + parts.join("\n")];
 }
 
 /** Untuk tampilan di kotak kode: data URI gambar unggahan disingkat. Tombol salin tetap memakai CSS utuh. */

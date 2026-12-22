@@ -2,8 +2,9 @@
 
 import { Plus, Trash } from "@phosphor-icons/react";
 import type { ImageScope } from "@/lib/design/image-target";
-import type { Decoration, DecorationKind } from "@/lib/design/model";
-import { AnchorPicker, ColorField, Segmented, SliderField } from "./controls";
+import { ART_LABEL } from "@/lib/design/art";
+import { ART_IDS, decorationSlotTaken, type Decoration, type DecorationKind } from "@/lib/design/model";
+import { AnchorPicker, ColorField, Segmented, SelectField, SliderField } from "./controls";
 import { CanvasEditButton } from "./CanvasEditButton";
 import { ImageSourceField } from "./ImageSourceField";
 
@@ -17,6 +18,10 @@ export const DECORATION_LABEL: Record<DecorationKind, string> = {
   "image-pin": "Image pin",
   halftone: "Halftone",
   stripes: "Stripes",
+  bevel: "Bevel",
+  notch: "Gigitan tiket",
+  tail: "Ekor balon",
+  art: "Art kucing",
 };
 
 const MAX_DECORATIONS = 8;
@@ -49,11 +54,17 @@ export function newDecoration(kind: DecorationKind): Decoration {
       return { id, kind, color: "#FFFFFF", size: 8, opacity: 14 };
     case "stripes":
       return { id, kind, color: "#FFFFFF", width: 6, gap: 10, angle: 45, opacity: 12 };
+    case "bevel":
+      return { id, kind, light: "#FFFFFF", dark: "#7A7A7A", width: 2 };
+    case "notch":
+      return { id, kind, size: 7, at: 30, color: "#9A9A9A" };
+    case "tail":
+      return { id, kind, side: "left", size: 12, offset: 10 };
+    case "art":
+      return { id, kind, art: "cat-ginger", anchor: "top-right", size: 44, offsetX: 14, offsetY: -26 };
   }
 }
 
-/** Gradient border dan gambar hanya satu per permukaan, karena masing-masing memakai satu pseudo-element. */
-const SINGLE: DecorationKind[] = ["gradient-border", "image"];
 
 function Fields({ d, onChange, scope }: { d: Decoration; onChange: (next: Decoration) => void; scope: ImageScope }) {
   switch (d.kind) {
@@ -130,6 +141,53 @@ function Fields({ d, onChange, scope }: { d: Decoration; onChange: (next: Decora
           <SliderField label="Opacity" value={d.opacity} min={3} max={80} unit="%" onChange={(opacity) => onChange({ ...d, opacity })} />
         </>
       );
+    case "bevel":
+      return (
+        <>
+          <ColorField label="Sisi terang" value={d.light} onChange={(light) => onChange({ ...d, light })} />
+          <ColorField label="Sisi gelap" value={d.dark} onChange={(dark) => onChange({ ...d, dark })} />
+          <SliderField label="Thickness" value={d.width} min={1} max={4} unit="px" onChange={(width) => onChange({ ...d, width })} />
+        </>
+      );
+    case "notch":
+      return (
+        <>
+          <SliderField label="Ukuran gigitan" value={d.size} min={3} max={14} unit="px" onChange={(size) => onChange({ ...d, size })} />
+          <SliderField label="Jarak dari atas" value={d.at} min={8} max={120} unit="px" onChange={(at) => onChange({ ...d, at })} />
+          <ColorField label="Warna garis sobek" value={d.color} onChange={(color) => onChange({ ...d, color })} />
+          <p className="text-xs text-ink-3">Gigitan memakai mask, jadi bayangan dan glow di luar bubble ikut terpotong.</p>
+        </>
+      );
+    case "tail":
+      return (
+        <>
+          <Segmented
+            label="Side"
+            small
+            value={d.side}
+            options={[
+              { value: "left", label: "Left" },
+              { value: "right", label: "Right" },
+              { value: "bottom", label: "Bottom" },
+            ]}
+            onChange={(side) => onChange({ ...d, side })}
+          />
+          <SliderField label="Ukuran" value={d.size} min={6} max={24} unit="px" onChange={(size) => onChange({ ...d, size })} />
+          <SliderField label="Jarak" value={d.offset} min={0} max={200} unit="px" onChange={(offset) => onChange({ ...d, offset })} />
+          <p className="text-xs text-ink-3">Warna ekor mengikuti fill dan garis tepi bubble. Tidak bisa digabung dengan Gradient border.</p>
+        </>
+      );
+    case "art":
+      return (
+        <>
+          <SelectField label="Art" value={d.art} options={ART_IDS.map((value) => ({ value, label: ART_LABEL[value] }))} onChange={(art) => onChange({ ...d, art })} />
+          <AnchorPicker label="Position" value={d.anchor} onChange={(anchor) => onChange({ ...d, anchor })} />
+          <SliderField label="Ukuran" value={d.size} min={16} max={120} unit="px" onChange={(size) => onChange({ ...d, size })} />
+          <SliderField label="Offset X" value={d.offsetX} min={-80} max={400} unit="px" onChange={(offsetX) => onChange({ ...d, offsetX })} />
+          <SliderField label="Offset Y" value={d.offsetY} min={-80} max={400} unit="px" onChange={(offsetY) => onChange({ ...d, offsetY })} />
+          <p className="text-xs text-ink-3">Offset negatif membuat art keluar dari tepi bubble. Tidak bisa digabung dengan Image (latar).</p>
+        </>
+      );
     case "image-pin":
       return (
         <>
@@ -199,14 +257,14 @@ export function DecorationsEditor({ decorations, onChange, scope = "default" }: 
         <p className="text-sm font-medium text-ink">Tambah dekorasi</p>
         <div className="flex flex-wrap gap-2">
           {kinds.map((kind) => {
-            const taken = SINGLE.includes(kind) && decorations.some((d) => d.kind === kind);
+            const taken = decorationSlotTaken(kind, decorations);
             return (
               <button
                 key={kind}
                 type="button"
                 disabled={full || taken}
                 onClick={() => onChange((prev) => [...prev, newDecoration(kind)], `deco.add.${kind}`)}
-                title={taken ? `${DECORATION_LABEL[kind]} hanya bisa satu per permukaan` : undefined}
+                title={taken ? `${DECORATION_LABEL[kind]} berbagi tempat dengan dekorasi yang sudah ada` : undefined}
                 className="inline-flex h-9 items-center gap-1.5 rounded-field border border-line-strong bg-surface px-3 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line-strong disabled:hover:text-ink"
               >
                 <Plus size={14} weight="bold" aria-hidden="true" />

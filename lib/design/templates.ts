@@ -4,6 +4,7 @@ import {
   DEFAULT_FREE,
   DEFAULT_GRID,
   DEFAULT_ROLE_BUBBLES,
+  designSchema,
   type Card,
   type Decoration,
   type Design,
@@ -167,7 +168,7 @@ const BASE: Design = {
   labels: [],
   affixes: DEFAULT_AFFIXES,
   roleBubbles: DEFAULT_ROLE_BUBBLES,
-  bubble: { ...PLAIN_BUBBLE, show: false, roleTint: false },
+  bubble: { ...PLAIN_BUBBLE, show: false, roleTint: false, tilt: 0 },
   avatar: { show: true, size: 32, shape: "circle", ringWidth: 0, ringColor: "#7DD3FC", frame: { url: "", scale: 130 } },
   panelImages: [],
   nameStyle: {
@@ -175,6 +176,7 @@ const BASE: Design = {
     weight: 700,
     uppercase: false,
     spacing: 0,
+    tab: { mode: "none", text: "#FFFFFF", radius: 6 },
     colors: { viewer: "#D5D9E2", member: "#7BE5AE", moderator: "#8CC2FF", owner: "#FFD65A" },
   },
   text: { color: "#F4F5F8", weight: 500, size: 100, lineHeight: 135 },
@@ -800,7 +802,7 @@ export interface Template {
   design: Design;
 }
 
-export const TEMPLATES: Template[] = [
+const RAW_TEMPLATES: Template[] = [
   { id: "crystal", name: "Crystal", tagline: "Kaca malam: gradasi biru tinta ke ungu, ring iris cyan ke pink", design: crystal() },
   { id: "aurora", name: "Dreamy", tagline: "VTuber pastel: susu lavender, ring pink ke lilac, mengambang", design: aurora() },
   { id: "sticker-pop", name: "Sticker", tagline: "VTuber pop: stiker putih, border pink tebal, bayangan mint", design: stickerPop() },
@@ -818,6 +820,9 @@ export const TEMPLATES: Template[] = [
   { id: "brutal", name: "Brutal", tagline: "Brutalism lilac: garis hitam tebal, strip lime, bayangan keras", design: brutal() },
   { id: "plain", name: "Plain", tagline: "Tanpa bubble: teks bersih bertepi lembut", design: plain() },
 ];
+
+// Template ini ditulis sebelum field struktur baru (tilt, blok nama); parse mengisi nilai bawaannya.
+export const TEMPLATES: Template[] = RAW_TEMPLATES.map((t) => ({ ...t, design: designSchema.parse(t.design) }));
 
 export const DEFAULT_TEMPLATE_ID = "crystal" as const;
 

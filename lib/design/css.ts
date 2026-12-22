@@ -272,6 +272,10 @@ function tailDecls(s: Surface, t: Extract<Decoration, { kind: "tail" }>): Decl[]
     ["border-radius", "0"],
     ["background", fill],
     ["transform", "rotate(45deg)"],
+    // Bubble peran memakai ::before yang sama dengan ring bubble utama: sisa padding dan mask ring dinolkan.
+    ["padding", "0"],
+    ["-webkit-mask", "none"],
+    ["mask", "none"],
     // Sisi yang tidak dipakai dikembalikan ke auto; sisi yang dipakai langsung diberi nilainya.
     ...ANCHOR_RESET.filter(([p]) => p !== "transform" && !place.some(([q]) => q === p)),
     ...place,
@@ -291,6 +295,11 @@ export function pseudoRules(selector: string, s: Surface): string[] {
         ["right", "0"],
         ["bottom", "0"],
         ["left", "0"],
+        // Sisa ekor bubble utama (ukuran, putaran, garis) tidak boleh ikut ke ring bubble peran.
+        ["width", "auto"],
+        ["height", "auto"],
+        ["transform", "none"],
+        ["border", "0"],
         ["z-index", "-1"],
         ["pointer-events", "none"],
         ["border-radius", "inherit"],
@@ -334,6 +343,10 @@ export function pseudoRules(selector: string, s: Surface): string[] {
         ["right", "0"],
         ["bottom", "0"],
         ["left", "0"],
+        // Sisa art bubble utama (ukuran kotak, translate anchor) tidak boleh ikut ke gambar bubble peran.
+        ["width", "auto"],
+        ["height", "auto"],
+        ["transform", "none"],
         ["z-index", "-1"],
         ["pointer-events", "none"],
         ["border-radius", "inherit"],
@@ -997,9 +1010,14 @@ function bubbleTiltCss(d: Design): string[] {
   const t = d.bubble.tilt;
   if (!d.bubble.show || t === 0) return [];
   const M = SEL.text;
+  // Sudut kanan bubble yang diputar menonjol sekitar setengah tinggi x sin(sudut): lebar dikurangi supaya tetap di dalam panel.
+  const slack = +(Math.abs(Math.sin((t * Math.PI) / 180)) * 3).toFixed(3);
+  const max = d.message.layout === "free" ? 100 : d.row.maxWidth;
   return [
     "/* Bubble miring */\n" +
-      rule(`${M} #content`, [["transform", `rotate(${t}deg)`], ["transform-origin", "left center"]]),
+      // transform tanpa !important: deklarasi !important mengalahkan animasi, jadi Float dan Shake tidak akan jalan.
+      // Keyframes efek untuk bubble miring sudah memuat rotate yang sama (fx.ts).
+      `${M} #content {\n  transform: rotate(${t}deg);\n  transform-origin: left center${IMP};\n  max-width: calc(${max}% - ${slack}em)${IMP};\n}`,
   ];
 }
 

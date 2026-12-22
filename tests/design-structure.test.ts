@@ -117,6 +117,33 @@ describe("dekorasi struktur", () => {
     expect(css).toContain(artUrl("cat-ginger"));
   });
 
+  // Aturan pseudo bubble peran menumpuk di atas milik bubble utama: jenis yang berbeda harus menolkan sisa jenis lain.
+  const roleRule = (css: string, role: string, pseudo: string) => section(css, "Bubble per peran").match(new RegExp(`\\[author-type="${role}"\\] #content${pseudo} \\{[^}]*\\}`))![0];
+  it("ekor di bubble utama, ring di bubble peran: ring tidak mewarisi ukuran, putaran, dan garis ekor", () => {
+    const d = base();
+    d.bubble.decorations = [TAIL];
+    d.roleBubbles.moderator = { surface: { ...d.bubble, decorations: [RING] }, textColor: null };
+    const r = roleRule(generateCss(d), "moderator", "::before");
+    for (const s of ["width: auto", "height: auto", "transform: none", "border: 0", "mask-composite"]) expect(r).toContain(s);
+  });
+
+  it("ring di bubble utama, ekor di bubble peran: ekor tidak berlubang oleh mask dan padding ring", () => {
+    const d = base();
+    d.bubble.decorations = [RING];
+    d.roleBubbles.moderator = { surface: { ...d.bubble, decorations: [TAIL] }, textColor: null };
+    const r = roleRule(generateCss(d), "moderator", "::before");
+    for (const s of ["padding: 0", "-webkit-mask: none", "mask: none", "rotate(45deg)"]) expect(r).toContain(s);
+  });
+
+  it("art di bubble utama, gambar di bubble peran: gambar mengisi bubble, bukan kotak art", () => {
+    const d = base();
+    d.bubble.decorations = [ART];
+    const image: Decoration = { id: "image-aaaa", kind: "image", url: "https://example.com/a.png", fit: "cover", position: "center", opacity: 50 };
+    d.roleBubbles.moderator = { surface: { ...d.bubble, decorations: [image] }, textColor: null };
+    const r = roleRule(generateCss(d), "moderator", "::after");
+    for (const s of ["width: auto", "height: auto", "transform: none", "top: 0", "left: 0", 'background-image: url("https://example.com/a.png")']) expect(r).toContain(s);
+  });
+
   it("slot pseudo-element: ring dan ekor berbagi ::before, gambar dan art berbagi ::after", () => {
     expect(decorationSlotTaken("tail", [RING])).toBe(true);
     expect(decorationSlotTaken("gradient-border", [TAIL])).toBe(true);
@@ -186,6 +213,31 @@ describe("nama sebagai blok dan bubble miring", () => {
     host.querySelector("#m0")!.remove();
     expect(tilt()).toEqual(before.slice(1));
     host.remove();
+  });
+
+  it.each(["float", "shake"] as const)("bubble miring dengan %s: transform miring tanpa !important, keyframes bubble memuat rotate", (kind) => {
+    const d = designFromTemplate("sticky");
+    d.row.autoScale = false;
+    d.effects = [{ id: `fx-${kind}-1`, kind, speed: 5, intensity: 5 }];
+    const css = generateCss(d);
+    const tilt = section(css, "Bubble miring");
+    expect(tilt).toMatch(/#content \{\n  transform: rotate\(-2deg\);/);
+    expect(tilt).not.toMatch(/transform: rotate[^;]*!important/);
+    const frames = css.match(new RegExp(`@keyframes lc-fx-${kind}-0-tilt \\{[\\s\\S]*?\\n\\}`))![0];
+    const steps = frames.match(/transform: [^;]+;/g)!;
+    expect(steps.length).toBeGreaterThan(1);
+    for (const s of steps) expect(s).toMatch(/translate[XY]\([^)]*\) rotate\(-2deg\);/);
+    // Bubble chat memakai keyframes miring, kartu Super Chat tetap keyframes biasa tanpa rotate.
+    expect(css).toMatch(new RegExp(`text-message-renderer #content \\{\\n  animation: lc-fx-${kind}-0-tilt `));
+    expect(css).toMatch(new RegExp(`paid-message-renderer #card \\{\\n  animation: lc-fx-${kind}-0 `));
+    expect(css.match(new RegExp(`@keyframes lc-fx-${kind}-0 \\{[\\s\\S]*?\\n\\}`))![0]).not.toContain("rotate");
+    expect(() => postcss.parse(css)).not.toThrow();
+  });
+
+  it("bubble miring diberi ruang lebar supaya sudutnya tidak keluar panel", () => {
+    const d = designFromTemplate("sticky");
+    d.row.autoScale = false;
+    expect(section(generateCss(d), "Bubble miring")).toContain(`max-width: calc(${d.row.maxWidth}% - 0.105em) !important`);
   });
 
   it("tab dan selotip tetap terlihat saat bubble berbentuk atau bergigitan; title bar tidak perlu", () => {

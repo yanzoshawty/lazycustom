@@ -77,13 +77,18 @@ interface FxFrames {
   css: string;
 }
 
-/** Keyframes untuk satu efek. Nama unik per posisi di daftar supaya beberapa efek sejenis tidak bentrok. */
-function effectFrames(e: Effect, n: number): FxFrames {
-  const name = `lc-fx-${e.kind}-${n}`;
+/**
+ * Keyframes untuk satu efek. Nama unik per posisi di daftar supaya beberapa efek sejenis tidak bentrok.
+ * tilt != 0 (hanya float dan shake): keyframes untuk bubble miring, rotate ikut di tiap langkah karena animasi
+ * transform menimpa transform miring selama berjalan. Bukan properti rotate: CEF di OBS 28-30 belum mengenalnya.
+ */
+function effectFrames(e: Effect, n: number, tilt = 0): FxFrames {
+  const name = `lc-fx-${e.kind}-${n}${tilt ? "-tilt" : ""}`;
   const i = e.intensity;
+  const r = tilt ? ` rotate(${tilt}deg)` : "";
   switch (e.kind) {
     case "float":
-      return { name, css: `@keyframes ${name} {\n  0%, 100% { transform: translateY(0); }\n  50% { transform: translateY(-${px(i * 0.8 + 1)}); }\n}` };
+      return { name, css: `@keyframes ${name} {\n  0%, 100% { transform: translateY(0)${r}; }\n  50% { transform: translateY(-${px(i * 0.8 + 1)})${r}; }\n}` };
     case "pulse":
       return { name, css: `@keyframes ${name} {\n  0%, 100% { transform: scale(1); }\n  50% { transform: scale(${(1 + i * 0.02).toFixed(2)}); }\n}` };
     case "shimmer":
@@ -118,10 +123,10 @@ function effectFrames(e: Effect, n: number): FxFrames {
       return {
         name,
         css:
-          `@keyframes ${name} {\n  0%, 100% { transform: translateX(0); }\n` +
-          `  15% { transform: translateX(-${a}); }\n  30% { transform: translateX(${a}); }\n` +
-          `  45% { transform: translateX(-${b}); }\n  60% { transform: translateX(${b}); }\n` +
-          `  75% { transform: translateX(-${c}); }\n  90% { transform: translateX(${c}); }\n}`,
+          `@keyframes ${name} {\n  0%, 100% { transform: translateX(0)${r}; }\n` +
+          `  15% { transform: translateX(-${a})${r}; }\n  30% { transform: translateX(${a})${r}; }\n` +
+          `  45% { transform: translateX(-${b})${r}; }\n  60% { transform: translateX(${b})${r}; }\n` +
+          `  75% { transform: translateX(-${c})${r}; }\n  90% { transform: translateX(${c})${r}; }\n}`,
       };
     }
     case "spin":
@@ -360,6 +365,7 @@ export function fxCss(d: Design, h: FxHelpers): string[] {
   if (hasRing(d.membership.surface)) ringTargets.push(`${SEL.member} #card::before`);
   if (hasRing(d.sticker.surface)) ringTargets.push(`${SEL.sticker} #card::before`);
 
+  const tilt = d.bubble.show ? d.bubble.tilt : 0;
   d.effects.forEach((e, n) => {
     const f = effectFrames(e, n);
     const s = seconds(e.speed);
@@ -368,16 +374,24 @@ export function fxCss(d: Design, h: FxHelpers): string[] {
       push(selector, `${f.name} ${timing}`);
       added = true;
     };
+    // Bubble chat miring memakai keyframes sendiri yang memuat rotate; kartu Super Chat dan lainnya tidak miring.
+    const addBubbles = (timing: string) => {
+      if (!tilt) return bubbleTargets.forEach((t) => add(t, timing));
+      const ft = effectFrames(e, n, tilt);
+      push(bubbleTargets[0], `${ft.name} ${timing}`);
+      frames.push(ft.css);
+      bubbleTargets.slice(1).forEach((t) => add(t, timing));
+    };
     switch (e.kind) {
       case "float":
-        bubbleTargets.forEach((t) => add(t, `${s}s ease-in-out infinite`));
+        addBubbles(`${s}s ease-in-out infinite`);
         break;
       case "glow-pulse":
         bubbleTargets.forEach((t) => add(t, `${s}s ease-in-out infinite`));
         break;
       case "shake": {
         const dur = (0.9 - e.speed * 0.06).toFixed(2);
-        bubbleTargets.forEach((t) => add(t, `${dur}s ease ${d.animation.duration}ms 1 backwards`));
+        addBubbles(`${dur}s ease ${d.animation.duration}ms 1 backwards`);
         break;
       }
       case "pulse":

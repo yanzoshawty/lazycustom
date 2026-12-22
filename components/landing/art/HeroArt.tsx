@@ -26,10 +26,18 @@ export function HeroArt({ className = "" }: { className?: string }) {
       scroll: false,
       // Hero sudah di layar saat halaman dibuka: scrub berangkat dari keadaan utuh (to), bukan menuju ke sana.
       // Saat hero digulir pergi, pesan naik bertingkat (yang terakhir paling cepat) dan pembawa pengumuman turun.
-      scrub: (tl, q) => {
+      scrub: (tl, q, rig) => {
         tl.to(q(".h-up"), { y: (i: number) => -16 - i * 16 }, 0).to(q(".h-herald"), { y: 10, rotate: -3, transformOrigin: "30% 100%" }, 0);
+        // Fase scroll: dekrit selesai dibacakan, lengan pemegang perkamen turun ke samping badan.
+        const arm = rig("herald")?.joint("upperArmL");
+        if (arm) tl.to(arm, { rotation: 14 }, 0);
       },
       range: ["clamp(top 70%)", "clamp(bottom top)"],
+      // Kursor dekat atau fokus di hero: terompet diangkat lebih tinggi, turun lagi saat kursor menjauh.
+      react: (tl, rig) => {
+        const arm = rig("herald")?.joint("upperArmR");
+        if (arm) tl.to(arm, { rotation: -14 }, 0);
+      },
     },
   );
 
@@ -38,6 +46,7 @@ export function HeroArt({ className = "" }: { className?: string }) {
       <path d="M6 211H314" fill="none" {...INK} opacity="0.35" />
       <g className="h-herald">
         <Figure
+          name="herald"
           x={74}
           y={210}
           s={1.5}
@@ -46,7 +55,7 @@ export function HeroArt({ className = "" }: { className?: string }) {
           hat="beret"
           far={{ d: "M-6 -71Q-15 -69 -24 -62", hand: [-24, -62] }}
           near={{ d: "M6 -71Q15 -60 25 -79", hand: [25, -79] }}
-          back={
+          farHeld={
             <>
               <g className="h-roll">
                 <path d="M-36 -60H-13V-18H-36Z" fill="var(--surface)" {...INK} />

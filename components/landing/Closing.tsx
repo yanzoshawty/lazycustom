@@ -35,11 +35,11 @@ export function Closing() {
         <div className="grid justify-items-start gap-10">
           <h2
             id="closing-title"
-            className="max-w-[14ch] font-head text-[clamp(2.6rem,8vw,7rem)] font-semibold text-balance leading-[0.95] tracking-[-0.04em] text-ink"
+            className="max-w-[14ch] font-head text-display font-semibold text-balance text-ink"
           >
             <span className="closing-line block pb-[0.08em]">Mulai dari template,</span>{" "}
             <span className="closing-line block pb-[0.08em]">
-              <span className="font-serif-accent font-normal italic tracking-[-0.01em] text-accent">selesai</span> di OBS.
+              <span className="font-serif-accent font-normal italic tracking-accent text-accent">selesai</span> di OBS.
             </span>
           </h2>
           <div className="closing-line">
@@ -48,7 +48,7 @@ export function Closing() {
             </Link>
           </div>
         </div>
-        <ClosingArt className="max-w-[340px]" />
+        <ClosingArt className="max-w-art" />
       </div>
     </section>
   );

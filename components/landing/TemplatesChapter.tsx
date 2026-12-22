@@ -118,7 +118,7 @@ export function TemplatesChapter() {
         <p className="max-w-[52ch] text-lg text-ink-2 md:text-xl">
           {TEMPLATES.length} template, dikelompokkan per gaya. Pilih satu, lalu ubah warna, font, dan bentuk bubble-nya di editor.
         </p>
-        <TemplatesArt className="max-w-[280px]" />
+        <TemplatesArt className="max-w-art" />
       </div>
       <div ref={pin} className="flex flex-col justify-center py-10 md:py-14 pinnable:h-[calc(100svh-64px)] pinnable:py-6">
         <div

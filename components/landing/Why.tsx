@@ -13,7 +13,7 @@ export function Why() {
           baseRotation={0}
           containerClassName="my-0"
           // max-w di span (bukan h2): satuan ch mengikuti ukuran huruf besar ini.
-          textClassName="max-w-[24ch] !font-head !text-[clamp(2rem,5.2vw,4.5rem)] !leading-[1.04] !font-semibold tracking-[-0.035em] text-ink"
+          textClassName="max-w-[24ch] !font-head !text-statement !leading-statement !font-semibold text-ink"
         >
           Custom CSS berbayar sering di luar jangkauan streamer yang masih menabung. Lazycustom Livechat dibuat supaya siapa pun bisa punya chat overlay yang rapi tanpa keluar uang.
         </ScrollReveal>

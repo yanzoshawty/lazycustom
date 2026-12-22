@@ -22,10 +22,13 @@ export function TemplatesArt({ className = "" }: { className?: string }) {
   useArtMotion(root, null, {
     // Parallax tipis: tiap perkamen turun ke rak dengan laju berbeda, juru tulis bergeser masuk lebih pelan,
     // dan pesan di meja tertulis dari kiri seiring scroll. Pin horizontal kartu di bawahnya tidak disentuh.
-    scrub: (tl, q) => {
+    scrub: (tl, q, rig) => {
       tl.from(q(".t-sheet"), { y: (i: number) => -14 - i * 8 }, 0)
         .from(q(".t-scribe"), { x: -12 }, 0)
         .from(q(".t-ink"), { scaleX: 0.3, transformOrigin: "0% 50%" }, 0.3);
+      // Juru tulis menggoreskan pena: lengan pena naik turun kecil selama pesan tertulis, berhenti di pose diam.
+      const pen = rig("scribe")?.joint("upperArmR");
+      if (pen) tl.fromTo(pen, { rotation: 0 }, { rotation: -6, duration: 0.12, yoyo: true, repeat: 5, ease: "sine.inOut" }, 0.3);
     },
   });
 
@@ -57,6 +60,7 @@ export function TemplatesArt({ className = "" }: { className?: string }) {
       </g>
       <g className="t-scribe">
         <Figure
+          name="scribe"
           x={64}
           y={G}
           s={1.15}

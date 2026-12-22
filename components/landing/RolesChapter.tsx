@@ -41,12 +41,13 @@ export function RolesChapter() {
     <Chapter {...CHAPTERS[0]}>
       {/* Dua kolom dengan preview menempel: irama sengaja beda dari hero yang tipografi penuh. */}
       <div ref={root} className="mx-auto grid max-w-7xl gap-10 px-4 pb-20 pt-10 sm:px-6 md:pb-28 md:pt-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-20">
-        {/* Di layar sempit kolom ini dibuka (contents) supaya preview bisa menempel sepanjang daftar peran. */}
+        {/* Di layar sempit kedua kolom dibuka (contents) dan diurutkan ulang: judul, art, lalu preview yang menempel
+            sepanjang daftar peran. Art ada di atas preview, jadi tidak pernah lewat di bawah preview yang menempel. */}
         <div className="max-lg:contents lg:sticky lg:top-24 lg:self-start">
-          <h3 className="max-w-[18ch] font-head text-4xl font-semibold leading-[1.02] tracking-[-0.03em] text-ink md:text-6xl">
+          <h3 className="max-lg:order-1 max-w-[18ch] font-head text-4xl font-semibold leading-title tracking-title text-ink md:text-6xl">
             Satu desain untuk semua, bubble khusus per peran
           </h3>
-          <div className="sticky top-16 z-10 -mx-4 bg-bg px-4 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:mt-8 lg:p-0">
+          <div className="max-lg:order-3 sticky top-16 z-10 -mx-4 bg-bg px-4 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:mt-8 lg:p-0">
             <div ref={frame}>
               <ObsFrame label="Browser Source: chat YouTube">
                 {/* Latar ungu bawaan preview dilepas: bubble tampil langsung di atas kanvas siaran. */}
@@ -61,12 +62,12 @@ export function RolesChapter() {
             </div>
           </div>
         </div>
-        <div className="grid content-start gap-10 lg:pt-[12vh]">
-          <RolesArt className="max-w-[360px]" />
-          <ol className="grid gap-2 lg:pb-[30vh] lg:pt-[12vh]">
+        <div className="max-lg:contents lg:grid lg:content-start lg:gap-10 lg:pt-[12vh]">
+          <RolesArt className="max-w-art max-lg:order-2" />
+          <ol className="max-lg:order-4 grid gap-2 lg:pb-[30vh] lg:pt-[12vh]">
             {STEPS.map((s, i) => (
               <li key={s.kind} className="role-step grid gap-3 border-t border-line py-8 md:py-12" aria-current={i === active ? "step" : undefined}>
-                <h3 className={`font-head text-2xl font-semibold tracking-[-0.02em] transition-colors duration-300 md:text-4xl ${i === active ? "text-accent" : "text-ink"}`}>
+                <h3 className={`font-head text-2xl font-semibold tracking-head transition-colors duration-300 md:text-4xl ${i === active ? "text-accent" : "text-ink"}`}>
                   {s.title}
                 </h3>
                 <p className={`max-w-[48ch] text-lg leading-relaxed transition-colors duration-300 ${i === active ? "text-ink" : "text-ink-3"}`}>{s.body}</p>

@@ -49,12 +49,12 @@ export function Hero() {
           jadi tidak ada satu kata yatim di baris terakhir. */}
       <h1
         id="hero-title"
-        className="relative z-10 font-head text-[clamp(2.6rem,7vw,6.75rem)] font-semibold text-balance leading-[0.95] tracking-[-0.04em] text-ink"
+        className="relative z-10 font-head text-display font-semibold text-balance text-ink"
       >
         <span className={W}>Chat</span> <span className={W}>live</span> <span className={W}>YouTube</span>{" "}
         <span className={W}>yang</span> <span className={W}>terasa</span>{" "}
         {/* Satu kata dalam serif miring beraksen: suara manusia di judul, satu-satunya kata yang diberi warna. */}
-        <span className={`${W} font-serif-accent font-normal italic tracking-[-0.01em] text-accent`}>punyamu</span>{" "}
+        <span className={`${W} font-serif-accent font-normal italic tracking-accent text-accent`}>punyamu</span>{" "}
         <span className={W}>sendiri</span>
       </h1>
 
@@ -77,7 +77,7 @@ export function Hero() {
           </div>
           <p className="text-sm text-ink-3">Gratis, tanpa akun.</p>
           {/* Ringkasan alur dalam gambar: susun bubble, lalu salin CSS. Teksnya sudah ada di paragraf di atas. */}
-          <HeroArt className="mt-2 max-w-[320px]" />
+          <HeroArt className="mt-2 max-w-art" />
         </div>
 
         {/* Asimetris: kolom teks sempit (4 dari 12), bingkai lebar yang menembus tepi kanan kontainer sampai tepi layar,
@@ -88,6 +88,8 @@ export function Hero() {
               <ProductShot
                 name="hero"
                 priority
+                // Lebar nyata: 66% bingkai di ponsel, 34% bingkai (sekitar 25vw di lg) di layar lebar.
+                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 34vw, 66vw"
                 alt="Simulasi chat live YouTube dengan template Tab Nama: nama tiap pengirim tampil sebagai tab biru di atas bubble biru gelap. Tab viewer biru muda, tab member lebih pucat, tab moderator biru lebih tua, lalu kartu Super Chat Rp50.000 berheader biru muda"
                 className="hero-shot absolute bottom-[6%] right-[5%] h-auto w-[66%] sm:w-[34%]"
               />

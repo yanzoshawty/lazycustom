@@ -19,11 +19,15 @@ export function InstallCableArt({ className = "" }: { className?: string }) {
   useArtMotion(root, null, {
     // Pembawa pesan berjalan dari meja melewati batu 1 sampai 4 seiring scroll, jalur beraksen tergambar di
     // belakangnya (skala, bukan dash), langkahnya mengayun, lalu dekrit di papan membesar saat ia tiba.
-    scrub: (tl, q) => {
+    scrub: (tl, q, rig) => {
       tl.from(q(".i-path"), { scaleX: 0, transformOrigin: "0% 50%", duration: 4 }, 0)
         .from(q(".i-walker"), { x: -184, duration: 4 }, 0)
         .fromTo(q(".i-step"), { y: 0 }, { y: -3, duration: 0.25, yoyo: true, repeat: 15, ease: "sine.inOut" }, 0)
         .from(q(".i-decree"), { scale: 0.5, transformOrigin: "50% 0%", duration: 0.6 }, 3.4);
+      // Langkah: kedua kaki mengayun berlawanan seirama dengan naik turun badan, kembali lurus saat tiba.
+      const walker = rig("courier");
+      const legs = [walker?.joint("legL"), walker?.joint("legR")].filter((l): l is Element => !!l);
+      legs.forEach((leg, i) => tl.fromTo(leg, { rotation: 0 }, { rotation: i ? -14 : 14, duration: 0.25, yoyo: true, repeat: 15, ease: "sine.inOut" }, 0));
     },
     range: ["clamp(top 92%)", "clamp(top 20%)"],
   });
@@ -65,6 +69,7 @@ export function InstallCableArt({ className = "" }: { className?: string }) {
       <g className="i-walker">
         <g className="i-step">
           <Figure
+            name="courier"
             x={222}
             y={G}
             s={0.95}

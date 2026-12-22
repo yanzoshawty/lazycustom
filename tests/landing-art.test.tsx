@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { render } from "@testing-library/react";
+import { act, render as rtlRender } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,8 +11,24 @@ import { InstallCableArt } from "@/components/landing/art/InstallCableArt";
 import { RolesArt } from "@/components/landing/art/RolesArt";
 import { TemplatesArt } from "@/components/landing/art/TemplatesArt";
 
+/** Render lalu jalankan setTimeout yang tertunda: art menandai diri "dekat layar" di task terpisah. */
+function render(ui: ReactElement) {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    const r = rtlRender(ui);
+    act(() => { vi.runOnlyPendingTimers(); });
+    return r;
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+
+/** Art dianggap sudah dekat layar begitu diamati: gerak dibangun seperti di browser saat art mendekat. */
 class IO {
-  observe() {}
+  cb: IntersectionObserverCallback;
+  constructor(cb: IntersectionObserverCallback) { this.cb = cb; }
+  observe(el: Element) { this.cb([{ isIntersecting: true, target: el } as IntersectionObserverEntry], this as unknown as IntersectionObserver); }
   unobserve() {}
   disconnect() {}
   takeRecords() { return []; }
@@ -75,10 +92,15 @@ describe("berkas art", () => {
     }
   });
 
-  it("tokoh abad pertengahan ada di kelima art (kepala Figure: lingkaran wajah + titik mata)", () => {
+  it("tokoh abad pertengahan ada di kelima art, masing-masing sebagai rig bersendi kepala dan torso", () => {
     for (const Art of Object.values(ARTS)) {
       const { container, unmount } = render(<Art />);
-      expect(container.querySelectorAll('g[transform^="translate"] > circle[r="1.5"]').length).toBeGreaterThan(0);
+      const rigs = container.querySelectorAll("[data-rig]");
+      expect(rigs.length).toBeGreaterThan(0);
+      rigs.forEach((r) => {
+        expect(r.querySelector('[data-joint="head"]')).not.toBeNull();
+        expect(r.querySelector('[data-joint="torso"]')).not.toBeNull();
+      });
       unmount();
     }
   });

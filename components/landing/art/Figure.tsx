@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { INK } from "./useArtMotion";
+import { Joint, Rig } from "./Rig";
 
 /**
  * Tokoh bergaya ukiran kayu / naskah iluminasi, dibangun dari bentuk geometris sendiri. Satu proporsi untuk
@@ -44,6 +45,7 @@ function headwear(hat: Hat, coat: string, cap: string) {
 }
 
 export function Figure({
+  name,
   x,
   y,
   s = 1,
@@ -55,9 +57,12 @@ export function Figure({
   near,
   far,
   back,
+  farHeld,
   held,
   children,
 }: {
+  /** Nama rig: animasi memanggil sendi tokoh ini lewat nama ini. */
+  name: string;
   x: number;
   y: number;
   s?: number;
@@ -68,8 +73,10 @@ export function Figure({
   hat: Hat;
   near?: Arm;
   far?: Arm;
-  /** Di belakang badan (tombak, gulungan yang dipegang tangan jauh). */
+  /** Di belakang badan, tidak ikut lengan (sandaran singgasana). */
   back?: ReactNode;
+  /** Dipegang tangan jauh, ikut sendi lengan itu (gulungan). */
+  farHeld?: ReactNode;
   /** Di depan badan, di bawah tangan dekat (terompet, pena). */
   held?: ReactNode;
   /** Di depan semuanya (lencana, lambang). */
@@ -77,32 +84,63 @@ export function Figure({
 }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
-      {back}
-      {far ? limb(far.d, coat) : null}
-      {far ? hand(far.hand) : null}
-      {long ? null : (
-        <path d="M-5 -31L-7 -5M5 -31L8 -5" fill="none" stroke="var(--text)" strokeWidth="6" strokeLinecap="round" />
-      )}
-      <path d={`${shoe(-8)}${shoe(5)}`} fill="var(--text)" />
-      <path
-        d={long ? "M-10 -76C-13 -56 -20 -24 -22 -4H22C20 -24 13 -56 10 -76Z" : "M-10 -76C-12 -60 -17 -44 -19 -30H19C17 -44 12 -60 10 -76Z"}
-        fill={coat}
-        {...INK}
-      />
-      <path d="M-13.5 -52H13.5" fill="none" {...INK} />
-      {/* Lipatan kain: garis tipis seperti goresan ukiran, bukan bayangan. */}
-      <path d={long ? "M-5 -48L-9 -8M5 -48L9 -8" : "M-5 -48L-8 -33M5 -48L8 -33"} fill="none" stroke="var(--text)" strokeWidth="1.5" strokeLinecap="round" opacity="0.45" />
-      {/* Tudung (chaperon): kerudung bulat dengan ekor menjuntai ke punggung, wajah di sisi depan. */}
-      {hat === "hood" ? limb("M-9 -84Q-19 -78 -18 -62", coat) : null}
-      {hat === "hood" ? <circle cx="-1" cy="-87" r="11.5" fill={coat} {...INK} /> : null}
-      <circle cx={hat === "hood" ? 4 : 2} cy="-86" r={hat === "hood" ? 7.5 : 8.5} fill="var(--surface)" {...INK} />
-      <path d="M10 -88l3.5 4.2-3.6.7" fill="none" {...INK} strokeWidth="2" />
-      <circle cx="6.2" cy="-88" r="1.5" fill="var(--text)" />
-      {headwear(hat, coat, cap)}
-      {held}
-      {near ? limb(near.d, coat) : null}
-      {near ? hand(near.hand) : null}
-      {children}
+      <Rig name={name}>
+        {/* Sendi: badan berputar di kaki, torso bernapas dari pinggul (atau ujung jubah), kepala di leher, lengan di bahu. */}
+        <Joint name="body" pivot={[0, 0]}>
+          {back}
+          {far ? (
+            <Joint name="upperArmL" pivot={[-6, -71]}>
+              {farHeld}
+              {limb(far.d, coat)}
+              {hand(far.hand)}
+            </Joint>
+          ) : null}
+          {long ? null : (
+            <>
+              <Joint name="legL" pivot={[-5, -31]}>
+                <path d="M-5 -31L-7 -5" fill="none" stroke="var(--text)" strokeWidth="6" strokeLinecap="round" />
+                <path d={shoe(-8)} fill="var(--text)" />
+              </Joint>
+              <Joint name="legR" pivot={[5, -31]}>
+                <path d="M5 -31L8 -5" fill="none" stroke="var(--text)" strokeWidth="6" strokeLinecap="round" />
+                <path d={shoe(5)} fill="var(--text)" />
+              </Joint>
+            </>
+          )}
+          {long ? <path d={`${shoe(-8)}${shoe(5)}`} fill="var(--text)" /> : null}
+          <Joint name="torso" pivot={long ? [0, -4] : [0, -30]}>
+            <path
+              d={long ? "M-10 -76C-13 -56 -20 -24 -22 -4H22C20 -24 13 -56 10 -76Z" : "M-10 -76C-12 -60 -17 -44 -19 -30H19C17 -44 12 -60 10 -76Z"}
+              fill={coat}
+              {...INK}
+            />
+            <path d="M-13.5 -52H13.5" fill="none" {...INK} />
+            {/* Lipatan kain: garis tipis seperti goresan ukiran, bukan bayangan. */}
+            <path d={long ? "M-5 -48L-9 -8M5 -48L9 -8" : "M-5 -48L-8 -33M5 -48L8 -33"} fill="none" stroke="var(--text)" strokeWidth="1.5" strokeLinecap="round" opacity="0.45" />
+            {children}
+          </Joint>
+          <Joint name="head" pivot={[2, -77]}>
+            {/* Tudung (chaperon): kerudung bulat dengan ekor menjuntai ke punggung, wajah di sisi depan. */}
+            {hat === "hood" ? limb("M-9 -84Q-19 -78 -18 -62", coat) : null}
+            {hat === "hood" ? <circle cx="-1" cy="-87" r="11.5" fill={coat} {...INK} /> : null}
+            <circle cx={hat === "hood" ? 4 : 2} cy="-86" r={hat === "hood" ? 7.5 : 8.5} fill="var(--surface)" {...INK} />
+            <path d="M10 -88l3.5 4.2-3.6.7" fill="none" {...INK} strokeWidth="2" />
+            <Joint name="eye" pivot={[6.2, -88]}>
+              <circle cx="6.2" cy="-88" r="1.5" fill="var(--text)" />
+            </Joint>
+            {headwear(hat, coat, cap)}
+          </Joint>
+          {near ? (
+            <Joint name="upperArmR" pivot={[6, -71]}>
+              {held}
+              {limb(near.d, coat)}
+              {hand(near.hand)}
+            </Joint>
+          ) : (
+            held
+          )}
+        </Joint>
+      </Rig>
     </g>
   );
 }

@@ -84,6 +84,22 @@
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --radius-field: 12px;
   --radius-panel: 20px;
+  /* Skala tipe landing: satu ukuran display (hero, penutup), satu pernyataan (Why), dua tingkat judul, angka langkah. */
+  --text-display: clamp(2.6rem, 7.5vw, 7rem);
+  --text-display--line-height: 0.95;
+  --text-display--letter-spacing: -0.04em;
+  --text-statement: clamp(2rem, 5.2vw, 4.5rem);
+  --text-statement--line-height: 1.04;
+  --text-statement--letter-spacing: -0.035em;
+  --tracking-title: -0.03em;
+  --tracking-head: -0.02em;
+  --tracking-accent: -0.01em;
+  --tracking-numeral: -0.05em;
+  --leading-title: 1.02;
+  --leading-numeral: 0.8;
+  --leading-statement: 1.04;
+  /* Lebar maksimum art ilustrasi di semua bab. */
+  --container-art: 21rem;
 }
 
 html {

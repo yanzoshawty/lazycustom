@@ -1,4 +1,5 @@
-import { render } from "@testing-library/react";
+import { act, render as rtlRender } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,8 +7,24 @@ import { ClosingArt } from "@/components/landing/art/ClosingArt";
 import { Closing } from "@/components/landing/Closing";
 import { DrawOnView } from "@/components/landing/DrawOnView";
 
+/** Render lalu jalankan setTimeout yang tertunda: art menandai diri "dekat layar" di task terpisah. */
+function render(ui: ReactElement) {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    const r = rtlRender(ui);
+    act(() => { vi.runOnlyPendingTimers(); });
+    return r;
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+
+/** Art dianggap sudah dekat layar begitu diamati: gerak dibangun seperti di browser saat art mendekat. */
 class IO {
-  observe() {}
+  cb: IntersectionObserverCallback;
+  constructor(cb: IntersectionObserverCallback) { this.cb = cb; }
+  observe(el: Element) { this.cb([{ isIntersecting: true, target: el } as IntersectionObserverEntry], this as unknown as IntersectionObserver); }
   unobserve() {}
   disconnect() {}
   takeRecords() { return []; }

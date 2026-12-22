@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { Figure } from "./Figure";
+import { pivot } from "./Rig";
 import { bubble, INK, LABEL, useArtMotion } from "./useArtMotion";
 
 const S = 1.12;
@@ -18,16 +19,25 @@ export function RolesArt({ className = "" }: { className?: string }) {
   useArtMotion(root, null, {
     // Peran naik satu per satu mengikuti scroll, lalu bubble-nya tumbuh dari ekor: pesan mengalir dari tiap
     // peran sesuai urutan daftar. Mundur lagi saat scroll naik.
-    scrub: (tl, q) => {
+    scrub: (tl, q, rig) => {
       q(".r-cast").forEach((c, i) => {
         const who = c.querySelector(".r-who");
         if (who) tl.from(who, { y: 26 }, i * 0.45);
         tl.from(c.querySelector(".r-say"), { scale: 0.4, y: 8, transformOrigin: "0% 100%" }, i * 0.45 + 0.4);
       });
+      // Rakyat dan pedagang mengangkat tangan saat bubble-nya muncul (penjaga dan ratu memakai lengannya untuk reaksi kursor).
+      ["commoner", "merchant"].forEach((n, i) => {
+        const arm = rig(n)?.joint("upperArmR");
+        if (arm) tl.from(arm, { ...pivot(arm), rotation: 22 }, i * 0.45 + 0.3);
+      });
     },
-    // Di bawah lg preview menempel di atas (sekitar 335 px di 360 lebar, 415 px di 768): adegan harus selesai
-    // saat art masih di bawahnya, bukan di tengah layar.
-    narrowRange: ["clamp(top 98%)", "clamp(top 66%)"],
+    // Kursor dekat atau fokus di bab: penjaga mengangkat tombak, ratu melambai.
+    react: (tl, rig) => {
+      const spear = rig("guard")?.joint("upperArmR");
+      const wave = rig("queen")?.joint("upperArmR");
+      if (spear) tl.to(spear, { rotation: -10 }, 0);
+      if (wave) tl.to(wave, { rotation: -125 }, 0).to(wave, { rotation: -105, duration: 0.22, yoyo: true, repeat: 3, ease: "sine.inOut" });
+    },
   });
 
   return (
@@ -41,7 +51,7 @@ export function RolesArt({ className = "" }: { className?: string }) {
           <rect x="20" y="35" width="36" height="7" rx="3.5" fill="var(--text)" opacity="0.55" />
         </g>
         <g className="r-who">
-          <Figure x={36} y={G} s={S} coat="var(--bg)" hat="hood" near={{ d: "M6 -71Q12 -56 9 -43", hand: [9, -43] }} />
+          <Figure name="commoner" x={36} y={G} s={S} coat="var(--bg)" hat="hood" near={{ d: "M6 -71Q12 -56 9 -43", hand: [9, -43] }} />
         </g>
       </g>
 
@@ -52,7 +62,7 @@ export function RolesArt({ className = "" }: { className?: string }) {
           <rect x="92" y="25" width="38" height="7" rx="3.5" fill="var(--on-crystal)" />
         </g>
         <g className="r-who">
-          <Figure x={106} y={G} s={S} coat="var(--crystal)" cap="var(--bg)" hat="cap" near={{ d: "M6 -71Q14 -58 18 -48", hand: [18, -48] }}>
+          <Figure name="merchant" x={106} y={G} s={S} coat="var(--crystal)" cap="var(--bg)" hat="cap" near={{ d: "M6 -71Q14 -58 18 -48", hand: [18, -48] }}>
             <circle cx="2" cy="-62" r="5" fill="var(--accent)" {...INK} strokeWidth="2" />
           </Figure>
         </g>
@@ -68,6 +78,7 @@ export function RolesArt({ className = "" }: { className?: string }) {
         </g>
         <g className="r-who">
           <Figure
+            name="guard"
             x={176}
             y={G}
             s={S}
@@ -95,6 +106,7 @@ export function RolesArt({ className = "" }: { className?: string }) {
         </g>
         <g className="r-who">
           <Figure
+            name="queen"
             x={258}
             y={G}
             s={S}

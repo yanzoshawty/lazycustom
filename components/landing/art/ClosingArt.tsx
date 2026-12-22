@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { Figure, type Hat } from "./Figure";
+import { pivot } from "./Rig";
 import { bubble, INK, LABEL, useArtMotion } from "./useArtMotion";
 
 // Enam pesan; yang terlihat empat. Posisi akhir di DOM = keadaan akhir (versi diam), jarak antarpesan 34.
@@ -34,8 +35,14 @@ export function ClosingArt({ className = "" }: { className?: string }) {
   useArtMotion(root, null, {
     // Seiring scroll ke bawah: menara naik sedikit, kerumunan naik ke depan, dan chat naik seperti spanduk dua
     // langkah (pesan baru tumbuh dari bawah, mendorong yang lama). clamp() menjamin akhir tercapai di dasar halaman.
-    scrub: (tl, q) => {
+    scrub: (tl, q, rig) => {
       const [, , , , m4, m5] = q(".c-msg");
+      // Panji LIVE dikerek naik, lalu kerumunan bersorak: tangan yang terangkat naik dari bawah.
+      tl.from(q(".c-flag"), { y: 12, duration: 0.8 }, 0);
+      CROWD.forEach((c, i) => {
+        const arm = c.up ? rig(`crowd${i}`)?.joint("upperArmR") : null;
+        if (arm) tl.from(arm, { ...pivot(arm), rotation: 70, duration: 0.5 }, 0.6 + i * 0.1);
+      });
       const flow = q(".c-flow");
       tl.from(q(".c-screen"), { y: 16 }, 0)
         .from(q(".c-crowd"), { y: 30 }, 0)
@@ -45,6 +52,11 @@ export function ClosingArt({ className = "" }: { className?: string }) {
         .from(m5, { scale: 0.4, transformOrigin: "0% 100%", duration: 0.6 }, "<0.2");
     },
     range: ["clamp(top 95%)", "clamp(bottom 85%)"],
+    // Kursor dekat: pemilik kanal di balkon melambai.
+    react: (tl, rig) => {
+      const arm = rig("owner")?.joint("upperArmR");
+      if (arm) tl.to(arm, { rotation: -14, duration: 0.25, yoyo: true, repeat: 3, ease: "sine.inOut" });
+    },
   });
 
   return (
@@ -56,14 +68,18 @@ export function ClosingArt({ className = "" }: { className?: string }) {
       </defs>
       <g className="c-screen">
         {/* Menara dengan benteng bergerigi, panji LIVE, pintu balkon, dan pemilik kanal yang melambai. */}
+        {/* Panji LIVE digambar di belakang benteng: saat dikerek naik, bagian bawahnya muncul dari balik gerigi. */}
+        <path d="M284 28V4" fill="none" {...INK} />
+        <g className="c-flag">
+          <path d="M284 5H246L254 15L246 25H284Z" fill="var(--accent)" {...INK} strokeWidth="2" />
+          <text x="267" y="20" textAnchor="middle" {...LABEL} fontSize={13} fill="var(--on-accent)">
+            LIVE
+          </text>
+        </g>
         <path d="M206 230V40H214V28H228V40H242V28H256V40H270V28H284V40H292V230" fill="var(--surface)" {...INK} />
         <path d="M228 120V84A14 14 0 0 1 256 84V120" fill="var(--surface-2)" {...INK} />
-        <path d="M284 28V4" fill="none" {...INK} />
-        <path d="M284 5H246L254 15L246 25H284Z" fill="var(--accent)" {...INK} strokeWidth="2" />
-        <text x="267" y="20" textAnchor="middle" {...LABEL} fontSize={13} fill="var(--on-accent)">
-          LIVE
-        </text>
         <Figure
+          name="owner"
           x={242}
           y={128}
           s={0.72}
@@ -91,8 +107,8 @@ export function ClosingArt({ className = "" }: { className?: string }) {
         </g>
       </g>
       <g className="c-crowd">
-        {CROWD.map((c) => (
-          <Figure key={c.x} x={c.x} y={262} s={0.86} coat={c.coat} cap={c.cap} hat={c.hat} near={c.up ? UP : undefined} />
+        {CROWD.map((c, i) => (
+          <Figure key={c.x} name={`crowd${i}`} x={c.x} y={262} s={0.86} coat={c.coat} cap={c.cap} hat={c.hat} near={c.up ? UP : undefined} />
         ))}
       </g>
     </svg>

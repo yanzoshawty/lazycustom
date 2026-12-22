@@ -18,6 +18,8 @@ const INK = "#3A2A20";
 const CREAM = "#FFF4E4";
 const OLIVE = "#6E8B3D";
 const OCHRE = "#B08A36";
+/** Satu-satunya warna di luar nada tubuh keluarga yang boleh dipakai art. */
+export const ART_PALETTE: readonly string[] = [INK, CREAM, OLIVE, OCHRE];
 
 export const ART_FAMILIES = ["cat", "pigeon", "crab", "gecko"] as const;
 export type ArtFamily = (typeof ART_FAMILIES)[number];
@@ -84,23 +86,30 @@ function cat(role: Role): string {
 function pigeon(role: Role): string {
   const [body, shade, light] = ART_BODY_TONES.pigeon;
   return svg(
-    fill("M40 40l17-10 4 7-15 11z", shade) +
-      line("M57 30l4 7", INK, 3) +
+    // Ekor mengembang tiga bulu, ujung bergaris gelap.
+    fill("M41 42 50 24q3-1 4 2 3-1 4 3 3 0 3 4L47 46z", shade) +
+      line("M44 41l10-15M45.5 44l12.5-15", INK, 1.2) +
+      line("M50 24q3-1 4 2 3-1 4 3 3 0 3 4", INK, 3) +
       limb("M24 50l-1 6.5M31 51l.5 5.5", OCHRE, 2) +
       limb("M23 56.5l-3 4m3-4 .5 5m-.5-5 3 4M31.5 56.5l-2 4m2-4 .5 5m-.5-5 3 4", OCHRE, 1.6) +
-      fill("M14 36c0-8 8-12 16-10 10 2 22 6 20 18-2 8-12 11-22 10-8-1-14-8-14-18z", body) +
-      flat("M16 44c4 8 12 10 20 10-8-4-14-7-20-10z", shade) +
-      fill("M27 34c9-3 21-1 25 4-4 8-12 12-22 10-3-4-4-10-3-14z", light) +
-      line("M35 39l9-2M36 43.5l10-2.5", INK, 2) +
+      fill("M13 35c0-9 8-12 16-10 11 2 21 7 20 17-1 8-11 12-21 11-9-1-15-9-15-18z", body) +
+      flat("M15 43c4 8 12 11 21 11-8-4-15-7-21-11z", shade) +
+      // Sayap berlapis: bulu primer gelap di belakang, penutup sayap bersisik, dua garis sayap.
+      fill("M35 46c7 1 14-2 18-8l1 4c-3 6-11 9-19 8z", shade) +
+      fill("M26 34c9-4 21-2 27 4-4 7-12 10-23 9-3-4-5-9-4-13z", light) +
+      line("M28 38.5c2 2 4 2 6 0 2 2 4 2 6 0 2 2 4 2 6-.5", INK, 1.2) +
+      line("M33 42.5l8-1.5M36 45.5l8-1.8M42 49l9-4", INK, 2) +
       fill("M10 34c-2-6-2-10-1-13 1-6 6-8 10-7 5 1 6 6 4 12-1 4 0 6 4 8z", body) +
-      flat("M10.5 30c4 2.5 9 2.5 13 0 0 2 1 3 3 4H11z", shade) +
+      // Kerah leher bersisik dengan kilau (pengganti warna leher merpati yang berkilau).
+      fill("M9.5 28.5c4 3 11 3 15.5 0l1.5 4.5-2.6 1.8-2.6-1.5-2.6 2-2.6-1.5-2.6 2-2.4-1.6-2 1.2z", shade, ` stroke-width="1.2"`) +
+      line("M11 30.6c3.5 1.3 8.5 1.3 12.5-.4", light, 1.4) +
       fill("M1 25l9-1.6 1 6.6-9 1.6z", CREAM, ` stroke-width="1.2"`) +
       line("M1.2 25.3l5.1 3.2 3.9-5", INK, 1) +
       fill("M10 20l-6.5 4h7z", INK, ` stroke-width="1"`) +
       dots("10.6 20", CREAM, 3) +
       `<circle cx="15" cy="19.6" r="2.6" fill="${OCHRE}" stroke-width="1.2"/>` +
       dots("13.9 20.6", INK, 2.6) +
-      (role === "member" ? fill("M20.8 50.8h5.6v3.6h-5.6z", OLIVE, ` stroke-width="1.2"`) : "") +
+      (role === "member" ? fill("M20 50h7v5h-7z", OLIVE, ` stroke-width="1.4"`) : "") +
       (role === "moderator" ? cap(10, 16) : "") +
       (role === "owner" ? crown(11, 15) : ""),
   );
@@ -149,7 +158,7 @@ function gecko(role: Role): string {
       `<circle cx="12.6" cy="40.4" r="3.6" fill="${OCHRE}" stroke-width="1.4"/>` +
       line("M11.6 39.6v3", INK, 1.8) +
       line("M22 43.6c3.5-1 7-1 10 .2", light, 1.6) +
-      (role === "member" ? line("M46.5 47.6 48 52", OLIVE, 3) : "") +
+      (role === "member" ? limb("M46 46.6 48.6 53", OLIVE, 3.6) : "") +
       (role === "moderator" ? cap(5, 38) : "") +
       (role === "owner" ? crown(5, 37.5) : ""),
   );

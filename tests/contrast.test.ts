@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { demoDesign } from "@/components/landing/demo-design";
-import { ART_BODY_TONES, ART_FAMILIES, artColors, artFamily } from "@/lib/design/art";
+import { ART_BODY_TONES, ART_FAMILIES, ART_PALETTE, artColors, artFamily } from "@/lib/design/art";
 import { contrastRatio, hexToRgb } from "@/lib/color";
 import { ART_IDS, type Design, type Fill, type Surface } from "@/lib/design/model";
 import { TEMPLATES } from "@/lib/design/templates";
@@ -137,11 +137,15 @@ describe("palet template", () => {
     expect(offPalette(extra, anchorsOf(palette))).toEqual([]);
   });
 
-  // Semua 16 art, termasuk yang tidak dipasang template, harus cocok dengan palet template Maskot.
+  // Semua 16 art, termasuk yang tidak dipasang template: daftar persis, bukan jendela hue, jadi abu atau nada keluarga lain ikut gagal.
   const mascot = TEMPLATES.find((t) => t.id === "mascot")!;
-  it.each(ART_IDS)("art %s: selain nada tubuh keluarganya, semua warna dari palet template Maskot dan paling banyak 3 kelompok hue", (id) => {
+  it("palet art sama dengan palet template Maskot", () => {
+    expect(ART_PALETTE).toEqual(expect.arrayContaining([mascot.palette.bg, mascot.palette.text, mascot.palette.brand]));
+  });
+  it.each(ART_IDS)("art %s: setiap warna adalah nada tubuh keluarganya sendiri atau palet art, paling banyak 3 kelompok hue", (id) => {
     const colors = artColors(id);
-    expect(offPalette(colors.filter((c) => !ART_BODY_TONES[artFamily(id)].includes(c)), anchorsOf(mascot.palette))).toEqual([]);
+    const allowed = [...ART_BODY_TONES[artFamily(id)], ...ART_PALETTE];
+    expect(colors.filter((c) => !allowed.includes(c))).toEqual([]);
     const groups: number[] = [];
     for (const h of colors.map(hue)) if (h !== null && !groups.some((g) => gapDeg(g, h) <= 20)) groups.push(h);
     expect(groups.length).toBeLessThanOrEqual(3);

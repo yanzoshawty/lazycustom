@@ -187,8 +187,8 @@ function Fields({ d, onChange, scope }: { d: Decoration; onChange: (next: Decora
             options={ART_IDS.map((value) => ({ value, label: ART_LABEL[value], group: ART_FAMILY_LABEL[artFamily(value)] })).sort((a, b) => ART_FAMILIES.indexOf(artFamily(a.value)) - ART_FAMILIES.indexOf(artFamily(b.value)))}
             onChange={(art) => onChange({ ...d, art })}
           />
-          <div className="grid gap-1.5">
-            <p className="text-sm font-medium text-ink">Ganti semua maskot ke</p>
+          <div role="group" aria-label="Ganti semua maskot ke" className="grid gap-1.5">
+            <p aria-hidden="true" className="text-sm font-medium text-ink">Ganti semua maskot ke</p>
             <div className="flex flex-wrap gap-2">
               {ART_FAMILIES.map((f) => (
                 <button

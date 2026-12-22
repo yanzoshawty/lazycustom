@@ -34,12 +34,17 @@ kanan). Lihat docs/screenshot.png -->
   saat tab tidak terlihat, diam untuk gerak minimal.
 - **Badge sejajar nama**: ikon member, verified, dan moderator setinggi huruf nama (1em) dan berada tepat di
   tengah baris nama, termasuk saat skala otomatis mengecilkan chat.
-- **16 template siap pakai**, dirombak dengan palet dan dekorasi baru, dari beberapa gaya berbeda:
-  - *Glass*: Crystal, Frost
-  - *VTuber/pastel*: Dreamy, Bloom, Sticker
-  - *Editorial/retro*: Broadsheet, Gazette
-  - *Esports/gaming*: Arena, Phantom, Cyber, Grid, HUD, Terminal, Quest, Brutal
-  - *Netral*: Plain (tanpa bubble, teks bersih)
+- **9 template siap pakai**, tiap template punya satu ide struktur, bukan hanya palet beda:
+  - *Tab Nama* (bawaan): nama jadi tab biru es di atas bubble, owner bertepi.
+  - *Jendela*: tiap pesan satu jendela lawas, nama di title bar teal.
+  - *Terminal Log*: satu baris per pesan dalam kolom jam, `<nama>`, pesan.
+  - *Jam Besar*: jam kirim besar di kolom kiri, baris bergaris.
+  - *Kucing*: kucing duduk di pojok bubble, beda kucing per peran.
+  - *Kertas Tempel*: catatan kuning miring, nama di selotip.
+  - *Tiket*: header dan isi dipisah garis sobek, stub ungu menebal per peran.
+  - *Komik*: balon ucapan berekor ke avatar, Super Chat jadi kotak narasi.
+  - *Polos*: tanpa bubble, teks bersih bertepi lembut.
+  Tautan Share dan `?template=` dari template lama tetap terbuka: id lama dipetakan ke template terdekat.
 - **Preview live yang bergerak**: simulasi chat dengan Play/Pause, kecepatan, dan tombol kirim pesan contoh
   (viewer, member, verified, moderator, owner, Super Chat, Membership, Sticker).
 - **Klik langsung di preview untuk mengedit**: klik bubble untuk memilih layer dan tab peran yang sesuai
@@ -96,7 +101,7 @@ Semua logika desain ada di `lib/design/`:
   dibatasi ketat: warna hanya `#RRGGBB`, angka berbatas, link gambar hanya `https` tanpa karakter yang
   bisa keluar dari `url("...")`. Data dari file impor, penyimpanan lokal, dan link Share divalidasi ulang
   oleh skema ini.
-- `templates.ts`: 16 template. Kartu Super Chat/Membership/Sticker diturunkan dari bubble supaya tampil
+- `templates.ts`: 9 template. Kartu Super Chat/Membership/Sticker diturunkan dari bubble supaya tampil
   sekeluarga.
 - `css.ts`: mengubah desain jadi CSS untuk OBS. Semua selector YouTube ada di objek `SEL`, jadi kalau
   YouTube mengubah struktur chat-nya, cukup diperbaiki di satu tempat. Dekorasi dikompilasi ke CSS lama:

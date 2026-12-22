@@ -54,22 +54,23 @@ satu layar: ini generator CSS chat YouTube untuk OBS, gratis, tanpa akun.
   bab 01 Peran (render per peran, preview menempel seperti sekarang), pernyataan "Kenapa", bab 02 Template (pin horizontal,
   kartu seragam: render, nama, dua kalimat, tautan), bab 03 Pasang (4 langkah dengan gambar kecil), penutup, footer.
 - Gambar: tangkapan dari komponen `LivePreview` dengan template asli, disimpan WebP di `public/landing/`, ditambah
-  latar `backdrop-gameplay.webp` yang sudah ada dan ilustrasi SVG sederhana untuk langkah pasang. Pembuatannya lewat skrip
-  tunggal yang bisa dijalankan ulang (e2e Playwright yang sudah ada di repo).
+  ilustrasi SVG bergerak buatan sendiri (tokoh bergaya abad pertengahan) di hero, bab Peran, bab Template, bab Pasang dan
+  penutup. Tidak ada latar foto: `backdrop-gameplay.webp` tidak dipakai di tampilan (berkas tetap ada, milik pemilik).
+  Pembuatan tangkapan lewat skrip tunggal yang bisa dijalankan ulang (`npm run shots`, e2e Playwright di repo).
 - Loading: tiga bubble masuk, nama produk, garis crystal blue yang maju sesuai pemuatan nyata (`document.fonts.ready` dan
   event `load`, bukan hitungan palsu), lalu tirai naik. Maksimal 2 detik. Kunci sesi `INTRO_KEY` dan pengaman 6 detik dipertahankan.
 
 ## Arah desain dan antislop (ditambahkan 2026-12-18 atas permintaan pemilik: "tulisan dan desain jangan slop")
 Mode antislop: selama pengerjaan, ditambah Delivery Gate dengan laporan PASS/FAIL di Task 8.
 Design Read: halaman perkenalan alat streamer, untuk streamer dan VTuber Indonesia, bahasa visual editorial hangat,
-dial **ENERGY 3 / RHYTHM 3 / MOTION 2**.
+dial **ENERGY 3 / RHYTHM 3 / MOTION 3** (MOTION semula 2, naik atas permintaan pemilik).
 - Motif identitas (satu, diulang): sudut bubble chat (kiri bawah kecil) pada gambar produk, tombol utama, dan nomor bab. Bukan klon Editions:
   yang dipinjam hanya struktur bab dan kecepatan baca, bukan font, aset, atau layout persisnya (R-30).
 - Satu aksen: crystal blue hanya di tombol utama, penanda bab aktif, garis loading, dan satu kata di judul. Selebihnya gading dan zaitun (R-29).
 - Tanpa: bento grid, blok "3 langkah" bulat, pil di atas H1, glow, glass, panah dekoratif di tombol, emoji, statistik atau testimoni karangan,
   FAQ, bar "Trusted by", nav ke halaman yang tidak ada (R-05, R-08, R-09, R-10, R-13, R-17, R-18, R-24, R-28).
 - Irama bab sengaja berbeda: hero tipografi penuh, bab Peran dua kolom dengan preview menempel, bab Template dikelompokkan per keluarga gaya
-  (bukan 16 kartu kembar), bab Pasang berupa daftar bernomor besar dengan gambar yang ukurannya berbeda, penutup satu kalimat.
+  (bukan deretan kartu kembar; 9 template, ukuran kartu beda per keluarga), bab Pasang berupa daftar bernomor besar dengan gambar yang ukurannya berbeda, penutup satu kalimat.
 - Teks: Bahasa Indonesia, konkret, subjek manusia ("kamu", "kami"), tanpa kata sakti (revolusioner, mulus, canggih), tanpa em dash,
   tanpa pola "bukan cuma X, tapi Y", CTA spesifik ("Buka editor", "Pakai template ini").
 
@@ -80,10 +81,20 @@ dial **ENERGY 3 / RHYTHM 3 / MOTION 2**.
 | Crystal blue sebagai aksen tunggal | Pilihan pemilik; dingin dan kontras terhadap gading, sekaligus tetap terbaca di gelap |
 | Hanken Grotesk + Instrument Serif miring | Grotesk rapat untuk judul besar; serif miring memberi satu suara manusia pada satu kata |
 | Bab bernomor | Pengunjung memindai: tiga hal yang perlu diketahui sebelum membuka editor |
-| Render produk asli, bukan ilustrasi | Produknya adalah tampilan chat; gambar harus bukti, bukan hiasan (R-22, C-5) |
-| Template per keluarga gaya | Memilih gaya adalah keputusan pertama pengguna; 16 kartu sama rata menyembunyikannya (R-14) |
+| Render produk asli, ditambah ilustrasi buatan sendiri | Render menjadi bukti tampilan chat; ilustrasi bergerak hanya mengisi irama bab (diputuskan di Tugas 9, lihat di bawah) |
+| Template per keluarga gaya | Memilih gaya adalah keputusan pertama pengguna; 9 kartu sama rata menyembunyikannya (R-14) |
 | Garis loading sesuai pemuatan nyata | Penghitung persen palsu berbohong soal kemajuan (R-17, R-38) |
 - Aksesibilitas: `prefers-reduced-motion` mematikan intro dan reveal; fokus terlihat; target sentuh 44px.
+
+## Perubahan setelah persetujuan
+Dibuat atas permintaan pemilik setelah rancangan di atas disetujui.
+- **Tugas 9**: latar foto orang dihapus dari tampilan; gambar bergerak ala referensi Shopify (muncul dan bergeser saat masuk
+  layar); lima ilustrasi SVG asli bergerak (hero, Peran, Template, Pasang, penutup) menggantikan ilustrasi statis.
+- **Tugas 10**: 16 template lama diganti 9 template berstruktur beda (Tab Nama, Jendela, Terminal Log, Jam Besar, Kucing,
+  Kertas Tempel, Tiket, Komik, Polos), palet 2 sampai 3 warna dan satu aksen dijaga tes. Id lama dipetakan ke template
+  terdekat supaya tautan Share dan `?template=` lama tetap terbuka.
+- **Tugas 11**: lima art memakai tokoh bergaya abad pertengahan buatan sendiri, dan geraknya mengikuti scroll (scrub, hanya
+  transform, mundur saat scroll naik) selain gerak sekali jalan di hero. Tanpa animasi atau tanpa JS, DOM adalah keadaan akhir utuh.
 
 ## Diserahkan ke pembangun
 Ukuran render, jumlah bab bernomor tepat, detail easing, nama berkas gambar, dan penyesuaian token di editor agar tidak rusak.

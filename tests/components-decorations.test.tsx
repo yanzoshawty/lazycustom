@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { DecorationsEditor, newDecoration } from "@/components/DecorationsEditor";
 import { DECORATION_KINDS, decorationSchema, type Decoration } from "@/lib/design/model";
+import { designStore } from "@/lib/design/store";
 
 /** onChange sekarang menerima fungsi pembaharu (lihat komentar di DecorationsEditor); tes membaca hasilnya dengan menerapkannya ke array sebelum-nya. */
 const applied = (onChange: ReturnType<typeof vi.fn>, before: Decoration[], call = 0): [Decoration[], string] => {
@@ -110,5 +111,23 @@ describe("DecorationsEditor", () => {
       expect(input).toHaveValue("https://ok.example.com/a.png");
       expect(screen.getByText(/nilai sebelumnya kami kembalikan/)).toBeInTheDocument();
     });
+  });
+
+  it("art: 16 pilihan dikelompokkan per keluarga, tombol ganti keluarga mengubah semua bubble peran sekaligus", () => {
+    designStore._resetForTests();
+    const stop = designStore.subscribe(() => undefined);
+    try {
+      designStore.newDesign("mascot");
+      render(<DecorationsEditor decorations={[newDecoration("art")]} onChange={() => undefined} />);
+      const groups = [...document.querySelectorAll("optgroup")].map((g) => [g.label, g.querySelectorAll("option").length]);
+      expect(groups).toEqual([["Kucing", 4], ["Merpati pos", 4], ["Kepiting pertapa", 4], ["Tokek", 4]]);
+      fireEvent.click(screen.getByRole("button", { name: "Merpati pos" }));
+      const d = designStore.getSnapshot().design;
+      const artOf = (ds: Decoration[] = []) => ds.find((x) => x.kind === "art")?.art;
+      expect([artOf(d.bubble.decorations), artOf(d.roleBubbles.owner?.surface.decorations)]).toEqual(["pigeon-viewer", "pigeon-owner"]);
+    } finally {
+      stop();
+      designStore._resetForTests();
+    }
   });
 });

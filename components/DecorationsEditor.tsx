@@ -2,7 +2,8 @@
 
 import { Plus, Trash } from "@phosphor-icons/react";
 import type { ImageScope } from "@/lib/design/image-target";
-import { ART_LABEL } from "@/lib/design/art";
+import { ART_FAMILIES, ART_FAMILY_LABEL, ART_LABEL, artFamily, withArtFamily } from "@/lib/design/art";
+import { designStore } from "@/lib/design/store";
 import { ART_IDS, decorationSlotTaken, type Decoration, type DecorationKind } from "@/lib/design/model";
 import { AnchorPicker, ColorField, Segmented, SelectField, SliderField } from "./controls";
 import { CanvasEditButton } from "./CanvasEditButton";
@@ -21,7 +22,7 @@ export const DECORATION_LABEL: Record<DecorationKind, string> = {
   bevel: "Bevel",
   notch: "Gigitan tiket",
   tail: "Ekor balon",
-  art: "Art kucing",
+  art: "Art maskot",
 };
 
 const MAX_DECORATIONS = 8;
@@ -61,7 +62,7 @@ export function newDecoration(kind: DecorationKind): Decoration {
     case "tail":
       return { id, kind, side: "left", size: 12, offset: 10 };
     case "art":
-      return { id, kind, art: "cat-ginger", anchor: "top-right", size: 44, offsetX: 14, offsetY: -26 };
+      return { id, kind, art: "cat-ginger", anchor: "top-right", size: 64, offsetX: 14, offsetY: -56 };
   }
 }
 
@@ -180,7 +181,29 @@ function Fields({ d, onChange, scope }: { d: Decoration; onChange: (next: Decora
     case "art":
       return (
         <>
-          <SelectField label="Art" value={d.art} options={ART_IDS.map((value) => ({ value, label: ART_LABEL[value] }))} onChange={(art) => onChange({ ...d, art })} />
+          <SelectField
+            label="Art"
+            value={d.art}
+            options={ART_IDS.map((value) => ({ value, label: ART_LABEL[value], group: ART_FAMILY_LABEL[artFamily(value)] })).sort((a, b) => ART_FAMILIES.indexOf(artFamily(a.value)) - ART_FAMILIES.indexOf(artFamily(b.value)))}
+            onChange={(art) => onChange({ ...d, art })}
+          />
+          <div className="grid gap-1.5">
+            <p className="text-sm font-medium text-ink">Ganti semua maskot ke</p>
+            <div className="flex flex-wrap gap-2">
+              {ART_FAMILIES.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  aria-pressed={artFamily(d.art) === f}
+                  onClick={() => designStore.update((x) => withArtFamily(x, f), "art.family")}
+                  className="inline-flex h-9 items-center rounded-field border border-line-strong bg-surface px-3 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent active:scale-95 aria-pressed:border-accent aria-pressed:text-accent"
+                >
+                  {ART_FAMILY_LABEL[f]}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-ink-3">Mengganti art di bubble utama dan bubble peran sekaligus, aksesori tetap sesuai peran.</p>
+          </div>
           <AnchorPicker label="Position" value={d.anchor} onChange={(anchor) => onChange({ ...d, anchor })} />
           <SliderField label="Ukuran" value={d.size} min={16} max={120} unit="px" onChange={(size) => onChange({ ...d, size })} />
           <SliderField label="Offset X" value={d.offsetX} min={-80} max={400} unit="px" onChange={(offsetX) => onChange({ ...d, offsetX })} />

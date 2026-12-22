@@ -1,10 +1,10 @@
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
-import { artUrl } from "@/lib/design/art";
+import { artUrl, familyArts, withArtFamily } from "@/lib/design/art";
 import { generateCss } from "@/lib/design/css";
 import { ART_IDS, LEGACY_TEMPLATE_IDS, decorationSlotTaken, parseDesign, type Decoration, type Design } from "@/lib/design/model";
 import { designFromTemplate, templateForLink, TEMPLATES } from "@/lib/design/templates";
-import { decodeDesign } from "@/lib/design/share";
+import { decodeDesign, encodeDesign } from "@/lib/design/share";
 import { LEGACY_CRYSTAL_SHARE } from "./legacy-share";
 import { RING, ringedDesign } from "./ringed-design";
 
@@ -84,17 +84,27 @@ describe("dekorasi struktur", () => {
     expect(url).not.toMatch(/["'()\s\\<>]/);
     // Skala otomatis melewati isi url(): tidak ada angka px di dalam SVG.
     expect(decodeURIComponent(url)).not.toMatch(/\dpx/);
+    expect(url.length, "ukuran data URI").toBeLessThan(3500);
+  });
+
+  it.each(ART_IDS)("art %s: CSS ekspor sah dan tanpa fitur yang tidak didukung OBS", (id) => {
+    const d = base();
+    d.bubble.decorations = [{ ...ART, art: id }];
+    const css = generateCss(d);
+    expect(() => postcss.parse(css)).not.toThrow();
+    expect(css).toContain(artUrl(id));
+    for (const re of [/color-mix\(/, /:has\(/, /@layer/, /@container/, /backdrop-filter/, /\bNaN\b/, /undefined/]) expect(css).not.toMatch(re);
   });
 
   // Baris nama ada di dalam display: contents (urutan bagian), jadi tidak bisa diberi ruang: kucing harus duduk di atas bubble.
-  it("template Kucing: kucing hanya menempel kakinya di tepi atas dan tidak menimpa bubble di atasnya", () => {
+  it("template Maskot: maskot hanya menempel cakarnya di tepi atas dan tidak menimpa bubble di atasnya", () => {
     const d = TEMPLATES.find((x) => x.id === "mascot")!.design;
     const arts = [d.bubble, ...Object.values(d.roleBubbles).map((o) => o?.surface)].flatMap((s) => s?.decorations.filter((x) => x.kind === "art") ?? []);
     expect(arts.length).toBeGreaterThanOrEqual(4);
     for (const a of arts) {
       if (a.kind !== "art") continue;
       expect(a.anchor.startsWith("top")).toBe(true);
-      expect(a.offsetY + a.size, "bagian kucing di dalam bubble").toBeLessThanOrEqual(8);
+      expect(a.offsetY + a.size, "bagian maskot di dalam bubble").toBeLessThanOrEqual(8);
       expect(-a.offsetY - d.row.gap, "tumpang tindih dengan bubble sebelumnya").toBeLessThanOrEqual(4);
     }
   });
@@ -239,6 +249,29 @@ describe("kompatibilitas template lama", () => {
     for (const t of TEMPLATES) expect(templateForLink(t.id)?.id).toBe(t.id);
     expect(templateForLink("tidak-ada")).toBeNull();
     expect(templateForLink("constructor")).toBeNull();
+  });
+
+  it("link Share dengan art kucing lama (cat-ginger, ukuran 44) tetap terbuka dan memakai gambar baru", async () => {
+    const old = designFromTemplate("mascot", "Kucing lama");
+    old.bubble.decorations = old.bubble.decorations.map((x) => (x.kind === "art" ? { ...x, art: "cat-ginger", size: 44, offsetY: -38 } : x));
+    const r = await decodeDesign(await encodeDesign(old));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const a = r.design.bubble.decorations.find((x) => x.kind === "art");
+    expect(a && a.kind === "art" && [a.art, a.size]).toEqual(["cat-ginger", 44]);
+    expect(generateCss(r.design)).toContain(artUrl("cat-ginger"));
+  });
+
+  it("ganti keluarga maskot: tiap bubble peran mendapat art perannya, dekorasi lain tidak berubah", () => {
+    const d = withArtFamily(designFromTemplate("mascot", "x"), "gecko");
+    const artOf = (s?: { decorations: Decoration[] }) => s?.decorations.find((x) => x.kind === "art");
+    const arts = [d.bubble, d.roleBubbles.member?.surface, d.roleBubbles.moderator?.surface, d.roleBubbles.owner?.surface].map((s) => {
+      const a = artOf(s);
+      return a && a.kind === "art" ? a.art : null;
+    });
+    expect(arts).toEqual(Object.values(familyArts("gecko")));
+    expect(d.bubble.decorations.map((x) => x.kind)).toEqual(designFromTemplate("mascot", "x").bubble.decorations.map((x) => x.kind));
+    expect(Object.values(familyArts("cat"))).toEqual(["cat-ginger", "cat-calico", "cat-gray", "cat-crown"]);
   });
 
   it("link Share asli dari Crystal lama tetap terbuka sebagai custom dengan ring dan glow-nya", async () => {

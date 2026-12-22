@@ -29,7 +29,7 @@ const DESCRIPTION: Record<DecorationKind, string> = {
   bevel: "Tepi timbul ala jendela lama",
   notch: "Gigitan dan garis sobek tiket",
   tail: "Ekor balon ucapan ke avatar",
-  art: "Kucing yang mengintip dari tepi",
+  art: "Maskot yang bertengger di tepi",
 };
 
 const MAX = 8;

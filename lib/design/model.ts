@@ -49,7 +49,25 @@ export function isSafeImageSource(value: string): boolean {
 const imageSource = z.string().max(MAX_DATA_URI_CHARS).refine(isSafeImageSource, "url");
 
 /** Art bawaan buatan sendiri (SVG di lib/design/art.ts). Hanya id yang disimpan, jadi aman dan ikut link Share. */
-export const ART_IDS = ["cat-ginger", "cat-calico", "cat-gray", "cat-crown"] as const;
+// Hanya boleh ditambah di ujung: urutan dan nama lama tersimpan di desain dan link Share.
+export const ART_IDS = [
+  "cat-ginger",
+  "cat-calico",
+  "cat-gray",
+  "cat-crown",
+  "pigeon-viewer",
+  "pigeon-member",
+  "pigeon-moderator",
+  "pigeon-owner",
+  "crab-viewer",
+  "crab-member",
+  "crab-moderator",
+  "crab-owner",
+  "gecko-viewer",
+  "gecko-member",
+  "gecko-moderator",
+  "gecko-owner",
+] as const;
 export type ArtId = (typeof ART_IDS)[number];
 
 export const ANCHORS = [

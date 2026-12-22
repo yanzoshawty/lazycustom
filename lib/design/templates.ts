@@ -17,8 +17,9 @@ const halftone = (id: string, color: string, size = 8, opacity = 14): Decoration
 const bevel = (id: string, light: string, dark: string, width = 2): Decoration => ({ id, kind: "bevel", light, dark, width });
 const notch = (id: string, at: number, color: string, size = 7): Decoration => ({ id, kind: "notch", size, at, color });
 const tail = (id: string, side: "left" | "right" | "bottom", size: number, offset: number): Decoration => ({ id, kind: "tail", side, size, offset });
-// Kucing duduk di atas tepi bubble: hanya kaki (6px terbawah) yang menempel, jadi baris nama tidak tertutup.
-const art = (id: string, a: ArtId): Decoration => ({ id, kind: "art", art: a, anchor: "top-right", size: 44, offsetX: 14, offsetY: -38 });
+// Maskot bertengger di tepi atas bubble: tepi ada di 56/64 tinggi art, jadi hanya cakar (8px terbawah) yang masuk dan baris nama tidak tertutup.
+// 60 bukan 64 supaya jarak baris cukup 48 (batas skema).
+const art = (id: string, a: ArtId): Decoration => ({ id, kind: "art", art: a, anchor: "top-right", size: 60, offsetX: 14, offsetY: -52 });
 const anim = (style: ElementAnim["style"], duration = 320, delay = 0): ElementAnim => ({ style, duration, delay });
 const cell = (col: number, row: number, alignX: GridCell["alignX"] = "start", o: Partial<GridCell> = {}): GridCell => ({
   col,
@@ -358,7 +359,7 @@ function clock(): Design {
   });
 }
 
-/** Kucing: bubble krem bergaris bawah zaitun yang sama untuk semua; kucing di pojok berganti per peran, owner bergaris lebih tebal. */
+/** Maskot: bubble krem bergaris bawah zaitun yang sama untuk semua; maskot di tepi berganti aksesori per peran, owner bergaris lebih tebal. */
 function mascot(): Design {
   const ink = "#3A2A20";
   const olive = "#6E8B3D";
@@ -372,12 +373,12 @@ function mascot(): Design {
       decorations: [bar(`${id}-line`, "bottom", olive, o.line ?? 5), art(`${id}-art`, a)],
     });
   const bubble = paper("cat", "cat-ginger");
-  return make("mascot", "Kucing", {
+  return make("mascot", "Maskot", {
     font: "nunito",
     edge: "none",
     animation: { style: "pop", duration: 380, easing: "bounce" },
-    // Jarak baris memberi tempat kucing yang duduk di atas bubble, tanpa menutup pesan di atasnya.
-    row: { ...BASE.row, gap: 36 },
+    // Jarak baris memberi tempat maskot yang bertengger di atas bubble, tanpa menutup pesan di atasnya.
+    row: { ...BASE.row, gap: 48 },
     message: { ...BASE.message, layout: "stacked", order: ["name", "badges", "timestamp", "message"] },
     bubble: { ...bubble, show: true, roleTint: false, tilt: 0 },
     nameStyle: { ...BASE.nameStyle, size: 92, colors: { viewer: "#4F6A25", member: "#4F6A25", moderator: "#4F6A25", owner: "#4F6A25" } },
@@ -551,7 +552,7 @@ export const TEMPLATES: Template[] = [
   { id: "window", name: "Jendela", tagline: "Tiap pesan satu jendela lawas: nama di title bar teal, tepi timbul", palette: { bg: "#C3C6C9", text: "#141414", brand: "#1D6A72" }, design: windowTpl() },
   { id: "terminal", name: "Terminal Log", tagline: "Kolom jam, <nama>, pesan; peran lewat tebal strip kiri", palette: { bg: "#1A1814", text: "#E6E1D6", brand: "#7FD69A" }, design: terminal() },
   { id: "clock", name: "Jam Besar", tagline: "Jam kirim besar di kolom kiri, baris menyambung bergaris", palette: { bg: "#151619", text: "#F1EFEA", brand: "#EE7B30" }, design: clock() },
-  { id: "mascot", name: "Kucing", tagline: "Kucing mengintip di pojok bubble, beda kucing tiap peran", palette: { bg: "#FFF4E4", text: "#3A2A20", brand: "#6E8B3D" }, design: mascot() },
+  { id: "mascot", name: "Maskot", tagline: "Maskot bertengger di tepi bubble, aksesori beda tiap peran", palette: { bg: "#FFF4E4", text: "#3A2A20", brand: "#6E8B3D" }, design: mascot() },
   { id: "sticky", name: "Kertas Tempel", tagline: "Catatan kuning miring, nama di selotip", palette: { bg: "#F6DF6B", text: "#2B2418", brand: "#F6DF6B", accent: "#2E4A9E" }, design: sticky() },
   { id: "ticket", name: "Tiket", tagline: "Header dan isi dipisah garis sobek, stub ungu menebal per peran", palette: { bg: "#FBF3E4", text: "#2A2118", brand: "#5E44A0" }, design: ticket() },
   { id: "comic", name: "Komik", tagline: "Balon ucapan berekor ke avatar, Super Chat jadi kotak narasi", palette: { bg: "#FFFFFF", text: "#111111", brand: "#C8281F" }, design: comic() },

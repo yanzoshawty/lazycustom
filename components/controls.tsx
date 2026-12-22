@@ -225,12 +225,14 @@ export function ToggleField({ label, hint, checked, onChange }: ToggleProps) {
 interface SelectProps<T extends string> {
   label: string;
   value: T;
-  options: Array<{ value: T; label: string }>;
+  /** `group` mengelompokkan opsi dalam optgroup, urut kemunculan. */
+  options: Array<{ value: T; label: string; group?: string }>;
   onChange: (value: T) => void;
 }
 
 export function SelectField<T extends string>({ label, value, options, onChange }: SelectProps<T>) {
   const id = useId();
+  const groups = options.some((o) => o.group) ? [...new Set(options.map((o) => o.group ?? ""))] : null;
   return (
     <div className="grid gap-1.5">
       <label htmlFor={id} className="text-sm font-medium text-ink">
@@ -243,11 +245,21 @@ export function SelectField<T extends string>({ label, value, options, onChange 
           onChange={(e) => onChange(e.target.value as T)}
           className="h-11 w-full cursor-pointer appearance-none rounded-field border border-line-strong bg-surface pl-3 pr-10 text-sm text-ink"
         >
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
+          {groups
+            ? groups.map((g) => (
+                <optgroup key={g} label={g}>
+                  {options.filter((o) => o.group === g).map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))
+            : options.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
         </select>
         <CaretDown
           size={16}

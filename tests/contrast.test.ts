@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { demoDesign } from "@/components/landing/demo-design";
-import { ART_FUR_COLORS, artColors } from "@/lib/design/art";
+import { ART_BODY_TONES, ART_FAMILIES, artColors, artFamily } from "@/lib/design/art";
 import { contrastRatio, hexToRgb } from "@/lib/color";
-import type { Design, Fill, Surface } from "@/lib/design/model";
+import { ART_IDS, type Design, type Fill, type Surface } from "@/lib/design/model";
 import { TEMPLATES } from "@/lib/design/templates";
 
 const stops = (f: Fill) => (f.mode === "gradient" ? [f.color, f.color2] : [f.color]);
@@ -132,9 +132,31 @@ describe("palet template", () => {
     expect(offPalette(designColors(design), anchorsOf(palette))).toEqual([]);
   });
 
-  it.each(TEMPLATES)("$id: aksesori art memakai palet template, hanya bulu yang boleh di luar", ({ palette, design }) => {
-    const extra = designArts(design).flatMap((id) => artColors(id).filter((c) => !ART_FUR_COLORS.includes(c)));
+  it.each(TEMPLATES)("$id: aksesori art memakai palet template, hanya nada tubuh keluarga maskot yang boleh di luar", ({ palette, design }) => {
+    const extra = designArts(design).flatMap((id) => artColors(id).filter((c) => !ART_BODY_TONES[artFamily(id)].includes(c)));
     expect(offPalette(extra, anchorsOf(palette))).toEqual([]);
+  });
+
+  // Semua 16 art, termasuk yang tidak dipasang template, harus cocok dengan palet template Maskot.
+  const mascot = TEMPLATES.find((t) => t.id === "mascot")!;
+  it.each(ART_IDS)("art %s: selain nada tubuh keluarganya, semua warna dari palet template Maskot dan paling banyak 3 kelompok hue", (id) => {
+    const colors = artColors(id);
+    expect(offPalette(colors.filter((c) => !ART_BODY_TONES[artFamily(id)].includes(c)), anchorsOf(mascot.palette))).toEqual([]);
+    const groups: number[] = [];
+    for (const h of colors.map(hue)) if (h !== null && !groups.some((g) => gapDeg(g, h) <= 20)) groups.push(h);
+    expect(groups.length).toBeLessThanOrEqual(3);
+  });
+
+  // Nada tubuh: satu warna alami per keluarga (dasar, bayangan, sorot), diredam supaya tidak jadi palet permen.
+  it.each(ART_FAMILIES)("maskot %s: paling banyak 3 nada tubuh, semuanya redup, satu hue", (f) => {
+    const tones = ART_BODY_TONES[f];
+    expect(tones.length).toBeLessThanOrEqual(3);
+    for (const c of tones) {
+      const rgb = hexToRgb(c);
+      expect((Math.max(...rgb) - Math.min(...rgb)) / 255, c).toBeLessThanOrEqual(0.4);
+    }
+    const hues = tones.map(hue).filter((h): h is number => h !== null);
+    for (const h of hues) expect(gapDeg(h, hues[0])).toBeLessThanOrEqual(15);
   });
 
   it("art kucing benar-benar diuji (template Kucing memakai keempat kucing)", () => {

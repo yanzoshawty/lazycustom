@@ -1,0 +1,46 @@
+{
+  "model": "/landing/3d/herald.glb",
+  "compression": "EXT_meshopt_compression (GLTFLoader.setMeshoptDecoder, three/examples/jsm/libs/meshopt_decoder.module.js)",
+  "units": "metres, glTF +Y up, character faces +Z",
+  "scale": { "height": 1.8, "groundY": 0, "origin": "between the feet" },
+  "materials": {
+    "M_herald_body": "flat colours in COLOR_0 (sRGB site tokens); replace with MeshToonMaterial({ vertexColors: true }) and a 3-step gradientMap",
+    "M_herald_outline": "inverted-hull ink #292919, front faces only (doubleSided false); render unlit, COLOR_0 is white here"
+  },
+  "bindPose": "A-pose with the hand scroll visible; start idle on load so it never shows",
+  "clips": [
+    { "name": "idle", "duration": 3.0, "loop": true },
+    { "name": "trumpet_raise", "duration": 1.2, "loop": false, "next": "trumpet_hold" },
+    { "name": "trumpet_hold", "duration": 2.0, "loop": true },
+    { "name": "scroll_read", "duration": 2.0, "loop": false, "next": "scroll_hold" },
+    { "name": "scroll_hold", "duration": 2.0, "loop": true },
+    { "name": "present", "duration": 1.0, "loop": false, "next": "present_hold" },
+    { "name": "present_hold", "duration": 2.0, "loop": true },
+    { "name": "look_left", "duration": 0.033, "additive": true, "referenceClip": "idle", "referenceFrame": 0, "note": "head toward screen-left" },
+    { "name": "look_right", "duration": 0.033, "additive": true, "referenceClip": "idle", "referenceFrame": 0, "note": "head toward screen-right" },
+    { "name": "wave", "duration": 1.5, "loop": false, "next": "idle" }
+  ],
+  "fps": 30,
+  "lookBones": ["head", "neck"],
+  "propBones": {
+    "trumpet": "trumpet",
+    "scrollInHand": "scroll_hand (scaled 0.001 when hidden)",
+    "scrollOnBelt": "scroll_belt (scaled 0.001 when hidden)"
+  },
+  "camera": {
+    "type": "perspective",
+    "fovVertical": 28,
+    "aspect": 0.75,
+    "position": [2.462, 0.734, 3.517],
+    "target": [0, 0.98, 0],
+    "note": "same camera as the posters: 3/4 front from the character's left, slightly low"
+  },
+  "posters": {
+    "default": "/landing/3d/herald-poster.webp",
+    "trumpet": "/landing/3d/herald-poster-trumpet.webp",
+    "scroll": "/landing/3d/herald-poster-scroll.webp",
+    "present": "/landing/3d/herald-poster-present.webp",
+    "size": [1200, 1600],
+    "background": "transparent"
+  }
+}

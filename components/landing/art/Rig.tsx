@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { gsap } from "gsap";
 
 /**
- * Lapisan rig tokoh: satu tokoh = pohon sendi bernama, tiap sendi punya titik putar (pivot). Isi sendi boleh
- * grup SVG (Figure.tsx) atau gambar bagian (WebP beralfa dari spesifikasi JSON). Animasi hanya memakai nama
- * sendi lewat `findRig(...).joint(nama)`, tidak pernah selector ke isi SVG, jadi kedua jenis isi bisa ditukar.
+ * Lapisan rig tokoh: satu tokoh = pohon sendi bernama, tiap sendi punya titik putar (pivot). Isi sendi berupa
+ * grup SVG (Figure.tsx). Animasi hanya memakai nama sendi lewat `findRig(...).joint(nama)`, tidak pernah selector
+ * ke isi SVG.
  *
  * Pivot ditulis ke `data-svg-origin`: GSAP membacanya sebagai svgOrigin saat pertama mengurai transform, jadi
  * semua tween (idle, kursor, scroll) di sendi yang sama berputar di titik yang sama tanpa gsap.set dulu.
@@ -31,59 +31,6 @@ export function Rig({ name, facing = "side", children }: { name: string; facing?
     <g data-rig={name} data-facing={facing}>
       {children}
     </g>
-  );
-}
-
-/** Satu bagian gambar. pivot = titik putar di piksel bagian itu; at = letak pivot itu di piksel induknya. */
-export type RigPart = {
-  name: string;
-  image: string;
-  size: Pivot;
-  pivot: Pivot;
-  parent: string | null;
-  at?: Pivot;
-  /** Urutan terhadap induk: negatif digambar di belakang induk, nol/positif di depan. */
-  z: number;
-  /** Pose diam (derajat) di sekitar pivot, ikut diwarisi anak. */
-  rotate?: number;
-  /** Bagian pengganti yang awalnya tersembunyi (misal gulungan tertutup); dimunculkan lewat opacity. */
-  hidden?: boolean;
-};
-export type RigSpec = { name: string; facing?: string; parts: readonly RigPart[] };
-
-/**
- * Rig dari gambar bagian. Koordinat ruang rig = piksel lembar dengan pivot akar di (0, 0). Tanpa JS gambar
- * tetap tersusun utuh dalam pose diam. onError dipanggil sekali bila ada bagian yang gagal dimuat.
- */
-export function ImageRig({ spec, base, onError }: { spec: RigSpec; base: string; onError?: () => void }) {
-  const kids = (name: string) => spec.parts.filter((p) => p.parent === name).sort((a, b) => a.z - b.z);
-  const root = spec.parts.find((p) => p.parent === null);
-  if (!root) return null;
-  // pos = letak pivot bagian di ruang rig. Anak tidak diberi transform posisi: koordinat gambar sudah absolut.
-  const part = (p: RigPart, pos: Pivot): ReactNode => {
-    const x = pos[0] - p.pivot[0];
-    const y = pos[1] - p.pivot[1];
-    const children = kids(p.name);
-    const place = (c: RigPart) => part(c, [x + (c.at?.[0] ?? 0), y + (c.at?.[1] ?? 0)]);
-    const body = (
-      <>
-        {children.filter((c) => c.z < 0).map((c) => <g key={c.name}>{place(c)}</g>)}
-        <image href={`${base}/${p.image}`} x={x} y={y} width={p.size[0]} height={p.size[1]} onError={onError} />
-        {children.filter((c) => c.z >= 0).map((c) => <g key={c.name}>{place(c)}</g>)}
-      </>
-    );
-    return (
-      <Joint name={p.name} pivot={pos} hidden={p.hidden}>
-        {p.rotate ? <g transform={`rotate(${p.rotate} ${pos[0]} ${pos[1]})`}>{body}</g> : body}
-      </Joint>
-    );
-  };
-  return (
-    <Rig name={spec.name} facing={spec.facing === "front" ? "front" : "side"}>
-      <Joint name="body" pivot={[0, 0]}>
-        {part(root, [0, 0])}
-      </Joint>
-    </Rig>
   );
 }
 

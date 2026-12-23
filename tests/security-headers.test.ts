@@ -1,14 +1,15 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-async function headersFor(env: "production" | "development"): Promise<Record<string, string>> {
+/** Header efektif untuk path: aturan yang cocok belakangan menimpa kunci yang sama (perilaku Next.js). */
+async function headersFor(env: "production" | "development", path = "/editor"): Promise<Record<string, string>> {
   vi.resetModules();
   vi.stubEnv("NODE_ENV", env);
   const config = (await import("@/next.config")).default;
   const rules = await config.headers!();
-  expect(rules).toHaveLength(1);
   expect(rules[0].source).toBe("/(.*)");
-  return Object.fromEntries(rules[0].headers.map((h) => [h.key, h.value]));
+  const match = rules.filter((r) => r.source === "/(.*)" || r.source === path);
+  return Object.fromEntries(match.flatMap((r) => r.headers.map((h) => [h.key, h.value])));
 }
 
 afterEach(() => vi.unstubAllEnvs());
@@ -52,6 +53,15 @@ describe("header keamanan produksi", () => {
       expect(s).not.toContain("'unsafe-eval'");
       expect(s).not.toMatch(/https?:/);
       expect(s).not.toContain("*");
+    });
+
+    it("wasm-unsafe-eval (dekoder meshopt herald) hanya di landing, selain itu kebijakan sama", async () => {
+      const landing = (await headersFor("production", "/"))["Content-Security-Policy"];
+      const editor = (await headersFor("production", "/editor"))["Content-Security-Policy"];
+      expect(landing).toContain("'wasm-unsafe-eval'");
+      expect(landing).not.toContain("'unsafe-eval'");
+      expect(editor).not.toContain("wasm-unsafe-eval");
+      expect(landing.replace(" 'wasm-unsafe-eval'", "")).toBe(editor);
     });
 
     it("membatasi koneksi jaringan ke asal sendiri", async () => {

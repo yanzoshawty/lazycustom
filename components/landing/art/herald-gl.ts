@@ -1,4 +1,4 @@
-// Renderer Three.js untuk pembawa pengumuman 3D di hero. Hanya dimuat lewat import() dinamis dari HeroHerald,
+// Renderer Three.js untuk pembawa pengumuman 3D di hero. Hanya dimuat lewat import() dinamis dari HeraldDriver,
 // jadi tidak pernah masuk first load "/". Impor bernama saja supaya tree-shaking membuang sisa three.
 import {
   AmbientLight,
@@ -29,7 +29,7 @@ export type HeraldGL = {
   setHot: (hot: boolean) => void;
   /** Posisi kursor relatif art, -1..1. */
   setLook: (nx: number, ny: number) => void;
-  /** Kemajuan scroll hero 0..1 (dari ScrollTrigger). */
+  /** Kemajuan scroll hero 0..1 (dari scrollProgress di herald-state). */
   setScroll: (p: number) => void;
   dispose: () => void;
 };
@@ -38,13 +38,39 @@ type Opts = { signal: AbortSignal; onFirstFrame: () => void; onLost: () => void 
 
 const INK = 0x292919;
 const DEG = Math.PI / 180;
-// Lampu: ambient sejuk + matahari sedikit hangat, jumlahnya 1 (dalam satuan PI) supaya sisi terang = warna token
-// persis dan bayangan condong biru. Toon: tiga anak tangga 0.25 / 0.6 / 1 (0.59, 0.78, 1.0 dari warna token).
+// Lampu: ambient sejuk + matahari sedikit hangat, jumlahnya 1 per kanal (dalam satuan PI) supaya sisi terang = warna
+// token persis dan bayangan condong biru. Toon: tiga anak tangga 0.25 / 0.6 / 1 (0.59, 0.78, 1.0 dari warna token).
 const AMBIENT = 0.45;
 const SUN = 0.55;
+const AMBIENT_COLOR = [0.86, 0.93, 1];
+const SUN_COLOR = [1, 0.949, 0.897];
+// 1.115 = 1 / 0.897: kanal biru matahari dinaikkan ke 1, lalu tiap kanal ambient*0.45 + matahari*1.115*0.55 = 1.0
+// (R 0.387 + 0.613, G 0.419 + 0.582, B 0.45 + 0.55). Dites di landing-herald.test.tsx.
+export const SUN_GAIN = 1 / SUN_COLOR[2];
+export const LIGHT_SUM = AMBIENT_COLOR.map((a, i) => a * AMBIENT + SUN_COLOR[i] * SUN_GAIN * SUN);
 const RAMP = [64, 153, 255];
+// Batas frame: idle yang pelan tidak perlu 144 fps di monitor cepat. Batas 60 (bukan 45) supaya layar 60 Hz tidak
+// turun ke 30 fps; di 120/144 Hz hasilnya sekitar 48 sampai 60 fps.
+export const MIN_FRAME_MS = 1000 / 60;
 
 const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+/**
+ * Warna garis: tinta di tema terang; di tema gelap --line-strong, karena sepatu dan tinta sama dengan --bg gelap.
+ * Menggantikan drop-shadow CSS di atas kanvas, yang diukur memakan ~0.2 s CPU proses GPU per 5 s animasi.
+ */
+export function outlineColor(): string | number {
+  const root = document.documentElement;
+  if (!root.classList.contains("dark")) return INK;
+  return getComputedStyle(root).getPropertyValue("--line-strong").trim() || "#7d7d6b";
+}
+
+/** Material pengganti untuk satu material GLB (dites dengan fixture). */
+export function bodyOrOutline(old: Material, gradientMap: DataTexture): Material {
+  return old.name === "M_herald_outline"
+    ? new MeshBasicMaterial({ color: outlineColor() })
+    : new MeshToonMaterial({ vertexColors: true, gradientMap, side: old.side });
+}
 
 function freeModel(root: Object3D) {
   root.traverse((o) => {
@@ -75,9 +101,9 @@ export async function startHerald(canvas: HTMLCanvasElement, { signal, onFirstFr
   const camera = new PerspectiveCamera(cam.fovVertical, manifest.posters.size[0] / manifest.posters.size[1], 0.1, 50);
   camera.position.fromArray(cam.position);
   camera.lookAt(new Vector3().fromArray(cam.target));
-  const sun = new DirectionalLight(new Color(1, 0.949, 0.897), SUN * 1.115 * Math.PI);
+  const sun = new DirectionalLight(new Color().fromArray(SUN_COLOR), SUN * SUN_GAIN * Math.PI);
   sun.position.set(cam.position[0] + 1.5, cam.position[1] + 3, cam.position[2] + 1);
-  scene.add(new AmbientLight(new Color(0.86, 0.93, 1), AMBIENT * Math.PI), sun);
+  scene.add(new AmbientLight(new Color().fromArray(AMBIENT_COLOR), AMBIENT * Math.PI), sun);
 
   const gradient = new DataTexture(new Uint8Array(RAMP), RAMP.length, 1, RedFormat);
   gradient.minFilter = gradient.magFilter = NearestFilter;
@@ -138,10 +164,9 @@ export async function startHerald(canvas: HTMLCanvasElement, { signal, onFirstFr
       const m = o as Mesh;
       if (!m.isMesh) return;
       const old = m.material as Material;
-      // Badan: warna verteks (token situs) dengan ramp toon; garis: hull terbalik tinta tanpa cahaya.
-      const next = old.name === "M_herald_outline"
-        ? new MeshBasicMaterial({ color: INK })
-        : new MeshToonMaterial({ vertexColors: true, gradientMap: gradient });
+      // Badan: warna verteks (token situs) dengan ramp toon, dua sisi seperti di GLB (panji, bulu, gulungan tipis);
+      // garis: hull terbalik tinta tanpa cahaya.
+      const next = bodyOrOutline(old, gradient);
       materials.push(next);
       old.dispose();
       m.material = next;
@@ -184,6 +209,8 @@ export async function startHerald(canvas: HTMLCanvasElement, { signal, onFirstFr
     let trumpet: TrumpetState = { phase: "off", t: 0 };
     let visible = true, last = performance.now(), first = true;
     const up = new Vector3(0, 1, 0);
+    // lookAt mengubah quaternion sesudah matrixWorld terakhir dihitung: perbarui dulu, kalau tidak "kanan" = sumbu X dunia.
+    camera.updateMatrixWorld();
     const right = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
     const q = new Quaternion(), pq = new Quaternion(), axis = new Vector3();
     // Putar tulang di ruang dunia (sumbu dunia diubah ke ruang induk), supaya arah tidak bergantung sumbu tulang.
@@ -202,6 +229,7 @@ export async function startHerald(canvas: HTMLCanvasElement, { signal, onFirstFr
 
     const tick = () => {
       const now = performance.now();
+      if (!first && now - last < MIN_FRAME_MS - 1) return;
       // Batas 0.1 s: sesudah tab tersembunyi atau frame macet tidak ada lompatan besar.
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
@@ -250,7 +278,14 @@ export async function startHerald(canvas: HTMLCanvasElement, { signal, onFirstFr
     const ro = new ResizeObserver(size);
     ro.observe(canvas);
     document.addEventListener("visibilitychange", sync);
+    // Tema berganti: warna garis ikut (lihat outlineColor).
+    const theme = new MutationObserver(() => {
+      const c = outlineColor();
+      materials.forEach((m) => { if (m instanceof MeshBasicMaterial) m.color.set(c); });
+    });
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     cleanups.push(() => {
+      theme.disconnect();
       io.disconnect();
       ro.disconnect();
       document.removeEventListener("visibilitychange", sync);

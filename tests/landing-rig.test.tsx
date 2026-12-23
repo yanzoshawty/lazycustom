@@ -10,7 +10,7 @@ import { HeroArt } from "@/components/landing/art/HeroArt";
 import { InstallCableArt } from "@/components/landing/art/InstallCableArt";
 import { RolesArt } from "@/components/landing/art/RolesArt";
 import { TemplatesArt } from "@/components/landing/art/TemplatesArt";
-import { findRig, IDLE_MAX_DEG, ImageRig, lookAngle, LOOK_MAX_DEG, type RigSpec } from "@/components/landing/art/Rig";
+import { findRig, IDLE_MAX_DEG, lookAngle, LOOK_MAX_DEG } from "@/components/landing/art/Rig";
 import { useArtMotion } from "@/components/landing/art/useArtMotion";
 
 /** Render lalu jalankan setTimeout yang tertunda: art menandai diri "dekat layar" di task terpisah. */
@@ -58,37 +58,25 @@ afterEach(() => vi.unstubAllGlobals());
 
 const tweens = () => gsap.globalTimeline.getChildren(false, true, true).length;
 
-// Rig kecil dari gambar: nama sendi sama dengan tokoh SVG, jadi animasi yang sama harus bekerja di keduanya.
-const MINI: RigSpec = {
-  name: "img",
-  parts: [
-    { name: "torso", image: "torso.webp", size: [40, 60], pivot: [20, 60], parent: null, z: 0 },
-    { name: "head", image: "head.webp", size: [20, 24], pivot: [10, 24], parent: "torso", at: [20, 4], z: 1 },
-    { name: "upperArmR", image: "arm.webp", size: [10, 30], pivot: [5, 4], parent: "torso", at: [36, 8], z: -1 },
-  ],
-};
 const JOINTS = ["body", "torso", "head", "upperArmR"];
 
 function Pair({ react }: { react?: boolean }) {
   const root = useRef<SVGSVGElement>(null);
   useArtMotion(root, null, {
-    scrub: (tl, _q, rig) => ["svg", "img"].forEach((n) => tl.from(rig(n)!.joint("upperArmR"), { rotation: 20 }, 0)),
-    react: react ? (tl, rig) => ["svg", "img"].forEach((n) => tl.to(rig(n)!.joint("upperArmR"), { rotation: -30 }, 0)) : undefined,
+    scrub: (tl, _q, rig) => tl.from(rig("svg")!.joint("upperArmR"), { rotation: 20 }, 0),
+    react: react ? (tl, rig) => tl.to(rig("svg")!.joint("upperArmR"), { rotation: -30 }, 0) : undefined,
   });
   return (
     <svg ref={root} viewBox="0 0 200 100">
       <Figure name="svg" x={40} y={100} coat="var(--bg)" hat="cap" near={{ d: "M6 -71Q12 -56 9 -43", hand: [9, -43] }} />
-      <g transform="translate(140 100)">
-        <ImageRig spec={MINI} base="/x" />
-      </g>
     </svg>
   );
 }
 
-describe("rig: SVG dan gambar berperilaku sama", () => {
+describe("rig SVG", () => {
   it("nama sendi dan pivot tersedia di kedua rig", () => {
     const { container, unmount } = render(<Pair />);
-    for (const n of ["svg", "img"]) {
+    for (const n of ["svg"]) {
       const rig = findRig(container, n)!;
       for (const j of JOINTS) expect(rig.joint(j)?.getAttribute("data-svg-origin"), `${n}.${j}`).toMatch(/^-?[\d.]+ -?[\d.]+$/);
       // Sendi tidak punya transform sendiri: GSAP memegang seluruh transform-nya.
@@ -101,7 +89,7 @@ describe("rig: SVG dan gambar berperilaku sama", () => {
     setMotion(true);
     const base = tweens();
     const { container, unmount } = render(<Pair />);
-    for (const n of ["svg", "img"]) {
+    for (const n of ["svg"]) {
       const rig = findRig(container, n)!;
       expect(gsap.getTweensOf(rig.joint("torso")).length, n).toBeGreaterThan(0);
       expect(gsap.getTweensOf(rig.joint("upperArmR")).length, n).toBeGreaterThan(0);
@@ -117,7 +105,7 @@ describe("rig: SVG dan gambar berperilaku sama", () => {
     const { container, unmount } = render(<Pair />);
     expect(ScrollTrigger.getAll()).toHaveLength(0);
     expect(tweens()).toBe(base);
-    for (const n of ["svg", "img"]) expect(gsap.getTweensOf(findRig(container, n)!.joint("torso"))).toHaveLength(0);
+    for (const n of ["svg"]) expect(gsap.getTweensOf(findRig(container, n)!.joint("torso"))).toHaveLength(0);
     unmount();
   });
 
@@ -134,7 +122,7 @@ describe("rig: SVG dan gambar berperilaku sama", () => {
   it("idle dijeda saat art di luar layar atau tab tersembunyi, jalan lagi saat terlihat", () => {
     setMotion(true);
     const { container, unmount } = render(<Pair />);
-    const idle = gsap.getTweensOf(findRig(container, "img")!.joint("torso"))[0].parent as gsap.core.Timeline;
+    const idle = gsap.getTweensOf(findRig(container, "svg")!.joint("torso"))[0].parent as gsap.core.Timeline;
     const seen = idleObserver(container.querySelector("svg")!);
     seen.set(false);
     expect(idle.paused()).toBe(true);
@@ -155,7 +143,7 @@ describe("rig: SVG dan gambar berperilaku sama", () => {
     const { container, unmount } = render(<Pair react />);
     const svg = container.querySelector("svg")!;
     svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON() {} });
-    const arm = findRig(container, "img")!.joint("upperArmR");
+    const arm = findRig(container, "svg")!.joint("upperArmR");
     const reaction = gsap.getTweensOf(arm).map((t) => t.parent as gsap.core.Timeline).find((tl) => tl.vars.paused)!;
     expect(reaction.paused()).toBe(true);
     fireEvent.pointerMove(window, { clientX: 100, clientY: 50 });
@@ -170,7 +158,7 @@ describe("rig: SVG dan gambar berperilaku sama", () => {
     const add = vi.spyOn(window, "addEventListener");
     const { container, unmount } = render(<Pair react />);
     expect(add.mock.calls.some(([type]) => type === "pointermove")).toBe(false);
-    const arm = findRig(container, "img")!.joint("upperArmR");
+    const arm = findRig(container, "svg")!.joint("upperArmR");
     expect(gsap.getTweensOf(arm).some((t) => (t.parent as gsap.core.Timeline | null)?.vars.paused)).toBe(false);
     add.mockRestore();
     unmount();
@@ -181,7 +169,7 @@ describe("rig: SVG dan gambar berperilaku sama", () => {
     const { container, unmount } = render(<Pair />);
     const svg = container.querySelector("svg")!;
     svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON() {} });
-    const heads = ["svg", "img"].map((n) => findRig(container, n)!.joint("head")!);
+    const heads = ["svg"].map((n) => findRig(container, n)!.joint("head")!);
     // Selesaikan tween quickTo "look" seketika (jsdom tidak memajukan waktu GSAP).
     const settle = () => gsap.globalTimeline.getChildren(true, true, false)
       .filter((t) => (t as gsap.core.Tween).targets().some((o) => o && typeof o === "object" && "look" in o))

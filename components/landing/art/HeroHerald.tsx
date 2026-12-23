@@ -13,7 +13,8 @@ const HeraldDriver = lazy(() => import("./HeraldDriver"));
 /** Poster pertama dan rasio kotaknya; dites sama dengan herald.manifest.json (posters.default, posters.size). */
 export const POSTER_SRC = "/landing/3d/herald-poster.webp";
 export const POSTER_ASPECT = "aspect-[3/4]";
-// Lebar kotak di Hero: w-40, sm:w-48, lg:w-64.
+// Lebar kotak dan sizes poster ditulis berdampingan supaya tetap sama.
+const WIDTH = "w-40 sm:w-48 lg:w-64";
 const SIZES = "(min-width: 1024px) 256px, (min-width: 640px) 192px, 160px";
 
 /** "on" tampil; "off" disembunyikan untuk poster lain; "under" disembunyikan sesudah kanvas selesai memudar masuk. */
@@ -53,7 +54,7 @@ export function HeroHerald({ className = "" }: { className?: string }) {
   const [svg, setSvg] = useState(false);
 
   return (
-    <div ref={box} className={`relative ${POSTER_ASPECT} ${className}`}>
+    <div ref={box} className={`relative ${POSTER_ASPECT} ${WIDTH} ${className}`}>
       {svg ? (
         <HeroArt className="absolute inset-x-0 bottom-0" />
       ) : (
@@ -69,7 +70,8 @@ export function HeroHerald({ className = "" }: { className?: string }) {
             alt=""
             sizes={SIZES}
             onError={() => setSvg(true)}
-            className={`object-contain transition-opacity duration-300 ${poster === "on" ? "opacity-100" : "opacity-0"} ${poster === "under" ? "delay-500" : ""}`}
+            // Kembali ke "on" (konteks hilang, pose idle lagi) tanpa transisi: kotak tidak pernah kosong. Memudar keluar tetap halus.
+            className={`object-contain ${poster === "on" ? "opacity-100" : "opacity-0 transition-opacity duration-300"} ${poster === "under" ? "delay-500" : ""}`}
           />
           {ready && (
             <Suspense fallback={null}>

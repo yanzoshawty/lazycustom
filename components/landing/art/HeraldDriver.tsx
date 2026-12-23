@@ -136,6 +136,14 @@ export default function HeraldDriver({ box, setPoster, Img, sizes }: Props) {
         apply.current();
       }
     };
+    // Pointer keluar jendela, jendela kehilangan fokus, atau tab disembunyikan: terompet turun, kepala lurus lagi.
+    const onLeave = (e: Event) => {
+      if (e.type === "pointerout" && (e as PointerEvent).relatedTarget) return;
+      gl.current?.setLook(0, 0);
+      if (!s.hot || s.focused) return;
+      s.hot = false;
+      apply.current();
+    };
     // Fokus keyboard di hero memicu reaksi yang sama, tanpa bergantung pada hover (juga di layar sentuh).
     const area = el.closest("section") ?? el.parentElement;
     const onFocus = () => {
@@ -150,7 +158,12 @@ export default function HeraldDriver({ box, setPoster, Img, sizes }: Props) {
     onScroll();
     addEventListener("scroll", onScroll, { passive: true });
     addEventListener("resize", onScroll, { passive: true });
-    if (fine) addEventListener("pointermove", onMove, { passive: true });
+    if (fine) {
+      addEventListener("pointermove", onMove, { passive: true });
+      document.addEventListener("pointerout", onLeave);
+      addEventListener("blur", onLeave);
+      document.addEventListener("visibilitychange", onLeave);
+    }
     area?.addEventListener("focusin", onFocus);
     area?.addEventListener("focusout", onBlur);
     return () => {
@@ -158,6 +171,9 @@ export default function HeraldDriver({ box, setPoster, Img, sizes }: Props) {
       removeEventListener("scroll", onScroll);
       removeEventListener("resize", onScroll);
       removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerout", onLeave);
+      removeEventListener("blur", onLeave);
+      document.removeEventListener("visibilitychange", onLeave);
       area?.removeEventListener("focusin", onFocus);
       area?.removeEventListener("focusout", onBlur);
       apply.current = () => {};
@@ -169,7 +185,8 @@ export default function HeraldDriver({ box, setPoster, Img, sizes }: Props) {
     <>
       {mode === "poster" && extra &&
         (Object.keys(ALT) as Array<keyof typeof ALT>).map((k) => (
-          <Img key={k} src={ALT[k]} fill alt="" sizes={sizes} className={`${fade} ${shown === k ? "opacity-100" : "opacity-0"}`} />
+          // Satu poster lain gagal dimuat: kembali ke poster idle saja, jangan pernah kotak kosong.
+          <Img key={k} src={ALT[k]} fill alt="" sizes={sizes} onError={() => setExtra(false)} className={`${fade} ${shown === k ? "opacity-100" : "opacity-0"}`} />
         ))}
       {mode === "gl" && (
         <canvas

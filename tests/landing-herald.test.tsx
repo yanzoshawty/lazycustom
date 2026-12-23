@@ -116,8 +116,8 @@ describe("herald.glb, manifest, dan kode memakai nama yang sama", () => {
     for (const b of manifest.lookBones) expect(nodes).toContain(b);
     expect(json.materials.map((m) => m.name).sort()).toEqual(["M_herald_body", "M_herald_outline"]);
   });
-  it("kompresi yang dibutuhkan GLB hanya meshopt (renderer memasang MeshoptDecoder, tanpa Draco)", () => {
-    for (const e of json.extensionsRequired ?? []) expect(e).toMatch(/meshopt/i);
+  it("GLB dikompres meshopt dan hanya itu (renderer memasang MeshoptDecoder, tanpa Draco)", () => {
+    expect(json.extensionsRequired).toEqual(["EXT_meshopt_compression"]);
   });
   it("poster dan rasio kotak di cangkang sama dengan manifest", async () => {
     const { POSTER_SRC, POSTER_ASPECT } = await import("@/components/landing/art/HeroHerald");
@@ -150,6 +150,27 @@ describe("three hanya lewat import() dinamis", () => {
 const start = vi.fn();
 vi.mock("@/components/landing/art/herald-gl", () => ({ startHerald: (...a: unknown[]) => start(...a) }));
 
+// herald-gl asli (lewat importActual) memakai renderer palsu dan loader palsu; sisa three asli.
+const gl = vi.hoisted(() => ({ renderers: [] as Array<Record<string, ReturnType<typeof vi.fn>>>, load: null as null | (() => Promise<unknown>) }));
+vi.mock("three", async (orig) => {
+  const three = await orig<typeof import("three")>();
+  class FakeRenderer {
+    extensions = { has: () => false };
+    setPixelRatio = vi.fn(); setClearColor = vi.fn(); setSize = vi.fn(); render = vi.fn(); compile = vi.fn();
+    compileAsync = vi.fn(); setAnimationLoop = vi.fn(); dispose = vi.fn(); forceContextLoss = vi.fn();
+    constructor({ canvas }: { canvas: HTMLCanvasElement }) {
+      // Sama dengan r188: tanpa konteks WebGL2 konstruktor melempar.
+      if (!canvas.getContext("webgl2")) throw new Error("no webgl2");
+      gl.renderers.push(this as unknown as Record<string, ReturnType<typeof vi.fn>>);
+    }
+  }
+  return { ...three, WebGLRenderer: FakeRenderer };
+});
+vi.mock("three/addons/loaders/GLTFLoader.js", () => ({
+  GLTFLoader: class { setMeshoptDecoder() { return this; } loadAsync() { return gl.load!(); } },
+}));
+vi.mock("three/addons/libs/meshopt_decoder.module.js", () => ({ MeshoptDecoder: {} }));
+
 class IO {
   cb: IntersectionObserverCallback;
   constructor(cb: IntersectionObserverCallback) { this.cb = cb; }
@@ -157,8 +178,9 @@ class IO {
   disconnect() {}
   unobserve() {}
 }
+// "reduce)" dan bukan "reduce": FINE_POINTER_QUERY memuat "prefers-reduced-motion: no-preference".
 const media = (reduce: boolean, fine = true) => (q: string) => ({
-  matches: (q.includes("reduce") ? reduce : true) && (q.includes("no-preference") ? !reduce : true) && (q.includes("pointer") ? fine : true),
+  matches: (q.includes("reduce)") ? reduce : true) && (q.includes("no-preference") ? !reduce : true) && (q.includes("pointer") ? fine : true),
   media: q,
   addEventListener: () => undefined,
   removeEventListener: () => undefined,
@@ -282,7 +304,9 @@ describe("HeroHerald", () => {
     await act(async () => { window.dispatchEvent(new Event("scroll")); });
     expect(container.querySelector("canvas")).toBeNull();
     expect(container.querySelectorAll("img")).toHaveLength(4);
+    // Poster idle kembali seketika (tanpa transisi), jadi tidak ada kotak kosong selama memudar.
     expect(container.querySelector("img")?.className).toContain("opacity-100");
+    expect(container.querySelector("img")?.className).not.toContain("transition");
   });
 
   it("StrictMode: pemasangan pertama dibatalkan sebelum renderer dibuat, hanya satu renderer hidup", async () => {
@@ -299,6 +323,15 @@ describe("HeroHerald", () => {
     expect(signals.every((s) => s.aborted)).toBe(true);
   });
 
+  it("startHerald asli dengan sinyal yang sudah dibatalkan (StrictMode) menolak sebelum membuat renderer", async () => {
+    const real = await vi.importActual<typeof import("@/components/landing/art/herald-gl")>("@/components/landing/art/herald-gl");
+    const ac = new AbortController();
+    ac.abort();
+    const n = gl.renderers.length;
+    await expect(real.startHerald(document.createElement("canvas"), { signal: ac.signal, onFirstFrame: vi.fn(), onLost: vi.fn() })).rejects.toThrow("aborted");
+    expect(gl.renderers.length).toBe(n);
+  });
+
   it("startHerald asli menolak saat getContext mengembalikan null (pemanggil lalu memakai poster)", async () => {
     const real = await vi.importActual<typeof import("@/components/landing/art/herald-gl")>("@/components/landing/art/herald-gl");
     const canvas = document.createElement("canvas");
@@ -308,11 +341,169 @@ describe("HeroHerald", () => {
     expect(opts.onFirstFrame).not.toHaveBeenCalled();
   });
 
+  const box100 = () => vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
+    { left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100, x: 0, y: 0, toJSON() {} } as DOMRect,
+  );
+  const shownSrc = (c: HTMLElement) => [...c.querySelectorAll("img")].find((i) => i.className.includes("opacity-100"))?.getAttribute("src") ?? "";
+  const move = (x: number, y: number) => act(async () => { window.dispatchEvent(new MouseEvent("pointermove", { clientX: x, clientY: y })); });
+  const leave = () => act(async () => { document.dispatchEvent(new MouseEvent("pointerout", { relatedTarget: null })); });
+
+  it("mouse (set poster): kursor dekat menaikkan terompet, keluar jendela menurunkannya lagi", async () => {
+    vi.stubGlobal("WebGL2RenderingContext", undefined);
+    const rect = box100();
+    const { container } = await mount();
+    await move(50, 50);
+    expect(shownSrc(container)).toContain(encodeURIComponent(manifest.posters.trumpet));
+    await leave();
+    expect(shownSrc(container)).toContain(encodeURIComponent(manifest.posters.default));
+    rect.mockRestore();
+  });
+
+  it("mouse (kanvas): arah kursor dan dekat dikirim ke renderer, keluar jendela mengembalikannya", async () => {
+    const h = { setHot: vi.fn(), setLook: vi.fn(), setScroll: vi.fn(), dispose: vi.fn() };
+    start.mockImplementation(async (_c: HTMLCanvasElement, o: { onFirstFrame: () => void }) => { o.onFirstFrame(); return h; });
+    const rect = box100();
+    await mount();
+    await move(100, 0);
+    expect(h.setLook).toHaveBeenLastCalledWith(0.5, -0.5);
+    expect(h.setHot).toHaveBeenLastCalledWith(true);
+    await leave();
+    expect(h.setLook).toHaveBeenLastCalledWith(0, 0);
+    expect(h.setHot).toHaveBeenLastCalledWith(false);
+    rect.mockRestore();
+  });
+
+  it("poster lain gagal dimuat: kembali ke poster idle, kotak tidak pernah kosong", async () => {
+    vi.stubGlobal("WebGL2RenderingContext", undefined);
+    const rect = box100();
+    const { container } = await mount();
+    await move(50, 50);
+    const trumpet = [...container.querySelectorAll("img")].find((i) => i.getAttribute("src")?.includes(encodeURIComponent(manifest.posters.trumpet)))!;
+    await act(async () => { trumpet.dispatchEvent(new Event("error")); });
+    expect(container.querySelectorAll("img")).toHaveLength(1);
+    expect(container.querySelector("img")?.className).toContain("opacity-100");
+    rect.mockRestore();
+  });
+
   it("poster gagal dimuat: tokoh SVG lama", async () => {
     vi.stubGlobal("matchMedia", media(true));
     const { container } = await mount();
     await act(async () => { container.querySelector("img")?.dispatchEvent(new Event("error")); });
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("svg [data-rig='herald']")).not.toBeNull();
+  });
+});
+
+describe("herald-gl asli: material, lampu, dan pembersihan", () => {
+  type Real = typeof import("@/components/landing/art/herald-gl");
+  const real = () => vi.importActual<Real>("@/components/landing/art/herald-gl");
+
+  it("badan tetap dua sisi seperti di GLB (panji dan bulu tipis tidak hilang); garis tetap MeshBasic", async () => {
+    const T = await import("three");
+    const { bodyOrOutline } = await real();
+    const tex = new T.DataTexture(new Uint8Array([255]), 1, 1, T.RedFormat);
+    const body = bodyOrOutline(new T.MeshStandardMaterial({ name: "M_herald_body", side: T.DoubleSide }), tex);
+    expect(body).toBeInstanceOf(T.MeshToonMaterial);
+    expect(body.side).toBe(T.DoubleSide);
+    expect(bodyOrOutline(new T.MeshStandardMaterial({ name: "M_herald_body" }), tex).side).toBe(T.FrontSide);
+    expect(bodyOrOutline(new T.MeshStandardMaterial({ name: "M_herald_outline" }), tex)).toBeInstanceOf(T.MeshBasicMaterial);
+  });
+
+  it("garis: tinta di tema terang, --line-strong di tema gelap (pengganti drop-shadow CSS di atas kanvas)", async () => {
+    const T = await import("three");
+    const { bodyOrOutline } = await real();
+    const tex = new T.DataTexture(new Uint8Array([255]), 1, 1, T.RedFormat);
+    const outline = () => (bodyOrOutline(new T.MeshStandardMaterial({ name: "M_herald_outline" }), tex) as InstanceType<typeof T.MeshBasicMaterial>).color.getHex();
+    expect(outline()).toBe(0x292919);
+    document.documentElement.classList.add("dark");
+    document.documentElement.style.setProperty("--line-strong", "#7d7d6b");
+    expect(outline()).toBe(0x7d7d6b);
+    document.documentElement.classList.remove("dark");
+    document.documentElement.style.removeProperty("--line-strong");
+  });
+
+  it("ambient + matahari = 1.0 di tiap kanal (sisi terang = warna token)", async () => {
+    const { LIGHT_SUM } = await real();
+    for (const c of LIGHT_SUM) expect(c).toBeCloseTo(1, 2);
+  });
+
+  /** Adegan GLB tiruan: dua mesh (badan, garis), tulang tolehan, dan setiap klip yang dipakai. */
+  async function fixture() {
+    const T = await import("three");
+    const scene = new T.Group();
+    const neck = new T.Bone(); neck.name = manifest.lookBones[1];
+    const head = new T.Bone(); head.name = manifest.lookBones[0];
+    scene.add(neck); neck.add(head);
+    const geos = [new T.BoxGeometry(), new T.BoxGeometry()];
+    scene.add(new T.Mesh(geos[0], new T.MeshStandardMaterial({ name: "M_herald_body", side: T.DoubleSide })));
+    scene.add(new T.Mesh(geos[1], new T.MeshStandardMaterial({ name: "M_herald_outline" })));
+    const animations = Object.values(CLIP).map((n) => new T.AnimationClip(n, 1, []));
+    geos.forEach((g) => vi.spyOn(g, "dispose"));
+    return { gltf: { scene, animations }, geos };
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal("IntersectionObserver", IO);
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => setTimeout(() => cb(performance.now()), 0));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const canvas = () => {
+    const c = document.createElement("canvas");
+    vi.spyOn(c, "getContext").mockReturnValue({} as RenderingContext);
+    return c;
+  };
+
+  it("dispose asli: loop berhenti, listener dilepas, geometri, material, tekstur dibuang, konteks dilepas", async () => {
+    const T = await import("three");
+    const { startHerald } = await real();
+    const { gltf, geos } = await fixture();
+    gl.load = async () => gltf;
+    const c = canvas();
+    const offCanvas = vi.spyOn(c, "removeEventListener");
+    const offDoc = vi.spyOn(document, "removeEventListener");
+    const toon = vi.spyOn(T.MeshToonMaterial.prototype, "dispose");
+    const basic = vi.spyOn(T.MeshBasicMaterial.prototype, "dispose");
+    const tex = vi.spyOn(T.DataTexture.prototype, "dispose");
+    const onFirstFrame = vi.fn();
+    const h = await startHerald(c, { signal: new AbortController().signal, onFirstFrame, onLost: vi.fn() });
+    const r = gl.renderers.at(-1)!;
+    expect(onFirstFrame).toHaveBeenCalledTimes(1);
+    expect(r.setAnimationLoop).toHaveBeenLastCalledWith(expect.any(Function));
+    h.dispose();
+    expect(r.setAnimationLoop).toHaveBeenLastCalledWith(null);
+    expect(offCanvas).toHaveBeenCalledWith("webglcontextlost", expect.any(Function));
+    expect(offDoc).toHaveBeenCalledWith("visibilitychange", expect.any(Function));
+    for (const g of geos) expect(g.dispose).toHaveBeenCalled();
+    expect(toon).toHaveBeenCalled();
+    expect(basic).toHaveBeenCalled();
+    expect(tex).toHaveBeenCalled();
+    expect(r.dispose).toHaveBeenCalledTimes(1);
+    expect(r.forceContextLoss).toHaveBeenCalledTimes(1);
+    h.dispose();
+    expect(r.forceContextLoss).toHaveBeenCalledTimes(1);
+    [toon, basic, tex, offDoc].forEach((s) => s.mockRestore());
+  });
+
+  it("GLB selesai dimuat sesudah unmount (abort): model langsung dibuang, renderer dilepas, tidak ada frame", async () => {
+    const { startHerald } = await real();
+    const { gltf, geos } = await fixture();
+    let finish: (v: unknown) => void = () => {};
+    let called = false;
+    gl.load = () => { called = true; return new Promise((res) => { finish = res; }); };
+    const ac = new AbortController();
+    const onFirstFrame = vi.fn();
+    const run = startHerald(canvas(), { signal: ac.signal, onFirstFrame, onLost: vi.fn() });
+    const r = gl.renderers.at(-1)!;
+    await vi.waitFor(() => expect(called).toBe(true));
+    ac.abort();
+    expect(r.forceContextLoss).toHaveBeenCalledTimes(1);
+    finish(gltf);
+    await expect(run).rejects.toThrow("disposed");
+    for (const g of geos) expect(g.dispose).toHaveBeenCalled();
+    expect(onFirstFrame).not.toHaveBeenCalled();
+    expect(r.render).not.toHaveBeenCalled();
+    expect(r.forceContextLoss).toHaveBeenCalledTimes(1);
   });
 });

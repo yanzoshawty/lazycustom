@@ -77,7 +77,7 @@ export function Hero() {
           </div>
           <p className="text-sm text-ink-3">Gratis, tanpa akun.</p>
           {/* Pembawa pengumuman berdiri di latar halaman, di luar bingkai OBS: papan catur hanya untuk chat. */}
-          <HeroHerald className="herald-rim w-40 sm:w-48 lg:w-64" />
+          <HeroHerald className="herald-rim" />
         </div>
 
         {/* Asimetris: kolom teks sempit (4 dari 12), bingkai lebar yang menembus tepi kanan kontainer sampai tepi layar,

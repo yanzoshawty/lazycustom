@@ -60,11 +60,20 @@ export function scrollProgress(top: number, vh: number, y: number): number {
 /** Selesai sesudah event load dan satu periode idle (paling lama 3 detik); ditolak bila dibatalkan. */
 export function idleAfterLoad(signal: AbortSignal): Promise<void> {
   return new Promise((res, rej) => {
+    let idle = 0, timer = 0;
+    const done = () => (signal.aborted ? rej(new Error("aborted")) : res());
     const go = () => {
-      const done = () => (signal.aborted ? rej(new Error("aborted")) : res());
-      if (typeof requestIdleCallback === "function") requestIdleCallback(done, { timeout: 3000 });
-      else setTimeout(done, 200);
+      if (typeof requestIdleCallback === "function") idle = requestIdleCallback(done, { timeout: 3000 });
+      else timer = window.setTimeout(done, 200);
     };
+    // Dibatalkan: lepas listener dan callback yang tertunda, lalu tolak sekali.
+    signal.addEventListener("abort", () => {
+      removeEventListener("load", go);
+      if (idle) cancelIdleCallback(idle);
+      clearTimeout(timer);
+      rej(new Error("aborted"));
+    }, { once: true });
+    if (signal.aborted) return rej(new Error("aborted"));
     if (document.readyState === "complete") go();
     else addEventListener("load", go, { once: true });
   });

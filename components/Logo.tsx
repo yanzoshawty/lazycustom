@@ -1,14 +1,18 @@
 /**
- * Logo Lazycustom Livechat: balon chat berpotongan sudut dengan slider di dalamnya (simbol lama,
- * dipertahankan atas permintaan pemilik). Ide dasarnya: cukup geser, tidak perlu menulis kode.
- * Hanya tiga elemen geometri supaya tetap terbaca di ukuran favicon.
+ * Logo Lazycustom Livechat: balon chat yang sudut ekornya berupa kotak papan catur kecil, penanda latar
+ * transparan di OBS. Sama dengan app/icon.svg; warna tetap (kristal, tinta, kertas) di atas ubin kertas,
+ * jadi terbaca sama di tema terang dan gelap, juga di ukuran favicon.
  */
 export function LogoMark({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <path d="M8 3h13l8 8v8a5 5 0 0 1-5 5H15l-6 5v-5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Z" fill="var(--accent)" />
-      <rect x="8" y="11.75" width="16" height="3.5" rx="1.75" fill="var(--on-accent)" opacity="0.55" />
-      <circle cx="18.5" cy="13.5" r="3.6" fill="var(--on-accent)" />
+      <rect width="32" height="32" rx="7" fill="#f7f7ee" />
+      <path d="M5 22V10a5 5 0 0 1 5-5h12a5 5 0 0 1 5 5v7a5 5 0 0 1-5 5Z" fill="#57c1f0" stroke="#292919" strokeWidth="2" strokeLinejoin="round" />
+      <rect x="11" y="10" width="11" height="2.4" rx="1.2" fill="#292919" />
+      <rect x="11" y="14.5" width="7" height="2.4" rx="1.2" fill="#292919" />
+      <path d="M3 21h9v9H3Z" fill="#f7f7ee" />
+      <path d="M3 21h4.5v4.5H3ZM7.5 25.5H12V30H7.5Z" fill="#292919" />
+      <path d="M3.75 21.75h7.5v7.5h-7.5Z" fill="none" stroke="#292919" strokeWidth="1.5" strokeLinejoin="round" />
     </svg>
   );
 }

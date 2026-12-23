@@ -10,10 +10,10 @@ const file = process.argv[2] ?? "public/landing/3d/herald.glb";
 const MAX_BYTES = 350 * 1024;
 const MAX_TRIS = 10000;
 const CLIPS = ["idle", "trumpet_raise", "trumpet_hold", "scroll_read", "scroll_hold", "present", "present_hold", "look_left", "look_right", "wave"];
-// Site tokens (BIBLE.md) plus the brief's skin and grey-blue metal. A colour passes when it is within TOL of one of them.
+// The brief's allow-list only: site tokens (BIBLE.md), skin, and the grey-blue metal. A colour passes when it is within TOL of one of them.
 const TOKENS = {
-  crystal: "57c1f0", accent: "0a6ea8", "accent-dark": "7fd6ff", ink: "292919", paper: "f7f7ee", dark: "14140d",
-  skin: "e4e2d6", metal: "8fa3b3", "metal-shade": "5e7180", white: "ffffff",
+  crystal: "57c1f0", accent: "0a6ea8", ink: "292919", paper: "f7f7ee", dark: "14140d",
+  skin: "e4e2d6", metal: "8fa3b3", "metal-shade": "5e7180",
 };
 const TOL = 6;
 

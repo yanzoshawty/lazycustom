@@ -1,0 +1,94 @@
+{
+  "model": "/landing/3d/moderator.glb",
+  "character": "moderator",
+  "compression": "EXT_meshopt_compression (GLTFLoader.setMeshoptDecoder, three/examples/jsm/libs/meshopt_decoder.module.js)",
+  "units": "metres, glTF +Y up, character faces +Z",
+  "scale": {
+    "height": 1.72,
+    "groundY": 0,
+    "origin": "between the feet"
+  },
+  "materials": {
+    "M_herald_body": "flat colours in COLOR_0 (sRGB site tokens); replace with MeshToonMaterial({ vertexColors: true }) and a 3-step gradientMap; name kept from the herald so one renderer serves the cast",
+    "M_herald_outline": "inverted-hull ink #292919, front faces only (doubleSided false); render unlit, COLOR_0 is white here"
+  },
+  "bindPose": "A-pose; start idle on load so it never shows",
+  "clips": [
+    {
+      "name": "idle",
+      "duration": 3.0,
+      "loop": true
+    },
+    {
+      "name": "present",
+      "duration": 1.0,
+      "loop": false,
+      "next": "present_hold"
+    },
+    {
+      "name": "present_hold",
+      "duration": 2.0,
+      "loop": true
+    },
+    {
+      "name": "look_left",
+      "duration": 0.033,
+      "additive": true,
+      "referenceClip": "idle",
+      "referenceFrame": 0,
+      "note": "head toward screen-left"
+    },
+    {
+      "name": "look_right",
+      "duration": 0.033,
+      "additive": true,
+      "referenceClip": "idle",
+      "referenceFrame": 0,
+      "note": "head toward screen-right"
+    },
+    {
+      "name": "wave",
+      "duration": 1.5,
+      "loop": false,
+      "next": "idle"
+    },
+    {
+      "name": "guard",
+      "duration": 3.0,
+      "loop": true
+    }
+  ],
+  "fps": 30,
+  "lookBones": [
+    "head",
+    "neck"
+  ],
+  "propBones": {
+    "pole": "pole (child of hand_R; guard slides it along its local Y)",
+    "keys": "keys_01, keys_02"
+  },
+  "camera": {
+    "type": "perspective",
+    "fovVertical": 28.0,
+    "aspect": 0.75,
+    "position": [
+      2.299,
+      0.661,
+      3.592
+    ],
+    "target": [
+      -0.147,
+      0.906,
+      0.098
+    ],
+    "note": "the herald poster camera, unchanged: same scale and feet row as the herald posters"
+  },
+  "posters": {
+    "default": "/landing/3d/moderator-poster.webp",
+    "size": [
+      1200,
+      1600
+    ],
+    "background": "transparent"
+  }
+}

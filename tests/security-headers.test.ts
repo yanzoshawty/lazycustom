@@ -55,13 +55,11 @@ describe("header keamanan produksi", () => {
       expect(s).not.toContain("*");
     });
 
-    it("wasm-unsafe-eval (dekoder meshopt herald) hanya di landing, selain itu kebijakan sama", async () => {
+    it("landing dan editor memakai kebijakan yang sama, tanpa wasm-unsafe-eval dan tanpa eval", async () => {
       const landing = (await headersFor("production", "/"))["Content-Security-Policy"];
       const editor = (await headersFor("production", "/editor"))["Content-Security-Policy"];
-      expect(landing).toContain("'wasm-unsafe-eval'");
-      expect(landing).not.toContain("'unsafe-eval'");
-      expect(editor).not.toContain("wasm-unsafe-eval");
-      expect(landing.replace(" 'wasm-unsafe-eval'", "")).toBe(editor);
+      expect(landing).toBe(editor);
+      expect(landing).not.toContain("unsafe-eval");
     });
 
     it("membatasi koneksi jaringan ke asal sendiri", async () => {

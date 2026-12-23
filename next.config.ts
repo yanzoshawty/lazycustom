@@ -9,9 +9,9 @@ import type { NextConfig } from "next";
  * form, base URI, embed oleh situs lain, dan koneksi jaringan. Gambar boleh dari https mana pun karena
  * user memasukkan link gambar sendiri. CSP hanya dipasang di produksi karena mode dev butuh eval.
  */
-const policy = (script: string) => [
+const csp = [
   "default-src 'self'",
-  script,
+  "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https:",
@@ -23,9 +23,6 @@ const policy = (script: string) => [
   "worker-src 'none'",
   "upgrade-insecure-requests",
 ].join("; ");
-const csp = policy("script-src 'self' 'unsafe-inline'");
-// Hanya landing "/": dekoder meshopt herald 3D adalah WebAssembly. eval JavaScript tetap diblokir.
-const landingCsp = policy("script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'");
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -41,11 +38,7 @@ const nextConfig: NextConfig = {
       { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
     ];
     if (process.env.NODE_ENV !== "production") return [{ source: "/(.*)", headers }];
-    // Aturan yang cocok belakangan menimpa kunci yang sama, jadi "/" mendapat CSP landing.
-    return [
-      { source: "/(.*)", headers: [...headers, { key: "Content-Security-Policy", value: csp }] },
-      { source: "/", headers: [{ key: "Content-Security-Policy", value: landingCsp }] },
-    ];
+    return [{ source: "/(.*)", headers: [...headers, { key: "Content-Security-Policy", value: csp }] }];
   },
 };
 

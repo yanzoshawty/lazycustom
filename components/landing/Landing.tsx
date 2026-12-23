@@ -6,14 +6,16 @@ import { Hero } from "./Hero";
 import { InstallChapter } from "./InstallChapter";
 import { Intro } from "./Intro";
 import { Nav } from "./Nav";
+import { PaintedProvider } from "./Painted";
+import type { PaintedSlot } from "@/lib/painted";
 import { RolesChapter } from "./RolesChapter";
 import { SmoothScroll } from "./SmoothScroll";
 import { TemplatesChapter } from "./TemplatesChapter";
 import { Why } from "./Why";
 
-export function Landing() {
+export function Landing({ painted = [] }: { painted?: readonly PaintedSlot[] }) {
   return (
-    <>
+    <PaintedProvider slots={painted}>
       <Intro />
       <SmoothScroll />
       <Nav />
@@ -26,6 +28,6 @@ export function Landing() {
         <Closing />
       </main>
       <Footer />
-    </>
+    </PaintedProvider>
   );
 }

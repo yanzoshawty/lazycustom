@@ -98,8 +98,6 @@
   --leading-title: 1.02;
   --leading-numeral: 0.8;
   --leading-statement: 1.04;
-  /* Lebar maksimum art ilustrasi di semua bab. */
-  --container-art: 21rem;
 }
 
 html {
@@ -184,15 +182,6 @@ input[type="range"] {
   background-size: 32px 32px;
   background-repeat: repeat;
   image-rendering: pixelated;
-}
-
-/* Tepi tajam (tanpa blur, jadi bukan glow) di sekeliling poster pembawa pengumuman, hanya di tema gelap: sepatu
-   #14140d sama dengan --bg gelap, dan garis tinta #292919 hilang di sana. Hanya pada gambar (diam): kanvas WebGL
-   menggambar garisnya sendiri dalam warna --line-strong (herald-gl outlineColor), filter di atas kanvas yang
-   berubah tiap frame diukur tidak gratis. */
-.dark .herald-rim img {
-  --rim: var(--line-strong);
-  filter: drop-shadow(1.5px 0 0 var(--rim)) drop-shadow(-1.5px 0 0 var(--rim)) drop-shadow(0 1.5px 0 var(--rim)) drop-shadow(0 -1.5px 0 var(--rim));
 }
 
 /* Lenis: kelas yang dipasang di <html> saat smooth scroll aktif. Dari panduan resmi lenis. */

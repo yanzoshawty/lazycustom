@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useRef } from "react";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
-import { HeroHerald } from "./art/HeroHerald";
 import { CTA_LABEL, PRIMARY_CTA } from "./content";
 import { MOTION_OK, useIntroDone } from "./motion";
 import { ObsFrame } from "./ObsFrame";
+import { Painted } from "./Painted";
 import { ProductShot } from "./ProductShot";
 import { SHOTS } from "@/lib/landing-shots";
 
@@ -44,7 +44,9 @@ export function Hero() {
   );
 
   return (
-    <section ref={root} aria-labelledby="hero-title" className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6 md:pb-28 md:pt-20">
+    <section ref={root} aria-labelledby="hero-title" className="relative isolate">
+      <Painted slot="hero" priority />
+      <div className="mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-6 md:pb-28 md:pt-20">
       {/* Judul tipografi penuh sebagai fokus layar. text-balance membagi baris sama panjang (dua baris di desktop),
           jadi tidak ada satu kata yatim di baris terakhir. */}
       <h1
@@ -76,8 +78,6 @@ export function Hero() {
             </a>
           </div>
           <p className="text-sm text-ink-3">Gratis, tanpa akun.</p>
-          {/* Pembawa pengumuman berdiri di latar halaman, di luar bingkai OBS: papan catur hanya untuk chat. */}
-          <HeroHerald className="herald-rim" />
         </div>
 
         {/* Asimetris: kolom teks sempit (4 dari 12), bingkai lebar yang menembus tepi kanan kontainer sampai tepi layar,
@@ -88,15 +88,16 @@ export function Hero() {
               <ProductShot
                 name="hero"
                 priority
-                // Lebar nyata: 66% bingkai di ponsel, 34% bingkai (sekitar 25vw di lg) di layar lebar.
-                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 34vw, 66vw"
+                // Lebar nyata: 66% bingkai di ponsel, 44% bingkai (sekitar 31vw di lg) di layar lebar.
+                sizes="(min-width: 1024px) 31vw, (min-width: 640px) 44vw, 66vw"
                 alt="Simulasi chat live YouTube dengan template Tab Nama: nama tiap pengirim tampil sebagai tab biru di atas bubble biru gelap. Tab viewer biru muda, tab member lebih pucat, tab moderator biru lebih tua, lalu kartu Super Chat Rp50.000 berheader biru muda"
-                className="hero-shot absolute bottom-[6%] right-[5%] h-auto w-[66%] sm:w-[34%]"
+                className="hero-shot absolute bottom-[5%] right-[5%] h-auto w-[66%] sm:w-[44%]"
               />
             </div>
           </ObsFrame>
           <figcaption className="text-sm text-ink-3">Template Tab Nama: warna tab berganti per peran. Ditangkap dari simulator chat yang sama dengan editor.</figcaption>
         </figure>
+      </div>
       </div>
     </section>
   );

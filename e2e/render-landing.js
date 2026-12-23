@@ -118,8 +118,7 @@ async function main() {
       await p.waitForTimeout(1400);
       await p.getByRole("button", { name: "Kosongkan chat" }).click();
       // Kontrol "Send": jenis pesan memakai pesan contoh bawaan preview.
-      // Maskot: jarak baris besar, jadi tanpa Super Chat supaya maskot member, moderator, dan owner muat dalam bingkai.
-      const kinds = id === "mascot" ? ["Message", "Member", "Moderator", "Owner"] : ["Message", "Member", "Moderator", "Super Chat", "Message", "Owner"];
+      const kinds = ["Message", "Member", "Moderator", "Super Chat", "Message", "Owner"];
       for (const k of kinds) {
         const before = await sig(frame);
         await p.getByRole("button", { name: k, exact: true }).click();

@@ -10,7 +10,6 @@ import { Chapter } from "./Chapter";
 import { CHAPTERS, TEMPLATE_FAMILIES } from "./content";
 import { FINE_POINTER } from "./motion";
 import { ProductShot } from "./ProductShot";
-import { TemplatesArt } from "./art/TemplatesArt";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -130,12 +129,11 @@ export function TemplatesChapter() {
   );
 
   return (
-    <Chapter {...CHAPTERS[1]}>
-      <div className="mx-auto mt-6 flex max-w-7xl flex-wrap items-end justify-between gap-8 px-4 sm:px-6 md:mt-8">
+    <Chapter {...CHAPTERS[1]} plate="templates">
+      <div className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 md:mt-8">
         <p className="max-w-[52ch] text-lg text-ink-2 md:text-xl">
           {TEMPLATES.length} template, dikelompokkan per gaya. Pilih satu, lalu ubah warna, font, dan bentuk bubble-nya di editor.
         </p>
-        <TemplatesArt className="max-w-art" />
       </div>
       <div ref={pin} className="flex flex-col justify-center py-10 md:py-14 pinnable:h-[calc(100svh-64px)] pinnable:py-6">
         <div

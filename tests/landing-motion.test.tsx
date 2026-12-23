@@ -3,7 +3,6 @@ import type { ReactElement } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ClosingArt } from "@/components/landing/art/ClosingArt";
 import { Closing } from "@/components/landing/Closing";
 import { DrawOnView } from "@/components/landing/DrawOnView";
 
@@ -78,27 +77,5 @@ describe("Closing", () => {
     lines.forEach((l) => expect(l.style.clipPath).toBe(""));
     b.unmount();
     expect(ScrollTrigger.getAll()).toHaveLength(0);
-  });
-});
-
-describe("ClosingArt aliran chat", () => {
-  it("chat mulai dua langkah di bawah lalu hanya naik (34 px per pesan) sampai keadaan akhir 0", () => {
-    setMotion(true);
-    const { container, unmount } = render(<ClosingArt />);
-    const flow = container.querySelector(".c-flow")!;
-    // Reaksi kursor tidak boleh menyentuh y yang dipakai cerita.
-    expect(flow.hasAttribute("data-follow")).toBe(false);
-    const tl = gsap.getTweensOf(flow)[0].parent!;
-    tl.pause();
-    const ys: number[] = [];
-    for (let i = 0; i <= 100; i++) {
-      tl.progress(i / 100);
-      ys.push(Number(gsap.getProperty(flow, "y")));
-    }
-    expect(ys[0]).toBe(68);
-    expect(ys.at(-1)).toBe(0);
-    ys.slice(1).forEach((y, i) => expect(y).toBeLessThanOrEqual(ys[i] + 0.001));
-    expect(ys.some((y) => Math.abs(y - 34) < 0.5)).toBe(true);
-    unmount();
   });
 });

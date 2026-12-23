@@ -238,7 +238,8 @@ interface Props {
 export function DecorationsEditor({ decorations: all, onChange, scope = "default" }: Props) {
   // Dekorasi "art" dari desain lama tidak ditampilkan dan tidak dihitung; CSS juga mengabaikannya.
   const decorations = all.filter((d): d is Decoration & { kind: EditableKind } => d.kind !== "art");
-  const full = decorations.length >= MAX_DECORATIONS;
+  // Batas skema (8 per permukaan) menghitung juga art lama yang tersembunyi, jadi dihitung dari daftar utuh.
+  const full = all.length >= MAX_DECORATIONS;
   const kinds = Object.keys(DECORATION_LABEL) as EditableKind[];
 
   return (

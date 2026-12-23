@@ -323,7 +323,7 @@ export function pseudoRules(selector: string, s: Surface): string[] {
         ["right", "0"],
         ["bottom", "0"],
         ["left", "0"],
-        // Sisa art bubble utama (ukuran kotak, translate anchor) tidak boleh ikut ke gambar bubble peran.
+        // Sisa gambar atau ekor bubble utama (ukuran kotak, translate anchor) tidak boleh ikut ke gambar bubble peran.
         ["width", "auto"],
         ["height", "auto"],
         ["transform", "none"],

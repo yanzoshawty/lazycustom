@@ -5,14 +5,14 @@ import { createContext, useContext, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { PAINTED_SIZE, SCRIM_PERCENT, type PaintedSlot } from "@/lib/painted";
+import { CHAR_SIZE, PAINTED_SIZE, SCRIM_PERCENT, paintedPath, type PaintedChar, type PaintedKey, type PaintedSlot } from "@/lib/painted";
 import { MOTION_OK } from "./motion";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-const Slots = createContext<ReadonlySet<PaintedSlot>>(new Set());
+const Slots = createContext<ReadonlySet<PaintedKey>>(new Set());
 /** Diisi page.tsx dari existsSync saat build, jadi halaman tetap utuh sebelum lukisannya ada. */
-export const PaintedProvider = ({ slots, children }: { slots: readonly PaintedSlot[]; children: React.ReactNode }) => (
+export const PaintedProvider = ({ slots, children }: { slots: readonly PaintedKey[]; children: React.ReactNode }) => (
   <Slots.Provider value={new Set(slots)}>{children}</Slots.Provider>
 );
 
@@ -39,7 +39,7 @@ export function Painted({ slot, priority = false }: { slot: PaintedSlot; priorit
     <div ref={plate} aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
       <div ref={img} className="absolute inset-x-0 -inset-y-[5%]">
         <Image
-          src={`/landing/painted/${slot}.webp`}
+          src={paintedPath(slot)}
           alt=""
           {...PAINTED_SIZE}
           sizes="100vw"
@@ -48,7 +48,49 @@ export function Painted({ slot, priority = false }: { slot: PaintedSlot; priorit
           className="h-full w-full object-cover"
         />
       </div>
-      <div className="absolute inset-0" style={{ backgroundColor: `color-mix(in srgb, var(--bg) ${SCRIM_PERCENT}%, transparent)` }} />
+      <div className="absolute inset-0" style={{ backgroundColor: `color-mix(in srgb, var(--bg) ${SCRIM_PERCENT[slot]}%, transparent)` }} />
+    </div>
+  );
+}
+
+/**
+ * Tokoh lukisan: dekoratif, berdiri di atas bayangan kontak lembut (gradien radial, tanpa JS). Masuk sekali
+ * (naik 24 px + fade) lalu melayang pelan (6 px, 6 detik) selama terlihat; semuanya mati saat gerak dikurangi.
+ * `className` menempatkannya (absolute) dan menentukan lebarnya; induknya wajib `relative`.
+ */
+export function PaintedCharacter({ who, className = "", priority = false }: { who: PaintedChar; className?: string; priority?: boolean }) {
+  const has = useContext(Slots).has(who);
+  const root = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLImageElement>(null);
+  useGSAP(
+    () => {
+      if (!has) return;
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_OK, () => {
+        gsap.from(root.current, { y: 24, opacity: 0, duration: 0.9, ease: "power3.out", clearProps: "opacity,transform", scrollTrigger: { trigger: root.current, start: "top 90%", once: true } });
+        const idle = gsap.to(body.current, { y: -6, duration: 6, ease: "sine.inOut", yoyo: true, repeat: -1, paused: true });
+        ScrollTrigger.create({ trigger: root.current, onToggle: (self) => (self.isActive ? idle.play() : idle.pause()) });
+      });
+    },
+    { scope: root, dependencies: [has] },
+  );
+  if (!has) return null;
+  return (
+    <div ref={root} aria-hidden="true" className={`pointer-events-none absolute z-0 aspect-[2/3] ${className}`}>
+      <div
+        className="absolute inset-x-[8%] bottom-[-1.5%] h-[7%] rounded-[50%]"
+        style={{ background: "radial-gradient(closest-side, rgb(20 20 13 / 0.38), transparent)" }}
+      />
+      <Image
+        ref={body}
+        src={paintedPath(who)}
+        alt=""
+        {...CHAR_SIZE}
+        sizes="(min-width: 1024px) 300px, 160px"
+        priority={priority}
+        loading={priority ? undefined : "lazy"}
+        className={`relative h-full w-full object-contain ${who === "moderator" ? "dark:[filter:drop-shadow(0_0_1px_rgb(247_247_238/0.7))_drop-shadow(0_0_14px_rgb(247_247_238/0.22))]" : ""}`}
+      />
     </div>
   );
 }

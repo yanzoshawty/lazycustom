@@ -7,13 +7,13 @@ import { InstallChapter } from "./InstallChapter";
 import { Intro } from "./Intro";
 import { Nav } from "./Nav";
 import { PaintedProvider } from "./Painted";
-import type { PaintedSlot } from "@/lib/painted";
+import type { PaintedKey } from "@/lib/painted";
 import { RolesChapter } from "./RolesChapter";
 import { SmoothScroll } from "./SmoothScroll";
 import { TemplatesChapter } from "./TemplatesChapter";
 import { Why } from "./Why";
 
-export function Landing({ painted = [] }: { painted?: readonly PaintedSlot[] }) {
+export function Landing({ painted = [] }: { painted?: readonly PaintedKey[] }) {
   return (
     <PaintedProvider slots={painted}>
       <Intro />

@@ -7,7 +7,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
 import { CTA_LABEL, PRIMARY_CTA } from "./content";
 import { MOTION_OK } from "./motion";
-import { Painted } from "./Painted";
+import { Painted, PaintedCharacter } from "./Painted";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -32,7 +32,8 @@ export function Closing() {
   return (
     <section ref={root} aria-labelledby="closing-title" className="relative isolate border-t border-line">
       <Painted slot="closing" />
-      <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 md:py-36">
+      <PaintedCharacter who="owner" className="bottom-0 right-4 w-[120px] sm:right-[8%] sm:w-[200px] lg:w-[300px]" />
+      <div className="mx-auto max-w-7xl px-4 pb-56 pt-24 sm:px-6 sm:pb-24 md:py-36">
         <div className="grid justify-items-start gap-10">
           <h2
             id="closing-title"

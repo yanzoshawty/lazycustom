@@ -7,7 +7,7 @@ import { useGSAP } from "@gsap/react";
 import { CTA_LABEL, PRIMARY_CTA } from "./content";
 import { MOTION_OK, useIntroDone } from "./motion";
 import { ObsFrame } from "./ObsFrame";
-import { Painted } from "./Painted";
+import { Painted, PaintedCharacter } from "./Painted";
 import { ProductShot } from "./ProductShot";
 import { SHOTS } from "@/lib/landing-shots";
 
@@ -82,7 +82,7 @@ export function Hero() {
 
         {/* Asimetris: kolom teks sempit (4 dari 12), bingkai lebar yang menembus tepi kanan kontainer sampai tepi layar,
             jadi produk memotong grid dan bukan kolom kembar di sebelah teks. */}
-        <figure className="hero-frame grid gap-3 lg:col-span-8 lg:-mr-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))]">
+        <figure className="hero-frame relative grid gap-3 lg:col-span-8 lg:-mr-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))]">
           <ObsFrame label="Browser Source: chat YouTube">
             <div className="aspect-[4/5] sm:aspect-[16/10]">
               <ProductShot
@@ -95,6 +95,7 @@ export function Hero() {
               />
             </div>
           </ObsFrame>
+          <PaintedCharacter who="yeet" className="max-lg:hidden -left-[236px] bottom-14 w-[230px]" />
           <figcaption className="text-sm text-ink-3">Template Tab Nama: warna tab berganti per peran. Ditangkap dari simulator chat yang sama dengan editor.</figcaption>
         </figure>
       </div>

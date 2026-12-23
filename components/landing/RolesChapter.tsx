@@ -10,6 +10,7 @@ import { demoDesign } from "./demo-design";
 import { LivePreview } from "./LivePreview";
 import { MOTION_OK } from "./motion";
 import { ObsFrame } from "./ObsFrame";
+import { PaintedCharacter } from "./Painted";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -39,7 +40,7 @@ export function RolesChapter() {
   return (
     <Chapter {...CHAPTERS[0]} plate="roles">
       {/* Dua kolom dengan preview menempel: irama sengaja beda dari hero yang tipografi penuh. */}
-      <div ref={root} className="mx-auto grid max-w-7xl gap-10 px-4 pb-20 pt-10 sm:px-6 md:pb-28 md:pt-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-20">
+      <div ref={root} className="relative mx-auto grid max-w-7xl gap-10 px-4 pb-20 pt-10 sm:px-6 md:pb-28 md:pt-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-20">
         {/* Di layar sempit kedua kolom dibuka (contents) dan diurutkan ulang: judul, lalu preview yang menempel
             sepanjang daftar peran. */}
         <div className="max-lg:contents lg:sticky lg:top-24 lg:self-start">
@@ -61,6 +62,7 @@ export function RolesChapter() {
             </div>
           </div>
         </div>
+        <PaintedCharacter who="moderator" className="max-lg:hidden bottom-4 right-6 w-[250px]" />
         <div className="max-lg:contents lg:grid lg:content-start lg:gap-10">
           <ol className="max-lg:order-3 grid gap-2 lg:pb-[30vh] lg:pt-[12vh]">
             {STEPS.map((s, i) => (

@@ -24,13 +24,16 @@ async function launch() {
   throw last;
 }
 
+// Semua WebP ditahan di memori dan baru ditulis di akhir bila semua tangkapan lolos pemeriksaan: kegagalan tidak menimpa berkas lama.
+const pending = new Map();
+
 async function toWebp(png, name) {
   const base = sharp(png).resize({ width: MAX_W, withoutEnlargement: true });
   for (const q of [80, 70, 60, 50]) {
     // smartSubsample: tanpa ini warna pucat (kertas krem) muncul pita vertikal tipis di tepi teks.
     const buf = await base.clone().webp({ quality: q, smartSubsample: true }).toBuffer();
     if (buf.length < MAX_BYTES || q === 50) {
-      fs.writeFileSync(path.join(OUT, name + ".webp"), buf);
+      pending.set(name, buf);
       const m = await sharp(buf).metadata();
       return { src: `/landing/${name}.webp`, width: m.width, height: m.height, bytes: buf.length, q };
     }
@@ -75,6 +78,7 @@ async function main() {
     await h.setViewportSize({ width: 1440, height: 1300 }); // clip di luar viewport terpotong
     await h.evaluate(() => { document.querySelector("#peran iframe").parentElement.style.height = "760px"; });
     await hf.scrollIntoViewIfNeeded();
+    await h.waitForTimeout(600); // iframe mengukur ulang tinggi daftar sebelum pesan dipangkas
     // Isi tetap dan tidak terpotong: hentikan aliran, kirim empat jenis pesan, buang pesan teratas yang terpotong.
     const top = await (await frameOf(hf)).evaluate(async () => {
       const lc = window.__lc;
@@ -99,6 +103,8 @@ async function main() {
     // Batas bawah tiap pesan sebagai pecahan tinggi gambar: dipakai Hero untuk membuka baris satu per satu.
     const bottoms = await (await frameOf(hf)).evaluate(() => [...document.getElementById("items").children].map((el) => el.getBoundingClientRect().bottom));
     const rows = bottoms.map((b) => +Math.min(1, (b - cut) / (fb.height - cut)).toFixed(3));
+    // Penjaga: hero harus memuat keempat pesan dan wajar tingginya; kalau tidak, gagal keras dan berkas lama dibiarkan.
+    if (bottoms.length < 4 || rows.some((r) => !(r > 0)) || fb.height - cut < 400) throw new Error(`tangkapan hero tidak wajar (pesan ${bottoms.length}, tinggi ${Math.round(fb.height - cut)}px): berkas lama tidak diubah`);
     log("hero", { ...(await toWebp(png, "hero")), rows });
     await h.close();
 
@@ -131,6 +137,7 @@ async function main() {
       await p.close();
     }
 
+    for (const [name, buf] of pending) fs.writeFileSync(path.join(OUT, name + ".webp"), buf);
     const body = Object.entries(shots).map(([k, v]) => `  ${JSON.stringify(k)}: { src: ${JSON.stringify(v.src)}, width: ${v.width}, height: ${v.height}${v.rows ? `, rows: ${JSON.stringify(v.rows).replace(/,/g, ", ")}` : ""} },`).join("\n");
     fs.writeFileSync(path.join(ROOT, "lib/landing-shots.ts"),
       `// Dihasilkan oleh e2e/render-landing.js (npm run shots). Jangan diedit tangan.\nexport type ShotName = "hero" | \`tpl-\${string}\`;\n\nexport const SHOTS: Record<ShotName, { src: string; width: number; height: number; rows?: readonly number[] }> = {\n${body}\n};\n`);

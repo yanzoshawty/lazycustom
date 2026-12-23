@@ -30,6 +30,32 @@ export const SEL = {
   badge: "yt-live-chat-author-badge-renderer",
 } as const;
 
+/**
+ * Kelengkapan chat YouTube yang tidak ada gunanya di overlay (banner, toast, pesan sistem, pin, polling).
+ * Selector ini fakta tentang DOM YouTube dan belum dicocokkan ke YouTube asli; yang tidak ada tidak berbahaya.
+ * Pesan tersemat dan polling selalu disembunyikan: overlay hanya untuk pesan mengalir.
+ */
+export const ALWAYS_HIDDEN = [
+  "yt-live-chat-banner-manager",
+  "yt-live-chat-action-panel-renderer",
+  "yt-live-chat-renderer #action-panel",
+  "yt-live-chat-toast-renderer",
+  "yt-live-chat-message-prompt-renderer",
+  "yt-live-chat-viewer-engagement-message-renderer",
+  "yt-live-chat-engagement-message-renderer",
+  "yt-live-chat-mode-change-message-renderer",
+  "yt-live-chat-restricted-participation-renderer",
+  "yt-live-chat-pinned-message-renderer",
+  "yt-live-chat-poll-renderer",
+  "yt-live-chat-ai-summary-renderer",
+  "yt-live-chat-subscription-message-renderer",
+  "yt-live-chat-moderation-message-renderer",
+  "yt-live-chat-legacy-paid-message-renderer[is-deleted]",
+  "yt-live-chat-text-message-renderer[hidden]",
+  "yt-reaction-control-panel-overlay",
+  "yt-reaction-control-panel-view-model",
+] as const;
+
 const IMP = " !important";
 export type Decl = [prop: string, value: string];
 
@@ -696,18 +722,26 @@ export function generateCss(d: Design): string {
 
   out.push(
     "/* Panel */\n" +
+      rule("html", [["margin", "0"], ["overflow", "hidden"], ["background-color", "rgba(0, 0, 0, 0)"]]) +
+      "\n" +
       rule("body", [
+        ["margin", "0"],
         ["overflow", "hidden"],
         ["background-color", "rgba(0, 0, 0, 0)"],
       ]) +
       "\n" +
-      rule(SEL.renderer, [["background", d.panel.opacity > 0 ? rgba(d.panel.color, d.panel.opacity) : "transparent"]]),
+      rule(SEL.renderer, [
+        ["overflow", "hidden"],
+        ["background", d.panel.opacity > 0 ? rgba(d.panel.color, d.panel.opacity) : "transparent"],
+      ]) +
+      "\n" +
+      rule("::-webkit-scrollbar", [["width", "0"], ["height", "0"]]),
   );
 
   const hidden: string[] = [];
   if (d.hideChrome) hidden.push(SEL.header, SEL.input, SEL.inputPanel);
   if (d.hideTicker) hidden.push(SEL.ticker);
-  hidden.push(`${M} #menu`);
+  hidden.push(`${M} #menu`, ...ALWAYS_HIDDEN);
   out.push("/* Elemen yang disembunyikan */\n" + rule(hidden, [["display", "none"]]));
 
   const panelImages = panelImageRules(d.panelImages);

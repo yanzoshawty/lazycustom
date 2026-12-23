@@ -1,6 +1,6 @@
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
-import { generateCss } from "@/lib/design/css";
+import { ALWAYS_HIDDEN, generateCss } from "@/lib/design/css";
 import type { Design } from "@/lib/design/model";
 import { designFromTemplate, TEMPLATES } from "@/lib/design/templates";
 import { ringedDesign } from "./ringed-design";
@@ -56,6 +56,22 @@ describe("panel dan elemen bawaan", () => {
     const css = generateCss(clone());
     expect(css).toMatch(/body \{[^}]*overflow: hidden !important/);
     expect(css).toMatch(/body \{[^}]*rgba\(0, 0, 0, 0\)/);
+  });
+
+  it("menyembunyikan elemen YouTube yang tidak berguna, tiap selector tepat satu kali", () => {
+    for (const d of [clone(), clone("crystal")]) {
+      const css = generateCss(d);
+      for (const sel of ALWAYS_HIDDEN) expect(css.split("\n").filter((l) => l === `${sel},` || l === `${sel} {`).length, sel).toBe(1);
+      expect(css).toMatch(/yt-live-chat-poll-renderer,[^}]*display: none !important/);
+      expect(css).toMatch(/::-webkit-scrollbar \{\s*width: 0 !important;\s*height: 0 !important/);
+    }
+  });
+
+  it("blok selector tersembunyi tetap kecil dan tidak mengubah desain lama", () => {
+    const css = generateCss(clone());
+    expect(css.slice(css.indexOf("/* Elemen yang disembunyikan */"), css.indexOf("/* Baris pesan */")).length).toBeLessThan(1500);
+    expect(css).toMatch(/html \{[^}]*margin: 0 !important/);
+    expect(css).toMatch(/body \{[^}]*margin: 0 !important/);
   });
 
   it("menyembunyikan header dan kolom kirim hanya bila diminta", () => {

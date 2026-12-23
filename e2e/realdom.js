@@ -6,6 +6,11 @@ const CSS_DIR = process.env.CSS_DIR || "/tmp/css";
 const fixture = fs.readFileSync(__dirname + "/fixtures/yt-text-message.html", "utf8");
 const meta = JSON.parse(fs.readFileSync(CSS_DIR + "/meta.json", "utf8"));
 const base = "html,body{margin:0}yt-live-chat-author-chip{display:inline-flex}yt-live-chat-text-message-renderer{display:block}#content{display:block}#menu{display:block}";
+// Elemen YouTube yang harus selalu hilang di CSS ekspor (lib/design/css.ts, ALWAYS_HIDDEN). Selector sama dengan CSS, jadi tiap
+// entri membuat satu elemen yang cocok; hasilnya dibandingkan dengan display bawaan yang sengaja dibuat terlihat.
+const GONE = ["yt-live-chat-banner-manager", "yt-live-chat-action-panel-renderer", "yt-live-chat-toast-renderer", "yt-live-chat-message-prompt-renderer", "yt-live-chat-viewer-engagement-message-renderer", "yt-live-chat-engagement-message-renderer", "yt-live-chat-mode-change-message-renderer", "yt-live-chat-restricted-participation-renderer", "yt-live-chat-pinned-message-renderer", "yt-live-chat-poll-renderer", "yt-live-chat-ai-summary-renderer", "yt-live-chat-subscription-message-renderer", "yt-live-chat-moderation-message-renderer", "yt-reaction-control-panel-overlay", "yt-reaction-control-panel-view-model"];
+const goneHtml = `<yt-live-chat-renderer>${GONE.map((t) => `<${t} class="gone">x</${t}>`).join("")}<div id="action-panel" class="gone">x</div><yt-live-chat-legacy-paid-message-renderer is-deleted class="gone">x</yt-live-chat-legacy-paid-message-renderer><yt-live-chat-text-message-renderer hidden class="gone">x</yt-live-chat-text-message-renderer></yt-live-chat-renderer>`;
+const goneBase = "yt-live-chat-renderer *{display:block}";
 const SEL = { timestamp: "#timestamp", name: "#author-name", badges: "#before-content-buttons > *", message: "#message-container" };
 (async () => {
   const b = await chromium.launch({ args: ["--no-sandbox"] });
@@ -13,7 +18,8 @@ const SEL = { timestamp: "#timestamp", name: "#author-name", badges: "#before-co
   for (const m of meta) {
     const p = await b.newPage({ viewport: { width: 900, height: 400 } });
     const css = fs.readFileSync(`${CSS_DIR}/${m.id}.css`, "utf8").replace(/@import[^;]+;/g, "");
-    await p.setContent(`<style>${base}</style><style>${css}</style><yt-live-chat-item-list-renderer><div id="items">${fixture}</div></yt-live-chat-item-list-renderer>`);
+    await p.setContent(`<style>${base}</style><style>${goneBase}</style><style>${css}</style><yt-live-chat-item-list-renderer><div id="items">${fixture}</div></yt-live-chat-item-list-renderer>${goneHtml}`);
+    const shown = await p.evaluate(() => [...document.querySelectorAll(".gone")].filter((e) => getComputedStyle(e).display !== "none").map((e) => e.localName));
     const r = await p.evaluate((SEL) => {
       const out = {};
       for (const [k, s] of Object.entries(SEL)) {
@@ -36,7 +42,7 @@ const SEL = { timestamp: "#timestamp", name: "#author-name", badges: "#before-co
       const left = c.getBoundingClientRect().x + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth);
       return { off: Math.min(...xs) - left, half: parseFloat(getComputedStyle(document.querySelector("#author-name")).fontSize) * 0.225 };
     });
-    let problem = "";
+    let problem = shown.length ? ` elemen YouTube masih tampil: ${shown.join(", ")};` : "";
     if (m.layout === "inline" && lead.off > lead.half + 1.5) problem += ` jarak kosong ${Math.round(lead.off)}px di kiri (batas ${Math.round(lead.half)}px);`;
     if (m.layout === "inline" || m.layout === "stacked") {
       const seq = m.order.filter((k) => r[k]);

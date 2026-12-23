@@ -1,4 +1,5 @@
-import { GithubLogo } from "@phosphor-icons/react/dist/ssr";
+// Entri yang sama dengan ThemeToggle: entri /dist/ssr menambah salinan kedua IconBase ke first load.
+import { GithubLogo } from "@phosphor-icons/react";
 import { Logo } from "../Logo";
 import { REPO } from "./content";
 

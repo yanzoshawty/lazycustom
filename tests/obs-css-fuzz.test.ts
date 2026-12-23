@@ -213,6 +213,8 @@ describe("CSS OBS: fuzz nilai berbahaya", () => {
     const deco = (i: number) => ({ id: `pin-${i}aaa`, kind: "image-pin", url: px, anchor: "top-right", width: 40, offsetX: 0, offsetY: 0 });
     d.bubble.decorations = [...d.bubble.decorations.slice(0, 4), deco(1), deco(2), deco(3), deco(4)] as Design["bubble"]["decorations"];
     const r = parseDesign(clone(d));
+    // Harus lolos skema: tanpa ini tes ini diam-diam tidak memeriksa apa pun bila batas ukuran berubah.
+    expect(r.ok).toBe(true);
     if (r.ok) expect(audit(generateCss(r.design))).toEqual([]);
   });
 });

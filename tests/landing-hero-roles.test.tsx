@@ -38,6 +38,15 @@ describe("hero", () => {
     expect(img).toHaveAttribute("width");
     expect(img).toHaveAttribute("height");
   });
+
+  it("pembawa pengumuman berdiri di latar halaman: tidak ada .obs-grid (papan catur) di atasnya, chat tetap di sana", () => {
+    const { container } = render(<Hero />);
+    const herald = container.querySelector('img[src*="herald-poster"]')?.parentElement;
+    expect(herald).toBeTruthy();
+    expect(herald?.closest(".obs-grid")).toBeNull();
+    expect(herald?.querySelector(".obs-grid")).toBeNull();
+    expect(screen.getByRole("img").closest(".obs-grid")).not.toBeNull();
+  });
 });
 
 describe("hero: gerak minimal", () => {

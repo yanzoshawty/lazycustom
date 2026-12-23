@@ -186,6 +186,13 @@ input[type="range"] {
   image-rendering: pixelated;
 }
 
+/* Tepi tajam (tanpa blur, jadi bukan glow) di sekeliling pembawa pengumuman, hanya di tema gelap: sepatu #14140d
+   sama dengan --bg gelap, dan garis tinta #292919 hilang di sana. Di tema terang garis tinta sudah terbaca. */
+.dark .herald-rim {
+  --rim: var(--line-strong);
+  filter: drop-shadow(1.5px 0 0 var(--rim)) drop-shadow(-1.5px 0 0 var(--rim)) drop-shadow(0 1.5px 0 var(--rim)) drop-shadow(0 -1.5px 0 var(--rim));
+}
+
 /* Lenis: kelas yang dipasang di <html> saat smooth scroll aktif. Dari panduan resmi lenis. */
 html.lenis,
 html.lenis body {

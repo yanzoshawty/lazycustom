@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Plus } from "@phosphor-icons/react";
-import { DECORATION_KINDS, decorationSlotTaken, type DecorationKind, type Design, type Surface } from "@/lib/design/model";
-import { DECORATION_LABEL, newDecoration } from "../DecorationsEditor";
+import { DECORATION_KINDS, decorationSlotTaken, type Design, type Surface } from "@/lib/design/model";
+import { DECORATION_LABEL, newDecoration, type EditableKind } from "../DecorationsEditor";
 import { Section, Segmented, SliderField } from "../controls";
 import type { Edit } from "../Inspector";
 
@@ -16,7 +16,7 @@ const TARGETS: Array<{ value: Target; label: string }> = [
   { value: "sticker", label: "Sticker" },
 ];
 
-const DESCRIPTION: Record<DecorationKind, string> = {
+const DESCRIPTION: Record<EditableKind, string> = {
   glow: "Cahaya di sekeliling",
   "gradient-border": "Garis tepi gradasi",
   "accent-bar": "Strip warna di satu sisi",
@@ -29,7 +29,6 @@ const DESCRIPTION: Record<DecorationKind, string> = {
   bevel: "Tepi timbul ala jendela lama",
   notch: "Gigitan dan garis sobek tiket",
   tail: "Ekor balon ucapan ke avatar",
-  art: "Maskot yang bertengger di tepi",
 };
 
 const MAX = 8;
@@ -55,7 +54,7 @@ export function ElementsPanel({ design: d, edit, onOpenLayer, onNotice }: Props)
   const setSurface = (fn: (s: Surface) => Surface, key: string) =>
     edit((x) => (target === "bubble" ? { ...x, bubble: { ...x.bubble, ...fn(x.bubble) } } : { ...x, [target]: { ...x[target], surface: fn(x[target].surface) } }), `${target}.${key}`);
 
-  function add(kind: DecorationKind) {
+  function add(kind: EditableKind) {
     setSurface((s) => ({ ...s, decorations: [...s.decorations, newDecoration(kind)] }), `elements.add.${kind}`);
     onNotice(`${DECORATION_LABEL[kind]} ditambahkan ke ${TARGETS.find((t) => t.value === target)?.label}`);
   }

@@ -51,7 +51,10 @@ export function isSafeImageSource(value: string): boolean {
 
 const imageSource = z.string().max(MAX_DATA_URI_CHARS).refine(isSafeImageSource, "url");
 
-/** Art bawaan buatan sendiri (SVG di lib/design/art.ts). Hanya id yang disimpan, jadi aman dan ikut link Share. */
+/**
+ * Id art maskot lama. Gambarnya sudah dihapus dari produk: desain tersimpan dan link Share yang membawa dekorasi "art"
+ * tetap terbaca (skema dan id ini dipertahankan), tetapi CSS tidak menggambarnya dan editor tidak menampilkannya.
+ */
 // Hanya boleh ditambah di ujung: urutan dan nama lama tersimpan di desain dan link Share.
 export const ART_IDS = [
   "cat-ginger",
@@ -210,7 +213,8 @@ export const decorationSchema = z.discriminatedUnion("kind", [
 ]);
 export type Decoration = z.infer<typeof decorationSchema>;
 export type DecorationKind = Decoration["kind"];
-export const DECORATION_KINDS: DecorationKind[] = [
+/** Jenis yang bisa ditambah di editor. "art" sengaja tidak ada: hanya dibaca dari desain lama. */
+export const DECORATION_KINDS: Array<Exclude<DecorationKind, "art">> = [
   "glow",
   "gradient-border",
   "accent-bar",
@@ -223,18 +227,16 @@ export const DECORATION_KINDS: DecorationKind[] = [
   "bevel",
   "notch",
   "tail",
-  "art",
 ];
 
 /**
  * Dekorasi yang memakai pseudo-element #content berbagi slot: ::before untuk gradient border atau ekor,
- * ::after untuk gambar latar atau art. Satu slot hanya bisa diisi satu dekorasi.
+ * ::after untuk gambar latar. Dekorasi "art" lama tidak memakai slot karena tidak digambar. Satu slot hanya bisa diisi satu dekorasi.
  */
 const DECORATION_SLOT: Partial<Record<DecorationKind, "before" | "after">> = {
   "gradient-border": "before",
   tail: "before",
   image: "after",
-  art: "after",
 };
 
 /** True kalau slot pseudo-element milik jenis ini sudah dipakai dekorasi lain di permukaan yang sama. */

@@ -81,7 +81,7 @@ function offenders(file: string, src: string): string[] {
 
 const SCANNED = [
   ...files("components/landing"),
-  ...["css", "fx", "templates", "preview-doc", "art", "layers"].map((n) => join(ROOT, "lib/design", `${n}.ts`)),
+  ...["css", "fx", "templates", "preview-doc", "layers"].map((n) => join(ROOT, "lib/design", `${n}.ts`)),
 ];
 
 describe("landing tanpa zod", () => {

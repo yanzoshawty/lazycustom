@@ -581,13 +581,13 @@ describe("template memakai ide strukturnya di CSS keluaran", () => {
     expect(d.row.gap).toBe(0);
   });
 
-  it("Kucing: art kucing beda per peran, keluar dari tepi atas, tidak ikut ke kartu", () => {
+  it("Kartu Krem: siku bingkai zaitun di tiap bubble, makin besar untuk owner, tanpa art dan tidak ikut ke kartu", () => {
     const d = t("mascot");
-    const artOf = (s: { decorations: Array<{ kind: string; art?: string }> } | undefined) => s?.decorations.find((x) => x.kind === "art")?.art;
-    const arts = [artOf(d.bubble), artOf(d.roleBubbles.member?.surface), artOf(d.roleBubbles.moderator?.surface), artOf(d.roleBubbles.owner?.surface)];
-    expect(new Set(arts).size).toBe(4);
-    expect(artOf(d.superChat.surface)).toBeUndefined();
-    expect(generateCss(d)).toMatch(/#content::after \{[^}]*background: url\("data:image\/svg\+xml,/);
+    const size = (s: { decorations: Array<{ kind: string; size?: number }> } | undefined) => s?.decorations.find((x) => x.kind === "corners")?.size ?? 0;
+    expect(size(d.bubble)).toBeGreaterThan(0);
+    expect(size(d.roleBubbles.owner?.surface)).toBeGreaterThan(size(d.bubble));
+    expect(d.bubble.decorations.some((x) => x.kind === "art")).toBe(false);
+    expect(generateCss(d)).not.toContain("data:image/svg+xml");
   });
 
   it("Kertas Tempel: bubble miring satu arah dan nama di selotip", () => {

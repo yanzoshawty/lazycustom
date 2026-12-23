@@ -1,6 +1,5 @@
 import { FONTS, fontImport } from "../fonts";
 import { contrastRatio, pickEdge, rgba } from "../color";
-import { artUrl } from "./art";
 import { fxCss } from "./fx";
 import type { Anchor, Card, Decoration, Design, Fill, PanelImage, Surface } from "./model";
 
@@ -313,26 +312,7 @@ export function pseudoRules(selector: string, s: Surface): string[] {
   }
   const tail = s.decorations.find((d) => d.kind === "tail");
   if (!ring && tail && tail.kind === "tail") out.push(rule(`${selector}::before`, tailDecls(s, tail)));
-  const art = s.decorations.find((d) => d.kind === "art");
   const image = s.decorations.find((d) => d.kind === "image" && d.url !== "");
-  if (art && art.kind === "art" && !image) {
-    out.push(
-      rule(`${selector}::after`, [
-        ["content", '""'],
-        ["position", "absolute"],
-        ["z-index", "1"],
-        ["pointer-events", "none"],
-        ["width", `${art.size}px`],
-        ["height", `${art.size}px`],
-        ["border-radius", "0"],
-        ["background", `url("${artUrl(art.art)}") center / contain no-repeat`],
-        ["opacity", "1"],
-        // Bubble peran bisa memakai anchor lain: posisi milik bubble utama dinolkan dulu.
-        ...ANCHOR_RESET,
-        ...panelAnchor(art.anchor, art.offsetX, art.offsetY),
-      ]),
-    );
-  }
   if (image && image.kind === "image") {
     const size = image.fit === "tile" ? "auto" : image.fit;
     out.push(

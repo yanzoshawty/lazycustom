@@ -39,8 +39,8 @@ kanan). Lihat docs/screenshot.png -->
   - *Jendela*: tiap pesan satu jendela lawas, nama di title bar teal, lencana dan #1 sebaris di sebelah nama.
   - *Terminal Log*: satu baris per pesan dalam kolom jam, `<nama>`, pesan.
   - *Jam Besar*: jam kirim besar di kolom kiri, baris bergaris.
-  - *Maskot*: maskot gambar tangan bertengger di tepi bubble (kucing, merpati pos, kepiting pertapa, tokek),
-    aksesori beda per peran: cincin member, topi moderator, mahkota owner.
+  - *Kartu Krem* (id `mascot`, id lama dipertahankan demi tautan): kartu krem bergaris bawah zaitun dengan siku bingkai,
+    garis dan siku menebal per peran.
   - *Kertas Tempel*: catatan kuning miring, nama di selotip.
   - *Tiket*: header dan isi dipisah garis sobek, stub ungu menebal per peran.
   - *Komik*: balon ucapan berekor ke avatar, Super Chat jadi kotak narasi.

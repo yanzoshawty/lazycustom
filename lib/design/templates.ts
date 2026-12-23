@@ -1,5 +1,5 @@
 import { DEFAULT_AFFIXES, DEFAULT_ELEMENTS, DEFAULT_FREE, DEFAULT_GRID, DEFAULT_ROLE_BUBBLES, LEGACY_TEMPLATE_IDS } from "./defaults";
-import type { ArtId, Card, Decoration, Design, ElementAnim, Fill, GridCell, RoleOverride, Surface, TemplateId } from "./model";
+import type { Card, Decoration, Design, ElementAnim, Fill, GridCell, RoleOverride, Surface, TemplateId } from "./model";
 
 /** Konstruktor kecil supaya definisi template tetap ringkas dan seragam. */
 const solid = (color: string, opacity = 100): Fill => ({ mode: "solid", color, color2: color, angle: 135, opacity });
@@ -17,9 +17,7 @@ const halftone = (id: string, color: string, size = 8, opacity = 14): Decoration
 const bevel = (id: string, light: string, dark: string, width = 2): Decoration => ({ id, kind: "bevel", light, dark, width });
 const notch = (id: string, at: number, color: string, size = 7): Decoration => ({ id, kind: "notch", size, at, color });
 const tail = (id: string, side: "left" | "right" | "bottom", size: number, offset: number): Decoration => ({ id, kind: "tail", side, size, offset });
-// Maskot bertengger di tepi atas bubble: tepi ada di 56/64 tinggi art, jadi hanya cakar (8px terbawah) yang masuk dan baris nama tidak tertutup.
-// 60 bukan 64 supaya jarak baris cukup 48 (batas skema).
-const art = (id: string, a: ArtId): Decoration => ({ id, kind: "art", art: a, anchor: "top-right", size: 60, offsetX: 14, offsetY: -52 });
+const corners = (id: string, color: string, size = 10, thickness = 2): Decoration => ({ id, kind: "corners", size, thickness, color });
 const anim = (style: ElementAnim["style"], duration = 320, delay = 0): ElementAnim => ({ style, duration, delay });
 const cell = (col: number, row: number, alignX: GridCell["alignX"] = "start", o: Partial<GridCell> = {}): GridCell => ({
   col,
@@ -61,8 +59,8 @@ interface CardOpts {
 }
 
 /**
- * Kartu Super Chat, Membership, dan Sticker diturunkan dari bubble supaya tampil sekeluarga. Ekor balon dan art
- * tidak ikut: kartu memotong isinya (overflow hidden), jadi keduanya akan terpotong.
+ * Kartu Super Chat, Membership, dan Sticker diturunkan dari bubble supaya tampil sekeluarga. Ekor balon
+ * tidak ikut: kartu memotong isinya (overflow hidden), jadi akan terpotong.
  */
 function cards(bubble: Surface, o: CardOpts): Pick<Design, "superChat" | "membership" | "sticker"> {
   const from = o.card ?? bubble;
@@ -70,7 +68,7 @@ function cards(bubble: Surface, o: CardOpts): Pick<Design, "superChat" | "member
     ...from,
     fill: from.fill.mode === "none" ? solid("#1B1F27", 90) : from.fill,
     padding: Math.max(from.padding, 10),
-    decorations: from.decorations.filter((d) => d.kind !== "tail" && d.kind !== "art").map((d) => ({ ...d })),
+    decorations: from.decorations.filter((d) => d.kind !== "tail").map((d) => ({ ...d })),
   };
   const base = (header: Fill, text: string): Card => ({
     surface: cardSurface,
@@ -359,26 +357,24 @@ function clock(): Design {
   });
 }
 
-/** Maskot: bubble krem bergaris bawah zaitun yang sama untuk semua; maskot di tepi berganti aksesori per peran, owner bergaris lebih tebal. */
-function mascot(): Design {
+/** Kartu Krem (id lama "mascot", dipertahankan demi link): bubble krem bergaris bawah zaitun dengan siku bingkai zaitun; owner bergaris lebih tebal dan siku lebih besar. */
+function creamCard(): Design {
   const ink = "#3A2A20";
   const olive = "#6E8B3D";
-  const paper = (id: string, a: ArtId, o: { line?: number; border?: number; fill?: string } = {}) =>
+  const paper = (id: string, o: { line?: number; border?: number; fill?: string; corner?: number } = {}) =>
     surface({
       fill: solid(o.fill ?? "#FFF4E4", 100),
       radius: 16,
       padding: 12,
       borderWidth: o.border ?? 2,
       borderColor: ink,
-      decorations: [bar(`${id}-line`, "bottom", olive, o.line ?? 5), art(`${id}-art`, a)],
+      decorations: [bar(`${id}-line`, "bottom", olive, o.line ?? 5), corners(`${id}-corners`, olive, o.corner ?? 10, o.corner ? 3 : 2)],
     });
-  const bubble = paper("cat", "cat-ginger");
-  return make("mascot", "Maskot", {
+  const bubble = paper("card");
+  return make("mascot", "Kartu Krem", {
     font: "nunito",
     edge: "none",
     animation: { style: "pop", duration: 380, easing: "bounce" },
-    // Jarak baris memberi tempat maskot yang bertengger di atas bubble, tanpa menutup pesan di atasnya.
-    row: { ...BASE.row, gap: 48 },
     message: { ...BASE.message, layout: "stacked", order: ["name", "badges", "timestamp", "message"] },
     bubble: { ...bubble, show: true, roleTint: false, tilt: 0 },
     nameStyle: { ...BASE.nameStyle, size: 92, colors: { viewer: "#4F6A25", member: "#4F6A25", moderator: "#4F6A25", owner: "#4F6A25" } },
@@ -386,9 +382,9 @@ function mascot(): Design {
     avatar: { ...BASE.avatar, size: 34, ringWidth: 2, ringColor: ink },
     roleBubbles: {
       ...DEFAULT_ROLE_BUBBLES,
-      member: role(paper("cat-member", "cat-calico")),
-      moderator: role(paper("cat-mod", "cat-gray", { border: 3 })),
-      owner: role(paper("cat-owner", "cat-crown", { border: 3, line: 9, fill: "#FFF9F0" })),
+      member: role(paper("card-member", { corner: 12 })),
+      moderator: role(paper("card-mod", { border: 3, corner: 14 })),
+      owner: role(paper("card-owner", { border: 3, line: 9, fill: "#FFF9F0", corner: 18 })),
     },
     ...cards(bubble, {
       header: solid("#E2EACF"),
@@ -552,7 +548,7 @@ export const TEMPLATES: Template[] = [
   { id: "window", name: "Jendela", tagline: "Tiap pesan satu jendela lawas: nama di title bar teal, tepi timbul", palette: { bg: "#C3C6C9", text: "#141414", brand: "#1D6A72" }, design: windowTpl() },
   { id: "terminal", name: "Terminal Log", tagline: "Kolom jam, <nama>, pesan; peran lewat tebal strip kiri", palette: { bg: "#1A1814", text: "#E6E1D6", brand: "#7FD69A" }, design: terminal() },
   { id: "clock", name: "Jam Besar", tagline: "Jam kirim besar di kolom kiri, baris menyambung bergaris", palette: { bg: "#151619", text: "#F1EFEA", brand: "#EE7B30" }, design: clock() },
-  { id: "mascot", name: "Maskot", tagline: "Maskot bertengger di tepi bubble, aksesori beda tiap peran", palette: { bg: "#FFF4E4", text: "#3A2A20", brand: "#6E8B3D" }, design: mascot() },
+  { id: "mascot", name: "Kartu Krem", tagline: "Kartu krem bersiku zaitun, garis bawah dan siku menebal per peran", palette: { bg: "#FFF4E4", text: "#3A2A20", brand: "#6E8B3D" }, design: creamCard() },
   { id: "sticky", name: "Kertas Tempel", tagline: "Catatan kuning miring, nama di selotip", palette: { bg: "#F6DF6B", text: "#2B2418", brand: "#F6DF6B", accent: "#2E4A9E" }, design: sticky() },
   { id: "ticket", name: "Tiket", tagline: "Header dan isi dipisah garis sobek, stub ungu menebal per peran", palette: { bg: "#FBF3E4", text: "#2A2118", brand: "#5E44A0" }, design: ticket() },
   { id: "comic", name: "Komik", tagline: "Balon ucapan berekor ke avatar, Super Chat jadi kotak narasi", palette: { bg: "#FFFFFF", text: "#111111", brand: "#C8281F" }, design: comic() },

@@ -2,9 +2,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { demoDesign } from "@/components/landing/demo-design";
-import { ART_BODY_TONES, ART_FAMILIES, ART_PALETTE, artColors, artFamily } from "@/lib/design/art";
 import { contrastRatio, hexToRgb } from "@/lib/color";
-import { ART_IDS, type Design, type Fill, type Surface } from "@/lib/design/model";
+import { type Design, type Fill, type Surface } from "@/lib/design/model";
 import { TEMPLATES } from "@/lib/design/templates";
 
 const stops = (f: Fill) => (f.mode === "gradient" ? [f.color, f.color2] : [f.color]);
@@ -113,11 +112,6 @@ function designColors(d: Design): string[] {
   ];
 }
 
-/** Id art yang dipakai di bubble utama dan bubble peran. */
-function designArts(d: Design) {
-  return [d.bubble, ...Object.values(d.roleBubbles).map((o) => o?.surface)].flatMap((s) => (s ? s.decorations.flatMap((x) => (x.kind === "art" ? [x.art] : [])) : []));
-}
-
 describe("palet template", () => {
   const anchorsOf = (p: (typeof TEMPLATES)[number]["palette"]) =>
     [p.bg, p.text, p.brand, p.accent].flatMap((c) => (c ? [hue(c)] : [])).filter((h): h is number => h !== null);
@@ -130,41 +124,6 @@ describe("palet template", () => {
   // Netral hangat atau dingin (kertas krem, tinta cokelat) boleh membawa hue latar dan teks palet; selain itu hanya merek dan aksen.
   it.each(TEMPLATES)("$id: setiap warna berhue berasal dari palet tertulis (selisih hue paling banyak 20 derajat)", ({ palette, design }) => {
     expect(offPalette(designColors(design), anchorsOf(palette))).toEqual([]);
-  });
-
-  it.each(TEMPLATES)("$id: aksesori art memakai palet template, hanya nada tubuh keluarga maskot yang boleh di luar", ({ palette, design }) => {
-    const extra = designArts(design).flatMap((id) => artColors(id).filter((c) => !ART_BODY_TONES[artFamily(id)].includes(c)));
-    expect(offPalette(extra, anchorsOf(palette))).toEqual([]);
-  });
-
-  // Semua 16 art, termasuk yang tidak dipasang template: daftar persis, bukan jendela hue, jadi abu atau nada keluarga lain ikut gagal.
-  const mascot = TEMPLATES.find((t) => t.id === "mascot")!;
-  it("palet art sama dengan palet template Maskot", () => {
-    expect(ART_PALETTE).toEqual(expect.arrayContaining([mascot.palette.bg, mascot.palette.text, mascot.palette.brand]));
-  });
-  it.each(ART_IDS)("art %s: setiap warna adalah nada tubuh keluarganya sendiri atau palet art, paling banyak 3 kelompok hue", (id) => {
-    const colors = artColors(id);
-    const allowed = [...ART_BODY_TONES[artFamily(id)], ...ART_PALETTE];
-    expect(colors.filter((c) => !allowed.includes(c))).toEqual([]);
-    const groups: number[] = [];
-    for (const h of colors.map(hue)) if (h !== null && !groups.some((g) => gapDeg(g, h) <= 20)) groups.push(h);
-    expect(groups.length).toBeLessThanOrEqual(3);
-  });
-
-  // Nada tubuh: satu warna alami per keluarga (dasar, bayangan, sorot), diredam supaya tidak jadi palet permen.
-  it.each(ART_FAMILIES)("maskot %s: paling banyak 3 nada tubuh, semuanya redup, satu hue", (f) => {
-    const tones = ART_BODY_TONES[f];
-    expect(tones.length).toBeLessThanOrEqual(3);
-    for (const c of tones) {
-      const rgb = hexToRgb(c);
-      expect((Math.max(...rgb) - Math.min(...rgb)) / 255, c).toBeLessThanOrEqual(0.4);
-    }
-    const hues = tones.map(hue).filter((h): h is number => h !== null);
-    for (const h of hues) expect(gapDeg(h, hues[0])).toBeLessThanOrEqual(15);
-  });
-
-  it("art kucing benar-benar diuji (template Kucing memakai keempat kucing)", () => {
-    expect(new Set(designArts(TEMPLATES.find((t) => t.id === "mascot")!.design)).size).toBe(4);
   });
 
   // Palet ditulis tangan di samping desain: tes ini mencegah keduanya bergeser.

@@ -2,14 +2,15 @@
 
 import { Plus, Trash } from "@phosphor-icons/react";
 import type { ImageScope } from "@/lib/design/image-target";
-import { ART_FAMILIES, ART_FAMILY_LABEL, ART_LABEL, artFamily, withArtFamily } from "@/lib/design/art";
-import { designStore } from "@/lib/design/store";
-import { ART_IDS, decorationSlotTaken, type Decoration, type DecorationKind } from "@/lib/design/model";
-import { AnchorPicker, ColorField, Segmented, SelectField, SliderField } from "./controls";
+import { decorationSlotTaken, type Decoration, type DecorationKind } from "@/lib/design/model";
+import { AnchorPicker, ColorField, Segmented, SliderField } from "./controls";
 import { CanvasEditButton } from "./CanvasEditButton";
 import { ImageSourceField } from "./ImageSourceField";
 
-export const DECORATION_LABEL: Record<DecorationKind, string> = {
+/** Jenis yang bisa ditambah dan diedit. "art" (maskot lama) tetap terbaca dari desain lama tetapi tidak ada di sini. */
+export type EditableKind = Exclude<DecorationKind, "art">;
+
+export const DECORATION_LABEL: Record<EditableKind, string> = {
   glow: "Glow",
   "gradient-border": "Gradient border",
   "accent-bar": "Accent bar",
@@ -22,19 +23,18 @@ export const DECORATION_LABEL: Record<DecorationKind, string> = {
   bevel: "Bevel",
   notch: "Gigitan tiket",
   tail: "Ekor balon",
-  art: "Art maskot",
 };
 
 const MAX_DECORATIONS = 8;
 const ID_CHARS = "abcdefghijkmnpqrstuvwxyz23456789";
 
-function decorationId(kind: DecorationKind): string {
+function decorationId(kind: EditableKind): string {
   const bytes = new Uint8Array(4);
   crypto.getRandomValues(bytes);
   return `${kind}-${Array.from(bytes, (b) => ID_CHARS[b % ID_CHARS.length]).join("")}`;
 }
 
-export function newDecoration(kind: DecorationKind): Decoration {
+export function newDecoration(kind: EditableKind): Decoration {
   const id = decorationId(kind);
   switch (kind) {
     case "glow":
@@ -61,13 +61,11 @@ export function newDecoration(kind: DecorationKind): Decoration {
       return { id, kind, size: 7, at: 30, color: "#9A9A9A" };
     case "tail":
       return { id, kind, side: "left", size: 12, offset: 10 };
-    case "art":
-      return { id, kind, art: "cat-ginger", anchor: "top-right", size: 64, offsetX: 14, offsetY: -56 };
   }
 }
 
 
-function Fields({ d, onChange, scope }: { d: Decoration; onChange: (next: Decoration) => void; scope: ImageScope }) {
+function Fields({ d, onChange, scope }: { d: Decoration & { kind: EditableKind }; onChange: (next: Decoration) => void; scope: ImageScope }) {
   switch (d.kind) {
     case "glow":
       return (
@@ -156,7 +154,7 @@ function Fields({ d, onChange, scope }: { d: Decoration; onChange: (next: Decora
           <SliderField label="Ukuran gigitan" value={d.size} min={3} max={14} unit="px" onChange={(size) => onChange({ ...d, size })} />
           <SliderField label="Jarak dari atas" value={d.at} min={8} max={120} unit="px" onChange={(at) => onChange({ ...d, at })} />
           <ColorField label="Warna garis sobek" value={d.color} onChange={(color) => onChange({ ...d, color })} />
-          <p className="text-xs text-ink-3">Gigitan memakai mask, jadi apa pun di luar bubble ikut terpotong: bayangan, glow, ekor balon, art maskot, dan blok nama.</p>
+          <p className="text-xs text-ink-3">Gigitan memakai mask, jadi apa pun di luar bubble ikut terpotong: bayangan, glow, ekor balon, dan blok nama.</p>
         </>
       );
     case "tail":
@@ -176,39 +174,6 @@ function Fields({ d, onChange, scope }: { d: Decoration; onChange: (next: Decora
           <SliderField label="Ukuran" value={d.size} min={6} max={24} unit="px" onChange={(size) => onChange({ ...d, size })} />
           <SliderField label="Jarak" value={d.offset} min={0} max={200} unit="px" onChange={(offset) => onChange({ ...d, offset })} />
           <p className="text-xs text-ink-3">Warna ekor mengikuti fill dan garis tepi bubble. Tidak bisa digabung dengan Gradient border.</p>
-        </>
-      );
-    case "art":
-      return (
-        <>
-          <SelectField
-            label="Art"
-            value={d.art}
-            options={ART_IDS.map((value) => ({ value, label: ART_LABEL[value], group: ART_FAMILY_LABEL[artFamily(value)] })).sort((a, b) => ART_FAMILIES.indexOf(artFamily(a.value)) - ART_FAMILIES.indexOf(artFamily(b.value)))}
-            onChange={(art) => onChange({ ...d, art })}
-          />
-          <div role="group" aria-label="Ganti semua maskot ke" className="grid gap-1.5">
-            <p aria-hidden="true" className="text-sm font-medium text-ink">Ganti semua maskot ke</p>
-            <div className="flex flex-wrap gap-2">
-              {ART_FAMILIES.map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  aria-pressed={artFamily(d.art) === f}
-                  onClick={() => designStore.update((x) => withArtFamily(x, f), "art.family")}
-                  className="inline-flex h-9 items-center rounded-field border border-line-strong bg-surface px-3 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent active:scale-95 aria-pressed:border-accent aria-pressed:text-accent"
-                >
-                  {ART_FAMILY_LABEL[f]}
-                </button>
-              ))}
-            </div>
-            <p className="text-xs text-ink-3">Mengganti art di bubble utama dan bubble peran sekaligus, aksesori tetap sesuai peran.</p>
-          </div>
-          <AnchorPicker label="Position" value={d.anchor} onChange={(anchor) => onChange({ ...d, anchor })} />
-          <SliderField label="Ukuran" value={d.size} min={16} max={120} unit="px" onChange={(size) => onChange({ ...d, size })} />
-          <SliderField label="Offset X" value={d.offsetX} min={-80} max={400} unit="px" onChange={(offsetX) => onChange({ ...d, offsetX })} />
-          <SliderField label="Offset Y" value={d.offsetY} min={-80} max={400} unit="px" onChange={(offsetY) => onChange({ ...d, offsetY })} />
-          <p className="text-xs text-ink-3">Offset negatif membuat art keluar dari tepi bubble. Tidak bisa digabung dengan Image (latar).</p>
         </>
       );
     case "image-pin":
@@ -270,9 +235,11 @@ interface Props {
   scope?: ImageScope;
 }
 
-export function DecorationsEditor({ decorations, onChange, scope = "default" }: Props) {
+export function DecorationsEditor({ decorations: all, onChange, scope = "default" }: Props) {
+  // Dekorasi "art" dari desain lama tidak ditampilkan dan tidak dihitung; CSS juga mengabaikannya.
+  const decorations = all.filter((d): d is Decoration & { kind: EditableKind } => d.kind !== "art");
   const full = decorations.length >= MAX_DECORATIONS;
-  const kinds = Object.keys(DECORATION_LABEL) as DecorationKind[];
+  const kinds = Object.keys(DECORATION_LABEL) as EditableKind[];
 
   return (
     <div className="grid gap-4">

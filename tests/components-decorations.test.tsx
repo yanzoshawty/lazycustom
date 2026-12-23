@@ -1,8 +1,7 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { DecorationsEditor, newDecoration } from "@/components/DecorationsEditor";
 import { DECORATION_KINDS, decorationSchema, type Decoration } from "@/lib/design/model";
-import { designStore } from "@/lib/design/store";
 
 /** onChange sekarang menerima fungsi pembaharu (lihat komentar di DecorationsEditor); tes membaca hasilnya dengan menerapkannya ke array sebelum-nya. */
 const applied = (onChange: ReturnType<typeof vi.fn>, before: Decoration[], call = 0): [Decoration[], string] => {
@@ -113,28 +112,11 @@ describe("DecorationsEditor", () => {
     });
   });
 
-  it("art: 16 pilihan dikelompokkan per keluarga, tombol ganti keluarga mengubah semua bubble peran sekaligus", () => {
-    designStore._resetForTests();
-    const stop = designStore.subscribe(() => undefined);
-    try {
-      designStore.newDesign("mascot");
-      render(<DecorationsEditor decorations={[newDecoration("art")]} onChange={() => undefined} />);
-      const groups = [...document.querySelectorAll("optgroup")].map((g) => [g.label, g.querySelectorAll("option").length]);
-      expect(groups).toEqual([["Kucing", 4], ["Merpati pos", 4], ["Kepiting pertapa", 4], ["Tokek", 4]]);
-      const group = screen.getByRole("group", { name: "Ganti semua maskot ke" });
-      fireEvent.click(within(group).getByRole("button", { name: "Merpati pos" }));
-      const artOf = (ds: Decoration[] = []) => ds.find((x) => x.kind === "art")?.art;
-      const arts = () => {
-        const d = designStore.getSnapshot().design;
-        return [artOf(d.bubble.decorations), artOf(d.roleBubbles.owner?.surface.decorations)];
-      };
-      expect(arts()).toEqual(["pigeon-viewer", "pigeon-owner"]);
-      // Satu klik = satu langkah undo: sekali undo mengembalikan semua bubble peran.
-      designStore.undo();
-      expect(arts()).toEqual(["cat-ginger", "cat-crown"]);
-    } finally {
-      stop();
-      designStore._resetForTests();
-    }
+  it("art lama: tidak ada tombol tambah, tidak tampil di daftar dan tidak dihitung ke batas", () => {
+    const art = { id: "art-aaaa", kind: "art", art: "cat-ginger", anchor: "top-right", size: 60, offsetX: 14, offsetY: -52 } as Decoration;
+    render(<DecorationsEditor decorations={[art]} onChange={() => undefined} />);
+    expect(screen.queryByRole("button", { name: /\bart\b|maskot/i })).toBeNull();
+    expect(screen.getByText(/Belum ada dekorasi/)).toBeInTheDocument();
+    expect(document.querySelector("optgroup")).toBeNull();
   });
 });

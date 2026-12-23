@@ -143,12 +143,12 @@ function hasFillImage(s: Surface): boolean {
   return s.decorations.some((d) => d.kind === "image" && d.url !== "");
 }
 
-/** Slot pseudo-element #content: ::before dipakai gradient border atau ekor, ::after dipakai gambar atau art. */
+/** Slot pseudo-element #content: ::before dipakai gradient border atau ekor, ::after dipakai gambar. */
 function usesBefore(s: Surface): boolean {
   return s.decorations.some((d) => d.kind === "gradient-border" || d.kind === "tail");
 }
 function usesAfter(s: Surface): boolean {
-  return hasFillImage(s) || s.decorations.some((d) => d.kind === "art");
+  return hasFillImage(s);
 }
 function hasNotch(s: Surface): boolean {
   return s.decorations.some((d) => d.kind === "notch");

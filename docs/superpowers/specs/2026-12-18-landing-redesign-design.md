@@ -100,6 +100,9 @@ Dibuat atas permintaan pemilik setelah rancangan di atas disetujui.
 - **Tugas 13**: art menjadi ilustrasi SVG berlapis dengan palet situs (crystal blue), tokoh digerakkan rig (diam, ikut pointer,
   ikut scroll) hanya saat terlihat; landing dijaga tetap tanpa zod oleh tes.
 - **Tugas 15**: art Maskot menjadi empat keluarga (kucing, merpati pos, kepiting pertapa, tokek), masing-masing empat peran.
+- **Tugas 25 (2026-12-24)**: semua maskot dan karakter dihapus (herald 3D, tokoh 2D landing, 16 maskot editor; `three` dilepas).
+  Dekorasi `art` lama tetap terbaca tetapi tidak digambar; template `mascot` menjadi "Kartu Krem". Ikon baru, dan lima slot
+  lukisan latar opsional (public/landing/painted).
 - **Tugas 19**: lencana peran bergaya YouTube di preview, jarak lencana ke nama paling jauh 0.3em, dan di kerangka grid
   lencana ikut nama bila kolomnya bersebelahan.
 - Karena Tugas 10, 12, 15 dan 19, non-tujuan "Editor tidak disentuh" tidak lagi berlaku penuh: template, panggung, dan

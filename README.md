@@ -89,6 +89,9 @@ npm run check        # typecheck, lint, tes unit, build (jalankan sebelum deploy
   dari [React Bits](https://reactbits.dev). Preview di bab Per peran adalah simulator yang sama dengan
   editor; gambar template di `public/landing/` ditangkap dari simulator itu lewat `npm run shots`. Semua
   gerak mati untuk `prefers-reduced-motion`.
+- Lukisan latar bab dan tiga tokoh landing dibuat pemilik dengan Gemini (prompt cat minyak). PNG sumber ada di
+  `art-source/painted/` (tidak ikut git); `node scripts/painted.mjs` mengubahnya menjadi WebP di
+  `public/landing/painted/` (lukisan 1344 lebar, tokoh dipangkas dari margin transparan). Slot tanpa berkas tidak dirender.
 - `/editor`: editor. Tanpa Lenis karena panelnya punya scroll sendiri dan gambar bisa digeser di canvas.
   `?template=<id>` membuat desain baru dari template itu (dipakai galeri di halaman utama). Link Share lama
   (`/#d=...`) otomatis diteruskan ke `/editor`.
@@ -190,6 +193,8 @@ Tidak ada environment variable yang dibutuhkan. Vercel mengenali Next.js otomati
 
 ## Hal yang perlu diketahui
 
+- Catatan rilis: pesan yang disematkan (pin) dan poll kini selalu disembunyikan di CSS ekspor, tanpa tombol. Streamer yang
+  menampilkannya akan kehilangannya saat menyalin CSS lagi.
 - Selector YouTube berasal dari pola yang dipakai luas oleh komunitas OBS. Nama elemen di dalam kartu
   Membership dan Sticker belum sepenuhnya terkonfirmasi, jadi cek dengan donasi atau member sungguhan di
   OBS.

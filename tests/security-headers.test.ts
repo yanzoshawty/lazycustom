@@ -7,6 +7,7 @@ async function headersFor(env: "production" | "development", path = "/editor"): 
   vi.stubEnv("NODE_ENV", env);
   const config = (await import("@/next.config")).default;
   const rules = await config.headers!();
+  expect(rules).toHaveLength(1);
   expect(rules[0].source).toBe("/(.*)");
   const match = rules.filter((r) => r.source === "/(.*)" || r.source === path);
   return Object.fromEntries(match.flatMap((r) => r.headers.map((h) => [h.key, h.value])));

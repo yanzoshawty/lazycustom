@@ -10,7 +10,7 @@ satu layar: ini generator CSS chat YouTube untuk OBS, gratis, tanpa akun.
 
 ## Keputusan pemilik (2026-12-18)
 - Arah: editorial ala Editions (opsi 1). Hot pink diganti **crystal blue**.
-- Gambar: render produk sendiri dari template asli, bukan gambar AI.
+- Gambar produk: render dari template asli. Lukisan latar dan tiga tokoh (keputusan pemilik 2026-12-24) dibuat pemilik dengan Gemini dari prompt cat minyak; itu gambar buatan AI, bukan karya tangan. Dibuat sendiri oleh pemilik, bukan dari aset pihak lain.
 - Rust: "backend Rust bila bisa". Lihat Non-tujuan.
 - Skill/alat yang diminta: GSAP, Lenis, graphify, referensi desain via agent-reach.
 
@@ -32,7 +32,7 @@ satu layar: ini generator CSS chat YouTube untuk OBS, gratis, tanpa akun.
 
 ## Non-tujuan dan anti-tujuan
 - Editor (`/editor`) tidak disentuh, selain token warna bersama (aksen berubah di sana juga karena satu set token).
-- Tidak menyalin teks, gambar, atau font Editions. Tidak ada gambar AI (tanpa biaya kredit).
+- Tidak menyalin teks, gambar, atau font Editions. Gambar AI hanya yang dibuat pemilik dengan Gemini (lukisan latar dan tiga tokoh, lihat Keputusan pemilik); tidak ada generator gambar berbayar di build.
 - Tidak menambah dependensi animasi baru (GSAP, Lenis, ScrollTrigger sudah ada).
 - **Rust: tidak dipakai di fase ini.** Produk ini murni klien (README: tanpa server, tanpa akun) dan landing tidak butuh
   backend; Rust yang dipaksakan hanya tempelan. Kandidat yang masuk akal nanti (proyek terpisah, minta persetujuan):
@@ -103,6 +103,10 @@ Dibuat atas permintaan pemilik setelah rancangan di atas disetujui.
 - **Tugas 25 (2026-12-24)**: semua maskot dan karakter dihapus (herald 3D, tokoh 2D landing, 16 maskot editor; `three` dilepas).
   Dekorasi `art` lama tetap terbaca tetapi tidak digambar; template `mascot` menjadi "Kartu Krem". Ikon baru, dan lima slot
   lukisan latar opsional (public/landing/painted).
+- **Tugas 23**: kerangka YouTube (banner, pin, poll, toast, pesan sistem) selalu disembunyikan di CSS ekspor, tanpa tombol.
+- **Tugas 26 (2026-12-24)**: lima lukisan latar bab dan tiga tokoh (yeet, moderator, owner), semuanya buatan pemilik dengan Gemini
+  dari prompt cat minyak. Sumber PNG di art-source/painted (tidak ikut git), `scripts/painted.mjs` menghasilkan WebP di
+  public/landing/painted. Scrim gradien di lg ke atas, diukur pada piksel lukisan nyata (tests/landing-painted.test.tsx).
 - **Tugas 19**: lencana peran bergaya YouTube di preview, jarak lencana ke nama paling jauh 0.3em, dan di kerangka grid
   lencana ikut nama bila kolomnya bersebelahan.
 - Karena Tugas 10, 12, 15 dan 19, non-tujuan "Editor tidak disentuh" tidak lagi berlaku penuh: template, panggung, dan

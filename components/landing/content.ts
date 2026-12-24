@@ -16,7 +16,7 @@ export const CHAPTERS: ReadonlyArray<{ id: "peran" | "template" | "pasang"; no: 
 
 export const STEPS: Array<{ kind: SendKind; title: string; body: string }> = [
   { kind: "viewer", title: "Satu desain untuk semua pesan", body: "Atur font, warna, bentuk bubble, dan animasi sekali. Semua pesan ikut desain Default ini." },
-  { kind: "member", title: "Member", body: "Beri member bubble sendiri, misalnya tab nama yang lebih pucat dari viewer dan bubble biru yang lebih gelap, supaya dukungan mereka kelihatan." },
+  { kind: "member", title: "Member", body: "Beri member bubble sendiri, misalnya tab nama yang lebih pucat dari viewer, supaya dukungan mereka kelihatan." },
   { kind: "verified", title: "Verified", body: "Channel bercentang bisa punya warna nama dan bubble sendiri. Atributnya belum terkonfirmasi di chat YouTube, jadi cek sekali di OBS." },
   { kind: "moderator", title: "Moderator", body: "Pengingat dari moderator langsung terbaca karena bentuknya beda dari chat biasa." },
   { kind: "owner", title: "Owner", body: "Pesanmu sendiri tampil paling menonjol, dengan bubble, label, dan gambar pilihanmu." },

@@ -56,25 +56,27 @@ describe("scrim lukisan latar", () => {
 
   // Zona teks (pecahan layar x0,y0,x1,y1) per slot di lg ke atas. Piksel nyata lukisan (blok rata-rata ~16 px) setelah gradien
   // harus lolos AA di bawah teks: text-3 >= 4.5 dan aksen >= 3. Zona "gambar" (ilustrasi bergaris) memakai token text.
+  // Di 1024-1279 px teks mulai ~24 px dari tepi (2.3%) dan berakhir di ~97.7%, jadi zona teks 2% sampai 98%.
   const ZONES: Record<string, { box: [number, number, number, number]; tokens: string[]; aa?: number }[]> = {
     hero: [
-      { box: [0.05, 0.04, 0.82, 0.33], tokens: ["text", "accent"], aa: 3 }, // judul besar: teks besar, 3:1
-      { box: [0.05, 0.44, 0.4, 1], tokens: ["text-3", "accent"] },
+      { box: [0.02, 0.04, 0.82, 0.33], tokens: ["text", "accent"], aa: 3 }, // judul besar: teks besar, 3:1
+      { box: [0.02, 0.44, 0.4, 1], tokens: ["text-3", "accent"] },
     ],
-    templates: [{ box: [0.06, 0, 0.94, 1], tokens: ["text-3", "accent"] }],
-    roles: [{ box: [0.06, 0, 0.94, 1], tokens: ["text-3", "accent"] }],
+    templates: [{ box: [0.02, 0, 0.98, 1], tokens: ["text-3", "accent"] }],
+    roles: [{ box: [0.02, 0, 0.98, 1], tokens: ["text-3", "accent"] }],
     obs: [
-      { box: [0.06, 0, 0.56, 1], tokens: ["text-3", "accent"] },
-      { box: [0.56, 0, 0.95, 1], tokens: ["text"], aa: 3 }, // ilustrasi bergaris: objek grafis, 3:1
+      { box: [0.02, 0, 0.56, 1], tokens: ["text-3", "accent"] },
+      { box: [0.56, 0, 0.98, 1], tokens: ["text"], aa: 3 }, // ilustrasi bergaris: objek grafis, 3:1
     ],
-    closing: [{ box: [0.06, 0.1, 0.5, 0.9], tokens: ["text-3", "accent"] }],
+    closing: [{ box: [0.02, 0.1, 0.5, 0.9], tokens: ["text-3", "accent"] }],
   };
   const VIEWPORTS = [
-    [1440, 900],
     [1024, 768],
+    [1280, 720],
+    [1440, 900],
     [1920, 1080],
   ];
-  it.each(THEMES)("tema %s: di bawah teks, piksel lukisan nyata + gradien lolos AA (layar lg: 1024, 1440, 1920)", async (_, sel) => {
+  it.each(THEMES)("tema %s: di bawah teks, piksel lukisan nyata + gradien lolos AA (lg: 1024, 1280, 1440, 1920)", async (_, sel) => {
     const t = tokens(sel);
     const lines: string[] = [];
     for (const slot of PAINTED_SLOTS) {

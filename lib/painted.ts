@@ -24,15 +24,15 @@ export type Stop = readonly [number, number];
  */
 export const SCRIM_FLAT: Record<PaintedSlot, number> = { hero: 90, templates: 86, roles: 86, obs: 86, closing: 86 };
 /**
- * Profil scrim di lg ke atas, sumbu x layar (lukisan menempel setinggi layar, lihat Painted). Pekat (86-90) di bawah kolom
- * teks, jauh lebih ringan di sisi yang tidak berteks (bingkai produk, tokoh, ilustrasi) supaya lukisan terlihat.
+ * Profil scrim di lg ke atas, sumbu x layar (lukisan menempel setinggi layar, lihat Painted). Tepi luar tidak memudar karena
+ * di 1024-1279 px teks mulai ~24 px dari tepi. Pekat (86-90) di bawah kolom teks, jauh lebih ringan di sisi yang tidak berteks (bingkai produk, tokoh, ilustrasi) supaya lukisan terlihat.
  */
 export const SCRIM_X: Record<PaintedSlot, readonly Stop[]> = {
   hero: [[0, 90], [40, 90], [70, 45], [100, 45]],
-  templates: [[0, 60], [6, 86], [94, 86], [100, 60]],
-  roles: [[0, 60], [6, 86], [94, 86], [100, 60]],
-  obs: [[0, 60], [6, 86], [54, 86], [80, 45], [100, 45]],
-  closing: [[0, 60], [6, 86], [48, 86], [82, 50], [100, 50]],
+  templates: [[0, 86], [100, 86]],
+  roles: [[0, 86], [100, 86]],
+  obs: [[0, 86], [54, 86], [80, 45], [100, 45]],
+  closing: [[0, 86], [48, 86], [82, 50], [100, 50]],
 };
 export type ScrimTheme = "light" | "dark";
 /** Hero di tema gelap: sisi tanpa teks lebih ringan supaya lukisan terlihat (scrim gelap pada lukisan gelap hampir menghapusnya). */

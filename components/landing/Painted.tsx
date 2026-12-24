@@ -5,7 +5,7 @@ import { createContext, useContext, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { CHAR_SIZE, PAINTED_SIZE, SCRIM_FLAT, paintedPath, scrimCss, type PaintedChar, type PaintedKey, type PaintedSlot } from "@/lib/painted";
+import { CHAR_SIZE, PAINTED_SIZE, SCRIM_FLAT, paintedPath, scrimLayers, type PaintedChar, type PaintedKey, type PaintedSlot } from "@/lib/painted";
 import { MOTION_OK } from "./motion";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -52,7 +52,13 @@ export function Painted({ slot, priority = false }: { slot: PaintedSlot; priorit
         </div>
         {/* Layar sempit: satu kolom penuh teks, scrim rata. lg ke atas: gradien, pekat hanya di bawah kolom teks. */}
         <div className="absolute inset-0 lg:hidden" style={{ backgroundColor: `color-mix(in srgb, var(--bg) ${SCRIM_FLAT[slot]}%, transparent)` }} />
-        <div className="absolute inset-0 max-lg:hidden" style={{ backgroundImage: scrimCss(slot) }} />
+        {(["light", "dark"] as const).map((theme) => (
+          <div key={theme} className={`absolute inset-0 max-lg:hidden ${theme === "light" ? "dark:hidden" : "hidden dark:block"}`}>
+            {scrimLayers(slot, theme).map((l, i) => (
+              <div key={i} className="absolute inset-0" style={{ backgroundImage: l.image, ...(l.mask ? { maskImage: l.mask, WebkitMaskImage: l.mask } : {}) }} />
+            ))}
+          </div>
+        ))}
       </div>
     </div>
   );

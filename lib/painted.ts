@@ -34,28 +34,48 @@ export const SCRIM_X: Record<PaintedSlot, readonly Stop[]> = {
   obs: [[0, 60], [6, 86], [54, 86], [80, 45], [100, 45]],
   closing: [[0, 60], [6, 86], [48, 86], [82, 50], [100, 50]],
 };
-/** Hero saja: pita atas pekat di bawah judul yang melebar sampai 80% layar, lalu memudar ke bawah. */
-export const SCRIM_Y_HERO: readonly Stop[] = [[0, 90], [34, 90], [48, 0]];
+export type ScrimTheme = "light" | "dark";
+/** Hero di tema gelap: sisi tanpa teks lebih ringan supaya lukisan terlihat (scrim gelap pada lukisan gelap hampir menghapusnya). */
+export const SCRIM_X_DARK: Partial<Record<PaintedSlot, readonly Stop[]>> = {
+  hero: [[0, 90], [40, 90], [70, 25], [100, 25]],
+};
+/**
+ * Hero saja. Judul besar (teks besar, cukup 3:1) mendapat pita atas yang lebih ringan dari kolom paragraf; pita memudar
+ * ke bawah. Profil x hero hanya berlaku di bawah judul (topeng HERO_MASK).
+ */
+export const SCRIM_Y_HERO: Record<ScrimTheme, readonly Stop[]> = {
+  light: [[0, 80], [36, 80], [46, 0]],
+  dark: [[0, 70], [36, 70], [46, 0]],
+};
+/** Topeng vertikal profil x hero: [posisi y %, persen terlihat]. */
+export const HERO_MASK: readonly Stop[] = [[34, 0], [42, 100]];
+
+const at = (stops: readonly Stop[], p: number) => {
+  const v = p * 100;
+  if (v <= stops[0][0]) return stops[0][1];
+  for (let i = 1; i < stops.length; i++) {
+    if (v <= stops[i][0]) {
+      const [p0, a0] = stops[i - 1];
+      const [p1, a1] = stops[i];
+      return a0 + ((a1 - a0) * (v - p0)) / (p1 - p0);
+    }
+  }
+  return stops[stops.length - 1][1];
+};
+const xStops = (slot: PaintedSlot, theme: ScrimTheme) => (theme === "dark" && SCRIM_X_DARK[slot]) || SCRIM_X[slot];
 
 /** Kepekatan (0..1) di titik (x, y) layar, 0..1, gabungan lapisan seperti dirender CSS (alfa bertumpuk, warna sama). */
-export function scrimAlpha(slot: PaintedSlot, x: number, y: number): number {
-  const at = (stops: readonly Stop[], p: number) => {
-    const v = p * 100;
-    if (v <= stops[0][0]) return stops[0][1];
-    for (let i = 1; i < stops.length; i++) {
-      if (v <= stops[i][0]) {
-        const [p0, a0] = stops[i - 1];
-        const [p1, a1] = stops[i];
-        return a0 + ((a1 - a0) * (v - p0)) / (p1 - p0);
-      }
-    }
-    return stops[stops.length - 1][1];
-  };
-  const layers = [at(SCRIM_X[slot], x), ...(slot === "hero" ? [at(SCRIM_Y_HERO, y)] : [])];
+export function scrimAlpha(slot: PaintedSlot, x: number, y: number, theme: ScrimTheme = "light"): number {
+  const ax = at(xStops(slot, theme), x) * (slot === "hero" ? at(HERO_MASK, y) / 100 : 1);
+  const layers = [ax, ...(slot === "hero" ? [at(SCRIM_Y_HERO[theme], y)] : [])];
   return 1 - layers.reduce((k, a) => k * (1 - a / 100), 1);
 }
 
 const stopCss = (s: readonly Stop[]) => s.map(([p, a]) => `color-mix(in srgb, var(--bg) ${a}%, transparent) ${p}%`).join(", ");
-/** Nilai `background-image` scrim gradien untuk lg ke atas (tanpa tanda kurung luar). */
-export const scrimCss = (slot: PaintedSlot) =>
-  [`linear-gradient(to right, ${stopCss(SCRIM_X[slot])})`, ...(slot === "hero" ? [`linear-gradient(to bottom, ${stopCss(SCRIM_Y_HERO)})`] : [])].join(", ");
+/** Lapisan scrim gradien untuk lg ke atas: tiap lapisan satu elemen (gambar latar, topeng opsional). */
+export const scrimLayers = (slot: PaintedSlot, theme: ScrimTheme): { image: string; mask?: string }[] => [
+  { image: `linear-gradient(to right, ${stopCss(xStops(slot, theme))})`, ...(slot === "hero" ? { mask: `linear-gradient(to bottom, ${HERO_MASK.map(([p, a]) => `rgb(0 0 0 / ${a}%) ${p}%`).join(", ")})` } : {}) },
+  ...(slot === "hero" ? [{ image: `linear-gradient(to bottom, ${stopCss(SCRIM_Y_HERO[theme])})` }] : []),
+];
+/** Semua lapisan satu tema sebagai teks (untuk tes). */
+export const scrimCss = (slot: PaintedSlot, theme: ScrimTheme = "light") => scrimLayers(slot, theme).map((l) => l.image).join(", ");

@@ -49,15 +49,17 @@ describe("scrim lukisan latar", () => {
     expect(scrimAlpha("closing", 0.2, 0.5)).toBeCloseTo(0.86);
     expect(scrimAlpha("closing", 0.9, 0.5)).toBeCloseTo(0.5);
     expect(scrimAlpha("hero", 0.9, 0.9)).toBeCloseTo(0.45);
-    expect(scrimAlpha("hero", 0.9, 0.1)).toBeGreaterThan(0.9);
+    expect(scrimAlpha("hero", 0.9, 0.1)).toBeCloseTo(0.8);
+    expect(scrimAlpha("hero", 0.9, 0.9, "dark")).toBeCloseTo(0.25);
+    expect(scrimAlpha("hero", 0.1, 0.9)).toBeCloseTo(0.9);
   });
 
   // Zona teks (pecahan layar x0,y0,x1,y1) per slot di lg ke atas. Piksel nyata lukisan (blok rata-rata ~16 px) setelah gradien
   // harus lolos AA di bawah teks: text-3 >= 4.5 dan aksen >= 3. Zona "gambar" (ilustrasi bergaris) memakai token text.
   const ZONES: Record<string, { box: [number, number, number, number]; tokens: string[]; aa?: number }[]> = {
     hero: [
-      { box: [0.05, 0.04, 0.82, 0.34], tokens: ["text-3", "accent"] },
-      { box: [0.05, 0.34, 0.4, 1], tokens: ["text-3", "accent"] },
+      { box: [0.05, 0.04, 0.82, 0.33], tokens: ["text", "accent"], aa: 3 }, // judul besar: teks besar, 3:1
+      { box: [0.05, 0.44, 0.4, 1], tokens: ["text-3", "accent"] },
     ],
     templates: [{ box: [0.06, 0, 0.94, 1], tokens: ["text-3", "accent"] }],
     roles: [{ box: [0.06, 0, 0.94, 1], tokens: ["text-3", "accent"] }],
@@ -94,14 +96,14 @@ describe("scrim lukisan latar", () => {
               const py = Math.min(H - 1, Math.floor((ny * vh + oy) / sc));
               const i = (py * W + px) * 3;
               const hex = "#" + [0, 1, 2].map((k) => data[i + k].toString(16).padStart(2, "0")).join("");
-              const plate = blend(t.bg, hex, scrimAlpha(slot, nx, ny) * 100);
-              for (const k of z.tokens) min[`${k}${z.aa ? "(grafis)" : ""}`] = Math.min(min[`${k}${z.aa ? "(grafis)" : ""}`] ?? 99, contrastRatio(t[k], plate));
+              const plate = blend(t.bg, hex, scrimAlpha(slot, nx, ny, sel === ":root" ? "light" : "dark") * 100);
+              for (const k of z.tokens) min[`${k}${z.aa ? "(besar/grafis)" : ""}`] = Math.min(min[`${k}${z.aa ? "(besar/grafis)" : ""}`] ?? 99, contrastRatio(t[k], plate));
             }
           }
         }
       }
       lines.push(`${slot} ${Object.entries(min).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(" ")}`);
-      for (const [k, v] of Object.entries(min)) expect(v, `${slot} ${k}`).toBeGreaterThanOrEqual(k === "accent" || k.endsWith("(grafis)") ? 3 : 4.5);
+      for (const [k, v] of Object.entries(min)) expect(v, `${slot} ${k}`).toBeGreaterThanOrEqual(k === "accent" || k.endsWith("(besar/grafis)") ? 3 : 4.5);
     }
     if (process.env.SCRIM_REPORT) console.log(sel, lines.join(" | "));
   });

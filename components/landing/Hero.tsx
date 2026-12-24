@@ -61,8 +61,9 @@ export function Hero() {
       </h1>
 
       <div className="mt-10 grid gap-12 lg:mt-14 lg:grid-cols-12 lg:gap-8">
-        <div className="relative grid content-start gap-7 [--h:260px] lg:col-span-4 lg:pb-[calc(var(--h)+1.5rem)] lg:pt-12 lg:[--h:min(54vh,540px)]">
-          <PaintedCharacter who="yeet" className="max-sm:hidden bottom-0 right-0 h-[var(--h)]" />
+        <div className="relative grid content-start gap-7 lg:col-span-4 lg:pt-12">
+          {/* 640 sampai 1023 px: berdiri di sisi kanan blok teks (kolom tunggal). */}
+          <PaintedCharacter who="yeet" className="max-sm:hidden lg:hidden bottom-0 right-0 h-[260px]" />
           <p className="max-w-[38ch] text-lg leading-relaxed text-ink-2">
             Atur bubble chat untuk viewer, member, moderator, dan owner di editor. Salin <span className="whitespace-nowrap">CSS-nya</span>, lalu tempel di Browser Source OBS.
           </p>
@@ -83,19 +84,21 @@ export function Hero() {
 
         {/* Asimetris: kolom teks sempit (4 dari 12), bingkai lebar yang menembus tepi kanan kontainer sampai tepi layar,
             jadi produk memotong grid dan bukan kolom kembar di sebelah teks. */}
-        <figure className="hero-frame grid gap-3 lg:col-span-8 lg:self-start lg:-mr-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))]">
+        <figure className="hero-frame relative grid gap-3 lg:col-span-8 lg:self-start lg:-mr-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))]">
           <ObsFrame label="Browser Source: chat YouTube">
             <div className="aspect-[4/5] sm:aspect-[16/10]">
               <ProductShot
                 name="hero"
                 priority
-                // Lebar nyata: 66% bingkai di ponsel, 44% bingkai (sekitar 31vw di lg) di layar lebar.
-                sizes="(min-width: 1024px) 31vw, (min-width: 640px) 44vw, 66vw"
+                // Lebar nyata: 90% bingkai di ponsel, 52% bingkai (sekitar 36vw di lg) di layar lebar.
+                sizes="(min-width: 1024px) 36vw, (min-width: 640px) 52vw, 90vw"
                 alt="Simulasi chat live YouTube dengan template Tab Nama: nama tiap pengirim tampil sebagai tab biru di atas bubble biru gelap. Tab viewer biru muda, tab member lebih pucat, tab moderator biru lebih tua, lalu kartu Super Chat Rp50.000 berheader biru muda"
-                className="hero-shot absolute bottom-[5%] right-[5%] h-auto w-[66%] sm:w-[44%]"
+                className="hero-shot absolute bottom-[3%] right-[5%] h-auto w-[90%] sm:w-[52%]"
               />
             </div>
           </ObsFrame>
+          {/* lg ke atas: berdiri di tepi atas jendela OBS, di kanan judul, jadi terlihat utuh di layar pertama dan tidak di atas kotak-kotak. */}
+          <PaintedCharacter who="yeet" className="max-lg:hidden bottom-[calc(100%-4px)] right-[5%] h-[min(32vh,330px)]" />
           <figcaption className="text-sm text-ink-3">Template Tab Nama: warna tab berganti per peran. Ditangkap dari simulator chat yang sama dengan editor.</figcaption>
         </figure>
       </div>

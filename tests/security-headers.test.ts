@@ -1,14 +1,16 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-async function headersFor(env: "production" | "development"): Promise<Record<string, string>> {
+/** Header efektif untuk path: aturan yang cocok belakangan menimpa kunci yang sama (perilaku Next.js). */
+async function headersFor(env: "production" | "development", path = "/editor"): Promise<Record<string, string>> {
   vi.resetModules();
   vi.stubEnv("NODE_ENV", env);
   const config = (await import("@/next.config")).default;
   const rules = await config.headers!();
   expect(rules).toHaveLength(1);
   expect(rules[0].source).toBe("/(.*)");
-  return Object.fromEntries(rules[0].headers.map((h) => [h.key, h.value]));
+  const match = rules.filter((r) => r.source === "/(.*)" || r.source === path);
+  return Object.fromEntries(match.flatMap((r) => r.headers.map((h) => [h.key, h.value])));
 }
 
 afterEach(() => vi.unstubAllEnvs());
@@ -28,6 +30,8 @@ describe("header keamanan produksi", () => {
     for (const f of ["camera=()", "microphone=()", "geolocation=()", "payment=()", "usb=()"]) expect(p).toContain(f);
     // Salin ke clipboard harus tetap berjalan.
     expect(p).not.toContain("clipboard-write");
+    // Fitur yang tidak dikenal Chromium memunculkan peringatan di konsol setiap halaman.
+    expect(p).not.toContain("interest-cohort");
   });
 
   describe("CSP", () => {
@@ -50,6 +54,13 @@ describe("header keamanan produksi", () => {
       expect(s).not.toContain("'unsafe-eval'");
       expect(s).not.toMatch(/https?:/);
       expect(s).not.toContain("*");
+    });
+
+    it("landing dan editor memakai kebijakan yang sama, tanpa wasm-unsafe-eval dan tanpa eval", async () => {
+      const landing = (await headersFor("production", "/"))["Content-Security-Policy"];
+      const editor = (await headersFor("production", "/editor"))["Content-Security-Policy"];
+      expect(landing).toBe(editor);
+      expect(landing).not.toContain("unsafe-eval");
     });
 
     it("membatasi koneksi jaringan ke asal sendiri", async () => {

@@ -1,5 +1,12 @@
 import { z } from "zod";
 import { FONT_IDS } from "../fonts";
+import { TEMPLATE_IDS, LEGACY_TEMPLATE_IDS, DEFAULT_ELEMENTS, DEFAULT_AFFIXES, DEFAULT_GRID, DEFAULT_FREE, ROLE_IDS, DEFAULT_ROLE_BUBBLES } from "./defaults";
+
+// Tanpa JIT: zod menguji eval lewat Function(""), yang diblokir CSP (tanpa unsafe-eval) dan memunculkan error konsol.
+z.config({ jitless: true });
+
+// Nilai bawaan tanpa zod ada di defaults.ts supaya landing tidak ikut memuat zod.
+export { TEMPLATE_IDS, LEGACY_TEMPLATE_IDS, DEFAULT_ELEMENTS, DEFAULT_AFFIXES, DEFAULT_GRID, DEFAULT_FREE, ROLE_IDS, DEFAULT_ROLE_BUBBLES };
 
 /**
  * Model desain Lazycustom Livechat (format v2). Satu objek JSON tervalidasi yang menjadi sumber
@@ -44,6 +51,31 @@ export function isSafeImageSource(value: string): boolean {
 
 const imageSource = z.string().max(MAX_DATA_URI_CHARS).refine(isSafeImageSource, "url");
 
+/**
+ * Id art maskot lama. Gambarnya sudah dihapus dari produk: desain tersimpan dan link Share yang membawa dekorasi "art"
+ * tetap terbaca (skema dan id ini dipertahankan), tetapi CSS tidak menggambarnya dan editor tidak menampilkannya.
+ */
+// Hanya boleh ditambah di ujung: urutan dan nama lama tersimpan di desain dan link Share.
+export const ART_IDS = [
+  "cat-ginger",
+  "cat-calico",
+  "cat-gray",
+  "cat-crown",
+  "pigeon-viewer",
+  "pigeon-member",
+  "pigeon-moderator",
+  "pigeon-owner",
+  "crab-viewer",
+  "crab-member",
+  "crab-moderator",
+  "crab-owner",
+  "gecko-viewer",
+  "gecko-member",
+  "gecko-moderator",
+  "gecko-owner",
+] as const;
+export type ArtId = (typeof ART_IDS)[number];
+
 export const ANCHORS = [
   "top-left",
   "top-center",
@@ -60,26 +92,8 @@ export type Anchor = (typeof ANCHORS)[number];
 export const PART_IDS = ["timestamp", "name", "badges", "message"] as const;
 export type PartId = (typeof PART_IDS)[number];
 
-export const TEMPLATE_IDS = [
-  "crystal",
-  "frost",
-  "grid",
-  "hud",
-  "terminal",
-  "holo",
-  "pulse",
-  "lite-glass",
-  "sticker-pop",
-  "aurora",
-  "brutal",
-  "phantom",
-  "quest",
-  "arena",
-  "cyber",
-  "plain",
-  "custom",
-] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];
+
 
 export const fillSchema = z.object({
   mode: z.enum(["none", "solid", "gradient"]),
@@ -156,6 +170,39 @@ export const decorationSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     id,
+    kind: z.literal("bevel"),
+    light: hex,
+    dark: hex,
+    width: z.number().int().min(1).max(4),
+  }),
+  z.object({
+    id,
+    kind: z.literal("notch"),
+    /** Jari-jari gigitan di kiri dan kanan (px). */
+    size: z.number().int().min(3).max(14),
+    /** Jarak gigitan dan garis sobek dari tepi atas (px). */
+    at: z.number().int().min(8).max(120),
+    color: hex,
+  }),
+  z.object({
+    id,
+    kind: z.literal("tail"),
+    side: z.enum(["left", "right", "bottom"]),
+    size: z.number().int().min(6).max(24),
+    /** Jarak ekor dari tepi atas (kiri, kanan) atau dari tepi kiri (bawah), px. */
+    offset: z.number().int().min(0).max(200),
+  }),
+  z.object({
+    id,
+    kind: z.literal("art"),
+    art: z.enum(ART_IDS),
+    anchor: z.enum(ANCHORS),
+    size: z.number().int().min(16).max(120),
+    offsetX: z.number().int().min(-80).max(400),
+    offsetY: z.number().int().min(-80).max(400),
+  }),
+  z.object({
+    id,
     kind: z.literal("image-pin"),
     url: imageSource,
     anchor: z.enum(ANCHORS),
@@ -166,7 +213,8 @@ export const decorationSchema = z.discriminatedUnion("kind", [
 ]);
 export type Decoration = z.infer<typeof decorationSchema>;
 export type DecorationKind = Decoration["kind"];
-export const DECORATION_KINDS: DecorationKind[] = [
+/** Jenis yang bisa ditambah di editor. "art" sengaja tidak ada: hanya dibaca dari desain lama. */
+export const DECORATION_KINDS: Array<Exclude<DecorationKind, "art">> = [
   "glow",
   "gradient-border",
   "accent-bar",
@@ -176,7 +224,26 @@ export const DECORATION_KINDS: DecorationKind[] = [
   "image-pin",
   "halftone",
   "stripes",
+  "bevel",
+  "notch",
+  "tail",
 ];
+
+/**
+ * Dekorasi yang memakai pseudo-element #content berbagi slot: ::before untuk gradient border atau ekor,
+ * ::after untuk gambar latar. Dekorasi "art" lama tidak memakai slot karena tidak digambar. Satu slot hanya bisa diisi satu dekorasi.
+ */
+const DECORATION_SLOT: Partial<Record<DecorationKind, "before" | "after">> = {
+  "gradient-border": "before",
+  tail: "before",
+  image: "after",
+};
+
+/** True kalau slot pseudo-element milik jenis ini sudah dipakai dekorasi lain di permukaan yang sama. */
+export function decorationSlotTaken(kind: DecorationKind, decorations: ReadonlyArray<{ kind: DecorationKind }>): boolean {
+  const slot = DECORATION_SLOT[kind];
+  return slot !== undefined && decorations.some((d) => DECORATION_SLOT[d.kind] === slot);
+}
 
 export const surfaceSchema = z.object({
   fill: fillSchema,
@@ -240,14 +307,6 @@ export const elementAnimSchema = z.object({
 });
 export type ElementAnim = z.infer<typeof elementAnimSchema>;
 
-const noAnim = (): ElementAnim => ({ style: "none", duration: 400, delay: 0 });
-export const DEFAULT_ELEMENTS = {
-  avatar: noAnim(),
-  name: noAnim(),
-  badges: noAnim(),
-  timestamp: noAnim(),
-  message: noAnim(),
-};
 
 /** Efek berulang atau khusus. Tiap jenis punya target tetap supaya tidak saling menimpa. */
 export const EFFECT_KINDS = ["float", "pulse", "shimmer", "glow-pulse", "flicker", "glitch", "shake", "spin", "drift"] as const;
@@ -298,7 +357,6 @@ export type Label = z.infer<typeof labelSchema>;
 
 const affix = z.object({ prefix: labelText, suffix: labelText });
 export const affixesSchema = z.object({ name: affix, message: affix });
-export const DEFAULT_AFFIXES = { name: { prefix: "", suffix: "" }, message: { prefix: "", suffix: "" } };
 
 export const GRID_PARTS = ["timestamp", "name", "badges", "message", "label1", "label2"] as const;
 export type GridPart = (typeof GRID_PARTS)[number];
@@ -329,27 +387,6 @@ export const gridSchema = z.object({
 });
 export type GridLayout = z.infer<typeof gridSchema>;
 
-const cell = (col: number, row: number, alignX: GridCell["alignX"] = "start", colSpan = 1): GridCell => ({
-  col,
-  row,
-  colSpan,
-  rowSpan: 1,
-  alignX,
-  alignY: "center",
-});
-export const DEFAULT_GRID: GridLayout = {
-  columns: [1, 3],
-  rows: 2,
-  gap: 6,
-  cells: {
-    name: cell(1, 1),
-    badges: cell(2, 1),
-    timestamp: cell(2, 1, "end"),
-    message: cell(1, 2, "stretch", 2),
-    label1: cell(1, 1),
-    label2: cell(2, 1, "end"),
-  },
-};
 
 const freePos = z.object({ x: z.number().int().min(-60).max(600), y: z.number().int().min(-40).max(300) });
 export const freeSchema = z.object({
@@ -365,18 +402,6 @@ export const freeSchema = z.object({
   }),
 });
 export type FreeLayout = z.infer<typeof freeSchema>;
-export const DEFAULT_FREE: FreeLayout = {
-  width: 340,
-  height: 72,
-  parts: {
-    name: { x: 10, y: 8 },
-    badges: { x: 140, y: 8 },
-    timestamp: { x: 280, y: 8 },
-    message: { x: 10, y: 32, w: 320, lines: 2 },
-    label1: { x: 10, y: 8 },
-    label2: { x: 250, y: 8 },
-  },
-};
 
 /** Bubble khusus per peran. null berarti memakai bubble utama. Viewer selalu memakai bubble utama. */
 export const roleOverrideSchema = z.object({ surface: surfaceSchema, textColor: hex.nullable() });
@@ -385,7 +410,6 @@ export type RoleOverride = z.infer<typeof roleOverrideSchema>;
  * Urutan juga urutan tab di editor. Verified (channel bercentang) belum terkonfirmasi punya
  * author-type sendiri di DOM YouTube, jadi editornya memberi tahu user untuk mengecek di OBS.
  */
-export const ROLE_IDS = ["member", "verified", "moderator", "owner"] as const;
 export type RoleId = (typeof ROLE_IDS)[number];
 export const roleBubblesSchema = z.object({
   member: roleOverrideSchema.nullable(),
@@ -394,7 +418,6 @@ export const roleBubblesSchema = z.object({
   moderator: roleOverrideSchema.nullable(),
   owner: roleOverrideSchema.nullable(),
 });
-export const DEFAULT_ROLE_BUBBLES = { member: null, verified: null, moderator: null, owner: null };
 
 const name = z
   .string()
@@ -409,7 +432,8 @@ export const EASINGS = ["smooth", "snappy", "bounce", "linear"] as const;
 export const designSchema = z.object({
   v: z.literal(DESIGN_VERSION),
   name,
-  templateId: z.enum(TEMPLATE_IDS),
+  // Id template lama dari desain tersimpan atau link Share lama dibaca sebagai "custom".
+  templateId: z.preprocess((v) => (typeof v === "string" && Object.hasOwn(LEGACY_TEMPLATE_IDS, v) ? "custom" : v), z.enum(TEMPLATE_IDS)),
 
   font: z.enum(FONT_IDS),
   fontSize: z.number().int().min(12).max(36),
@@ -425,7 +449,7 @@ export const designSchema = z.object({
   }),
 
   row: z.object({
-    gap: z.number().int().min(0).max(24),
+    gap: z.number().int().min(0).max(48),
     align: z.enum(["left", "right"]),
     maxWidth: z.number().int().min(50).max(100),
     /** Ukuran chat ikut lebar Browser Source: semua panjang px dikonversi ke vw terhadap lebar acuan. */
@@ -445,7 +469,12 @@ export const designSchema = z.object({
     /** Kerangka bebas dengan posisi tiap bagian: dipakai saat layout "free". */
     free: freeSchema.default(DEFAULT_FREE),
   }),
-  bubble: surfaceSchema.extend({ show: z.boolean(), roleTint: z.boolean() }),
+  bubble: surfaceSchema.extend({
+    show: z.boolean(),
+    roleTint: z.boolean(),
+    /** Kemiringan bubble (derajat). Baris genap miring ke arah sebaliknya, seperti kertas yang ditempel. */
+    tilt: z.number().int().min(-6).max(6).default(0),
+  }),
   avatar: z.object({
     show: z.boolean(),
     size: z.number().int().min(16).max(64),
@@ -460,6 +489,13 @@ export const designSchema = z.object({
     weight,
     uppercase: z.boolean(),
     spacing: z.number().int().min(0).max(4),
+    /**
+     * Nama sebagai blok berwarna peran: tab di atas bubble, title bar selebar bubble, atau selotip miring
+     * di tepi atas. Warna latar memakai warna peran, warna huruf memakai `text`. Tidak berlaku di mode bebas.
+     */
+    tab: z
+      .object({ mode: z.enum(["none", "tab", "bar", "tape"]), text: hex, radius: z.number().int().min(0).max(12) })
+      .default({ mode: "none", text: "#FFFFFF", radius: 6 }),
     // verified ditambahkan setelah v2 dirilis: kosong berarti ikut warna viewer.
     colors: z.object({ viewer: hex, member: hex, verified: hex.optional(), moderator: hex, owner: hex }),
   }),
@@ -469,7 +505,7 @@ export const designSchema = z.object({
     size: z.number().int().min(80).max(140),
     lineHeight: z.number().int().min(100).max(200),
   }),
-  timestamp: z.object({ show: z.boolean(), opacity: z.number().int().min(20).max(100), size: z.number().int().min(60).max(100) }),
+  timestamp: z.object({ show: z.boolean(), opacity: z.number().int().min(20).max(100), size: z.number().int().min(60).max(240) }),
   badges: z.object({ show: z.boolean() }),
 
   /** Animasi masuk per elemen (avatar, nama, lencana, timestamp, isi pesan). */
@@ -533,6 +569,10 @@ export function parseDesign(input: unknown): ParseDesignResult {
   }
   const r = designSchema.safeParse(input);
   if (!r.success) return { ok: false, code: "IMPORT_INVALID" };
+  // Desain tanpa nameStyle.tab dibuat sebelum template didesain ulang: id yang dipertahankan (crystal,
+  // terminal, plain) kini berisi gaya lain, jadi label template lama tidak lagi jujur.
+  const nameStyle = (input as { nameStyle?: unknown }).nameStyle;
+  if (typeof nameStyle === "object" && nameStyle !== null && !("tab" in nameStyle)) r.data.templateId = "custom";
   return { ok: true, design: r.data };
 }
 

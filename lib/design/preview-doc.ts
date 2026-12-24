@@ -97,6 +97,7 @@ yt-live-chat-text-message-renderer #author-name.moderator{color:#5e84f1}
 yt-live-chat-text-message-renderer #author-name.member{color:#0f9d58}
 #chat-badges{display:inline-flex}
 yt-live-chat-author-badge-renderer{display:inline-block;width:16px;height:16px;margin-left:4px}
+yt-live-chat-author-badge-renderer yt-icon,yt-live-chat-author-badge-renderer img{display:block;width:16px;height:16px}
 yt-live-chat-text-message-renderer #message{margin-left:8px;color:#0f0f0f}
 yt-live-chat-paid-message-renderer,yt-live-chat-membership-item-renderer,yt-live-chat-paid-sticker-renderer{display:block;padding:4px 24px;margin:0;font-size:13px;line-height:16px;color:#fff}
 yt-live-chat-paid-message-renderer #card,yt-live-chat-paid-sticker-renderer #card{border-radius:4px;background:var(--yt-live-chat-paid-message-secondary-color,#1565c0);overflow:hidden}
@@ -160,10 +161,15 @@ function stickerSvg(){
 }
 var clock=8*60+12;
 function time(){clock+=1;var h=Math.floor(clock/60)%24,m=clock%60;return h+':'+(m<10?'0':'')+m;}
+// Belum dicocokkan dengan DOM YouTube asli: struktur dalam (yt-icon#image, img#image, 16px) hanya untuk ukuran pratinjau;
+// CSS keluaran tidak boleh bergantung padanya.
+// Lencana seperti di YouTube: moderator = ikon kunci pas biru, terverifikasi = centang dalam lingkaran abu-abu,
+// member = gambar lencana milik kanal (di sini pengganti netral berupa img; bukan logo siapa pun).
 function badge(role){
-  if(role==='moderator')return '<yt-live-chat-author-badge-renderer type="moderator"><svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="7" fill="#5E84F1"/></svg></yt-live-chat-author-badge-renderer>';
-  if(role==='verified')return '<yt-live-chat-author-badge-renderer type="verified"><svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="7" fill="#606060"/><path d="M4.6 8.2l2.2 2.2 4.6-4.6" fill="none" stroke="#fff" stroke-width="1.8"/></svg></yt-live-chat-author-badge-renderer>';
-  if(role==='member')return '<yt-live-chat-author-badge-renderer type="member"><svg viewBox="0 0 16 16" width="16" height="16"><circle cx="8" cy="8" r="7" fill="#0F9D58"/></svg></yt-live-chat-author-badge-renderer>';
+  var wrap=function(t,inner){return '<yt-live-chat-author-badge-renderer type="'+t+'">'+inner+'</yt-live-chat-author-badge-renderer>';};
+  if(role==='moderator')return wrap('moderator','<yt-icon id="image"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="#5E84F1" d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/></svg></yt-icon>');
+  if(role==='verified')return wrap('verified','<yt-icon id="image"><svg viewBox="0 0 24 24" width="16" height="16"><path fill="#606060" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg></yt-icon>');
+  if(role==='member')return wrap('member','<img id="image" width="16" height="16" alt="" src="data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill="#0F9D58" d="M8 1l2.1 4.3 4.7.7-3.4 3.3.8 4.7L8 11.8 3.8 14l.8-4.7L1.2 6l4.7-.7z"/></svg>')+'">');
   return '';
 }
 function photo(name){return '<yt-img-shadow id="author-photo"><img id="img" alt="" src="'+avatar(name)+'"></yt-img-shadow>';}

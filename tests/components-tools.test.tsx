@@ -8,6 +8,7 @@ import { ElementsPanel } from "@/components/tools/ElementsPanel";
 import { TextPanel } from "@/components/tools/TextPanel";
 import { UploadsPanel } from "@/components/tools/UploadsPanel";
 import { parseDesign, type Design } from "@/lib/design/model";
+import { ringedDesign } from "./ringed-design";
 import { designFromTemplate } from "@/lib/design/templates";
 
 function harness(start: Design) {
@@ -24,7 +25,7 @@ function harness(start: Design) {
 const stillValid = (d: Design) => expect(parseDesign(JSON.parse(JSON.stringify(d))).ok).toBe(true);
 
 describe("AnimatePanel", () => {
-  const setup = (t = "crystal") => {
+  const setup = (t = "plain") => {
     const h = harness(designFromTemplate(t as never));
     const open = vi.fn();
     const utils = render(<AnimatePanel design={h.design} edit={h.edit} onOpenLayer={open} />);
@@ -65,7 +66,7 @@ describe("AnimatePanel", () => {
   });
 
   it("membatasi efek enam", () => {
-    const d = designFromTemplate("crystal");
+    const d = ringedDesign();
     d.effects = Array.from({ length: 6 }, (_, i) => ({ id: `fx-float-${i}abc`, kind: "float" as const, speed: 5, intensity: 5 }));
     const h = harness(d);
     render(<AnimatePanel design={h.design} edit={h.edit} onOpenLayer={() => undefined} />);
@@ -86,7 +87,7 @@ describe("AnimatePanel", () => {
   });
 
   it("slider speed dan intensity mengubah efek yang dipilih saja", () => {
-    const d = designFromTemplate("crystal");
+    const d = ringedDesign();
     d.effects = [
       { id: "fx-float-aaaa", kind: "float", speed: 5, intensity: 5 },
       { id: "fx-pulse-bbbb", kind: "pulse", speed: 5, intensity: 5 },
@@ -106,7 +107,7 @@ describe("AnimatePanel", () => {
 });
 
 describe("TextPanel", () => {
-  const setup = (d = designFromTemplate("crystal")) => {
+  const setup = (d = ringedDesign()) => {
     const h = harness(d);
     const utils = render(<TextPanel design={h.design} edit={h.edit} />);
     return { h, ...utils };
@@ -126,7 +127,7 @@ describe("TextPanel", () => {
   });
 
   it("mengubah teks label yang aman langsung masuk desain", () => {
-    const d = designFromTemplate("crystal");
+    const d = ringedDesign();
     const h0 = harness(d);
     const { rerender } = render(<TextPanel design={h0.design} edit={h0.edit} />);
     fireEvent.click(screen.getByRole("button", { name: "MOD" }));
@@ -138,7 +139,7 @@ describe("TextPanel", () => {
 
   // Baris baru tidak diuji: kolom teks membuangnya sebelum sampai ke aplikasi, jadi tidak bisa masuk sama sekali.
   it.each([["a".repeat(25)], ["a\u0000b"], ["a\u2028b"]])("menolak teks label tidak aman %j dengan pesan dan tanpa mengubah desain", (bad) => {
-    const d = designFromTemplate("crystal");
+    const d = ringedDesign();
     const h = harness(d);
     const { rerender } = render(<TextPanel design={h.design} edit={h.edit} />);
     fireEvent.click(screen.getByRole("button", { name: "NEW" }));
@@ -149,7 +150,7 @@ describe("TextPanel", () => {
   });
 
   it("peran, posisi, dan warna label mengubah label yang benar", () => {
-    const h = harness(designFromTemplate("crystal"));
+    const h = harness(ringedDesign());
     const { rerender } = render(<TextPanel design={h.design} edit={h.edit} />);
     fireEvent.click(screen.getByRole("button", { name: "MEMBER" }));
     rerender(<TextPanel design={h.design} edit={h.edit} />);
@@ -160,7 +161,7 @@ describe("TextPanel", () => {
   });
 
   it("menghapus label", () => {
-    const h = harness(designFromTemplate("crystal"));
+    const h = harness(ringedDesign());
     const { rerender } = render(<TextPanel design={h.design} edit={h.edit} />);
     fireEvent.click(screen.getByRole("button", { name: "LIVE" }));
     rerender(<TextPanel design={h.design} edit={h.edit} />);
@@ -169,7 +170,7 @@ describe("TextPanel", () => {
   });
 
   it("awalan dan akhiran nama serta pesan tersimpan terpisah", () => {
-    const h = harness(designFromTemplate("crystal"));
+    const h = harness(ringedDesign());
     render(<TextPanel design={h.design} edit={h.edit} />);
     fireEvent.change(screen.getByLabelText("Name prefix"), { target: { value: "\u2605 " } });
     fireEvent.change(screen.getByLabelText("Message suffix"), { target: { value: " !" } });
@@ -178,7 +179,7 @@ describe("TextPanel", () => {
   });
 
   it("memberi petunjuk bahwa letak label diatur di Row saat layout grid atau free", () => {
-    const d = designFromTemplate("crystal");
+    const d = ringedDesign();
     d.message.layout = "grid";
     setup(d);
     expect(screen.getByText(/letak label diatur di panel Row/)).toBeInTheDocument();
@@ -212,7 +213,7 @@ describe("ElementsPanel", () => {
   });
 
   it("gradient border hanya satu per permukaan", () => {
-    const d = designFromTemplate("crystal");
+    const d = ringedDesign();
     setup(d);
     expect(screen.getByRole("button", { name: /Gradient border/ })).toBeDisabled();
   });
@@ -246,14 +247,14 @@ describe("ElementsPanel", () => {
 
 describe("BubbleLayoutEditor", () => {
   it("tidak menampilkan apa pun untuk layout inline atau stacked", () => {
-    const h = harness(designFromTemplate("crystal"));
+    const h = harness(ringedDesign());
     const { container } = render(<BubbleLayoutEditor design={h.design} edit={h.edit} dragMode={false} onDragMode={() => undefined} />);
     expect(container).toBeEmptyDOMElement();
   });
 
   describe("grid", () => {
     const grid = () => {
-      const d = designFromTemplate("crystal");
+      const d = ringedDesign();
       d.message.layout = "grid";
       return harness(d);
     };
@@ -295,7 +296,7 @@ describe("BubbleLayoutEditor", () => {
 
   describe("free", () => {
     const free = () => {
-      const d = designFromTemplate("crystal");
+      const d = ringedDesign();
       d.message.layout = "free";
       return harness(d);
     };
@@ -332,7 +333,7 @@ describe("BubbleLayoutEditor", () => {
 
 describe("RoleBubbleEditor", () => {
   const setup = () => {
-    const h = harness(designFromTemplate("crystal"));
+    const h = harness(ringedDesign());
     const utils = render(
       <RoleBubbleEditor design={h.design} edit={h.edit}>
         <p>EDITOR-DEFAULT</p>
@@ -344,6 +345,19 @@ describe("RoleBubbleEditor", () => {
   it("tab Default menampilkan editor bubble utama", () => {
     setup();
     expect(screen.getByText("EDITOR-DEFAULT")).toBeInTheDocument();
+  });
+
+  it("nama berupa tab: bentuk Slant di bubble peran diberi catatan tidak dipakai, Round tidak", () => {
+    const d = ringedDesign();
+    d.nameStyle.tab = { mode: "tab", text: "#FFFFFF", radius: 4 };
+    d.roleBubbles.moderator = { surface: { ...d.bubble, shape: "slant" }, textColor: null };
+    const h = harness(d);
+    const { rerender } = render(<RoleBubbleEditor design={h.design} edit={h.edit}><p /></RoleBubbleEditor>);
+    fireEvent.click(screen.getByRole("radio", { name: "Moderator" }));
+    expect(screen.getByText(/tidak dipakai di bubble Moderator/)).toHaveAttribute("role", "status");
+    h.design.roleBubbles.moderator = { ...h.design.roleBubbles.moderator!, surface: { ...h.design.roleBubbles.moderator!.surface, shape: "round" } };
+    rerender(<RoleBubbleEditor design={{ ...h.design }} edit={h.edit}><p /></RoleBubbleEditor>);
+    expect(screen.queryByText(/tidak dipakai di bubble Moderator/)).toBeNull();
   });
 
   it("tab peran tanpa override menjelaskan bahwa ia memakai bubble Default", () => {
@@ -389,7 +403,7 @@ describe("UploadsPanel", () => {
   const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUg==";
   const GIF = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
   const withImages = () => {
-    const d = designFromTemplate("crystal");
+    const d = ringedDesign();
     d.bubble.decorations.push({ id: "image-pin-aaaa", kind: "image-pin", url: PNG, anchor: "top-left", width: 20, offsetX: 0, offsetY: 0 });
     d.avatar.frame = { url: GIF, scale: 130 };
     d.panelImages = [{ id: "panel-bbbb", url: "https://cdn.example.com/x.png", layer: "front", anchor: "top-right", width: 40, height: 40, offsetX: 0, offsetY: 0, opacity: 100, fit: "contain" }];
@@ -397,7 +411,7 @@ describe("UploadsPanel", () => {
   };
 
   it("menampilkan keadaan kosong tanpa gambar", () => {
-    const h = harness(designFromTemplate("crystal"));
+    const h = harness(ringedDesign());
     render(<UploadsPanel design={h.design} edit={h.edit} onNotice={() => undefined} />);
     expect(screen.getByText("Belum ada gambar di desain ini.")).toBeInTheDocument();
   });

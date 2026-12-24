@@ -3,6 +3,9 @@ import { ERROR_CODE_RE } from "@/lib/errors";
 import { writeLog } from "@/lib/log-server";
 import { REF_RE } from "@/lib/ref";
 
+// Tanpa JIT: zod menguji eval lewat Function(""), yang diblokir CSP (tanpa unsafe-eval) dan memunculkan error konsol.
+z.config({ jitless: true });
+
 /**
  * Menerima laporan error dari browser dan menuliskannya ke log server (Vercel Logs).
  * Endpoint ini publik, jadi dibatasi: ukuran body kecil, bentuk data ketat,

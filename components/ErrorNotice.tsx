@@ -10,10 +10,12 @@ interface Props {
   refId?: string | null;
   onDismiss?: () => void;
   children?: ReactNode;
+  /** Judul sebagai h1 bila pesan ini satu-satunya isi halaman (halaman 404). */
+  titleAs?: "p" | "h1";
 }
 
 /** Pesan error untuk user: apa yang terjadi, apa yang bisa dilakukan, dan kode laporan. */
-export function ErrorNotice({ code, refId, onDismiss, children }: Props) {
+export function ErrorNotice({ code, refId, onDismiss, children, titleAs: Title = "p" }: Props) {
   const info = errorInfo(code);
   const isError = info.severity === "error";
   const Icon = isError ? WarningCircle : Warning;
@@ -29,7 +31,7 @@ export function ErrorNotice({ code, refId, onDismiss, children }: Props) {
     >
       <Icon size={22} weight="fill" className="mt-0.5 shrink-0 text-[var(--tone)]" aria-hidden="true" />
       <div className="grid min-w-0 flex-1 gap-1.5">
-        <p className="font-semibold text-[var(--tone)]">{info.title}</p>
+        <Title className="font-semibold text-[var(--tone)]">{info.title}</Title>
         <p className="text-ink">
           {info.body} {info.action}
         </p>

@@ -1,14 +1,14 @@
 import { rgba } from "../color";
 import type { Decl } from "./css";
-import {
-  ROLE_IDS,
-  type Design,
-  type Effect,
-  type ElementAnimStyle,
-  type ElementId,
-  type GridCell,
-  type GridPart,
-  type Surface,
+import { ROLE_IDS } from "./defaults";
+import type {
+  Design,
+  Effect,
+  ElementAnimStyle,
+  ElementId,
+  GridCell,
+  GridPart,
+  Surface,
 } from "./model";
 
 /**
@@ -77,13 +77,18 @@ interface FxFrames {
   css: string;
 }
 
-/** Keyframes untuk satu efek. Nama unik per posisi di daftar supaya beberapa efek sejenis tidak bentrok. */
-function effectFrames(e: Effect, n: number): FxFrames {
-  const name = `lc-fx-${e.kind}-${n}`;
+/**
+ * Keyframes untuk satu efek. Nama unik per posisi di daftar supaya beberapa efek sejenis tidak bentrok.
+ * tilt != 0 (hanya float dan shake): keyframes untuk bubble miring, rotate ikut di tiap langkah karena animasi
+ * transform menimpa transform miring selama berjalan. Bukan properti rotate: CEF di OBS 28-30 belum mengenalnya.
+ */
+function effectFrames(e: Effect, n: number, tilt = 0): FxFrames {
+  const name = `lc-fx-${e.kind}-${n}${tilt ? "-tilt" : ""}`;
   const i = e.intensity;
+  const r = tilt ? ` rotate(${tilt}deg)` : "";
   switch (e.kind) {
     case "float":
-      return { name, css: `@keyframes ${name} {\n  0%, 100% { transform: translateY(0); }\n  50% { transform: translateY(-${px(i * 0.8 + 1)}); }\n}` };
+      return { name, css: `@keyframes ${name} {\n  0%, 100% { transform: translateY(0)${r}; }\n  50% { transform: translateY(-${px(i * 0.8 + 1)})${r}; }\n}` };
     case "pulse":
       return { name, css: `@keyframes ${name} {\n  0%, 100% { transform: scale(1); }\n  50% { transform: scale(${(1 + i * 0.02).toFixed(2)}); }\n}` };
     case "shimmer":
@@ -118,10 +123,10 @@ function effectFrames(e: Effect, n: number): FxFrames {
       return {
         name,
         css:
-          `@keyframes ${name} {\n  0%, 100% { transform: translateX(0); }\n` +
-          `  15% { transform: translateX(-${a}); }\n  30% { transform: translateX(${a}); }\n` +
-          `  45% { transform: translateX(-${b}); }\n  60% { transform: translateX(${b}); }\n` +
-          `  75% { transform: translateX(-${c}); }\n  90% { transform: translateX(${c}); }\n}`,
+          `@keyframes ${name} {\n  0%, 100% { transform: translateX(0)${r}; }\n` +
+          `  15% { transform: translateX(-${a})${r}; }\n  30% { transform: translateX(${a})${r}; }\n` +
+          `  45% { transform: translateX(-${b})${r}; }\n  60% { transform: translateX(${b})${r}; }\n` +
+          `  75% { transform: translateX(-${c})${r}; }\n  90% { transform: translateX(${c})${r}; }\n}`,
       };
     }
     case "spin":
@@ -136,6 +141,17 @@ function hasRing(s: Surface): boolean {
 }
 function hasFillImage(s: Surface): boolean {
   return s.decorations.some((d) => d.kind === "image" && d.url !== "");
+}
+
+/** Slot pseudo-element #content: ::before dipakai gradient border atau ekor, ::after dipakai gambar. */
+function usesBefore(s: Surface): boolean {
+  return s.decorations.some((d) => d.kind === "gradient-border" || d.kind === "tail");
+}
+function usesAfter(s: Surface): boolean {
+  return hasFillImage(s);
+}
+function hasNotch(s: Surface): boolean {
+  return s.decorations.some((d) => d.kind === "notch");
 }
 
 /* ---------- Grid dan bebas ---------- */
@@ -187,8 +203,9 @@ export function fxCss(d: Design, h: FxHelpers): string[] {
     roleParts.push(rule(sel, decls));
     roleParts.push(...h.pseudoRules(sel, o.surface));
     // Gambar dan ring milik bubble utama tidak ikut ke peran yang tidak memilikinya.
-    if (hasRing(d.bubble) && !hasRing(o.surface)) roleParts.push(rule(`${sel}::before`, [["display", "none"]]));
-    if (hasFillImage(d.bubble) && !hasFillImage(o.surface)) roleParts.push(rule(`${sel}::after`, [["display", "none"]]));
+    if (usesBefore(d.bubble) && !usesBefore(o.surface)) roleParts.push(rule(`${sel}::before`, [["display", "none"]]));
+    if (usesAfter(d.bubble) && !usesAfter(o.surface)) roleParts.push(rule(`${sel}::after`, [["display", "none"]]));
+    if (hasNotch(d.bubble) && !hasNotch(o.surface)) roleParts.push(rule(sel, [["-webkit-mask", "none"], ["mask", "none"]]));
     if (o.textColor) roleParts.push(rule(`${M}[author-type="${role}"] #message`, [["color", o.textColor]]));
   }
   if (roleParts.length) out.push("/* Bubble per peran */\n" + roleParts.join("\n"));
@@ -210,7 +227,34 @@ export function fxCss(d: Design, h: FxHelpers): string[] {
         ["justify-content", "stretch"],
       ]),
     ];
-    for (const { part, selector } of slots) {
+    // Lencana di baris yang sama dengan nama ikut nama: chip (induk keduanya di DOM) jadi satu item grid
+    // berisi baris flex, supaya lencana menempel di ujung nama, bukan di kolom lain yang jauh.
+    // Hanya bila kolomnya bersebelahan (atau sel sama) dan tanpa label: selain itu penempatan sel tersimpan dipakai apa adanya.
+    const together =
+      d.badges.show &&
+      d.labels.length === 0 &&
+      g.cells.badges.row === g.cells.name.row &&
+      Math.abs(g.cells.badges.col - g.cells.name.col) <= 1;
+    if (together) {
+      const nc = g.cells.name;
+      const c = clampCell(nc, cols, g.rows);
+      parts.push(
+        rule(`${M} ${SEL.chip}`, [
+          ["display", "flex"],
+          ["align-items", "baseline"],
+          ["grid-column", `${c.col} / span ${c.colSpan}`],
+          ["grid-row", `${c.row} / span ${c.rowSpan}`],
+          ["justify-self", nc.alignX],
+          ["align-self", nc.alignY],
+          ["min-width", "0"],
+        ]),
+        rule(`${M} #chat-badges`, [["margin", "0 0 0 0.25em"]]),
+      );
+    }
+    for (const { part, selector: sel } of slots) {
+      if (together && part === "name") continue;
+      // Tombol Top Fan tetap item grid sendiri; hanya #chat-badges yang masuk ke chip.
+      const selector = together && part === "badges" ? `${M} #before-content-buttons > *` : sel;
       const cell = g.cells[part];
       const c = clampCell(cell, cols, g.rows);
       parts.push(
@@ -321,6 +365,7 @@ export function fxCss(d: Design, h: FxHelpers): string[] {
   if (hasRing(d.membership.surface)) ringTargets.push(`${SEL.member} #card::before`);
   if (hasRing(d.sticker.surface)) ringTargets.push(`${SEL.sticker} #card::before`);
 
+  const tilt = d.bubble.show ? d.bubble.tilt : 0;
   d.effects.forEach((e, n) => {
     const f = effectFrames(e, n);
     const s = seconds(e.speed);
@@ -329,16 +374,24 @@ export function fxCss(d: Design, h: FxHelpers): string[] {
       push(selector, `${f.name} ${timing}`);
       added = true;
     };
+    // Bubble chat miring memakai keyframes sendiri yang memuat rotate; kartu Super Chat dan lainnya tidak miring.
+    const addBubbles = (timing: string) => {
+      if (!tilt) return bubbleTargets.forEach((t) => add(t, timing));
+      const ft = effectFrames(e, n, tilt);
+      push(bubbleTargets[0], `${ft.name} ${timing}`);
+      frames.push(ft.css);
+      bubbleTargets.slice(1).forEach((t) => add(t, timing));
+    };
     switch (e.kind) {
       case "float":
-        bubbleTargets.forEach((t) => add(t, `${s}s ease-in-out infinite`));
+        addBubbles(`${s}s ease-in-out infinite`);
         break;
       case "glow-pulse":
         bubbleTargets.forEach((t) => add(t, `${s}s ease-in-out infinite`));
         break;
       case "shake": {
         const dur = (0.9 - e.speed * 0.06).toFixed(2);
-        bubbleTargets.forEach((t) => add(t, `${dur}s ease ${d.animation.duration}ms 1 backwards`));
+        addBubbles(`${dur}s ease ${d.animation.duration}ms 1 backwards`);
         break;
       }
       case "pulse":

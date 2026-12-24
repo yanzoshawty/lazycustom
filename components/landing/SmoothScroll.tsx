@@ -15,12 +15,20 @@ gsap.registerPlugin(ScrollTrigger);
 export function SmoothScroll() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const lenis = new Lenis({ anchors: { offset: -72 }, autoRaf: false });
+    // Jarak di bawah nav diambil Lenis dari scroll-margin-top bab (scroll-mt-[72px]); offset di sini akan menggandakannya.
+    const lenis = new Lenis({ anchors: true, autoRaf: false });
     lenis.on("scroll", ScrollTrigger.update);
+    // Selama intro berjalan (html.intro-pending) halaman tidak boleh bergulir di bawah lapisan.
+    const root = document.documentElement;
+    const sync = () => (root.classList.contains("intro-pending") ? lenis.stop() : lenis.start());
+    sync();
+    const mo = new MutationObserver(sync);
+    mo.observe(root, { attributes: true, attributeFilter: ["class"] });
     const tick = (time: number) => lenis.raf(time * 1000);
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
     return () => {
+      mo.disconnect();
       gsap.ticker.remove(tick);
       gsap.ticker.lagSmoothing(500, 33);
       lenis.destroy();

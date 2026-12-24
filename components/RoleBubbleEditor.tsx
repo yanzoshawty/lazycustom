@@ -27,6 +27,14 @@ export function RoleBubbleEditor({ design: d, edit, children }: Props) {
   const tab = canvas ? canvas.scope : localTab;
   const setTab = canvas ? canvas.setScope : setLocalTab;
   const override = tab === "default" ? null : d.roleBubbles[tab];
+  // Sama dengan nameTabCss: tab dan selotip nama di luar kotak bubble, jadi clip-path dan mask bubble peran dilepas.
+  const tabMode = d.nameStyle.tab.mode;
+  const hidesShape =
+    !!override &&
+    d.bubble.show &&
+    (tabMode === "tab" || tabMode === "tape") &&
+    d.message.layout !== "free" &&
+    (override.surface.shape !== "round" || override.surface.decorations.some((x) => x.kind === "notch"));
 
   const setOverride = (role: RoleId, fn: (o: NonNullable<Design["roleBubbles"][RoleId]>) => NonNullable<Design["roleBubbles"][RoleId]>, key: string) =>
     edit((x) => {
@@ -36,9 +44,10 @@ export function RoleBubbleEditor({ design: d, edit, children }: Props) {
 
   function enable(role: RoleId) {
     edit((x) => {
-      const { show, roleTint, ...surface } = x.bubble;
+      const { show, roleTint, tilt, ...surface } = x.bubble;
       void show;
       void roleTint;
+      void tilt;
       return { ...x, roleBubbles: { ...x.roleBubbles, [role]: { surface: JSON.parse(JSON.stringify(surface)) as Surface, textColor: null } } };
     });
   }
@@ -76,6 +85,11 @@ export function RoleBubbleEditor({ design: d, edit, children }: Props) {
               />
               {override.textColor !== null ? (
                 <ColorField label="Text color" value={override.textColor} onChange={(textColor) => setOverride(tab, (o) => ({ ...o, textColor }), "textColor")} />
+              ) : null}
+              {hidesShape ? (
+                <p role="status" className="text-xs text-ink-2">
+                  Nama sedang berupa {tabMode === "tab" ? "tab" : "selotip"} di luar kotak bubble, jadi bentuk Slant, Chamfer, dan gigitan tiket tidak dipakai di bubble {ROLE_LABEL[tab as RoleId]}. Ubah Blok nama ke Title bar atau Teks untuk memakainya.
+                </p>
               ) : null}
               <SurfaceEditor scope={tab} surface={override.surface} onChange={(fn, key) => setOverride(tab, (o) => ({ ...o, surface: fn(o.surface) }), key)} />
             </>

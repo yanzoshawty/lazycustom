@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Plus } from "@phosphor-icons/react";
-import { DECORATION_KINDS, type DecorationKind, type Design, type Surface } from "@/lib/design/model";
-import { DECORATION_LABEL, newDecoration } from "../DecorationsEditor";
+import { DECORATION_KINDS, decorationSlotTaken, type Design, type Surface } from "@/lib/design/model";
+import { DECORATION_LABEL, newDecoration, type EditableKind } from "../DecorationsEditor";
 import { Section, Segmented, SliderField } from "../controls";
 import type { Edit } from "../Inspector";
 
@@ -16,7 +16,7 @@ const TARGETS: Array<{ value: Target; label: string }> = [
   { value: "sticker", label: "Sticker" },
 ];
 
-const DESCRIPTION: Record<DecorationKind, string> = {
+const DESCRIPTION: Record<EditableKind, string> = {
   glow: "Cahaya di sekeliling",
   "gradient-border": "Garis tepi gradasi",
   "accent-bar": "Strip warna di satu sisi",
@@ -26,10 +26,11 @@ const DESCRIPTION: Record<DecorationKind, string> = {
   "image-pin": "Gambar kecil di titik pilihan",
   halftone: "Pola titik komik",
   stripes: "Garis miring berulang",
+  bevel: "Tepi timbul ala jendela lama",
+  notch: "Gigitan dan garis sobek tiket",
+  tail: "Ekor balon ucapan ke avatar",
 };
 
-/** Gradient border dan gambar latar hanya satu per permukaan, karena masing-masing memakai satu pseudo-element. */
-const SINGLE: DecorationKind[] = ["gradient-border", "image"];
 const MAX = 8;
 
 function surfaceOf(d: Design, t: Target): Surface {
@@ -46,11 +47,14 @@ interface Props {
 export function ElementsPanel({ design: d, edit, onOpenLayer, onNotice }: Props) {
   const [target, setTarget] = useState<Target>("bubble");
   const surface = surfaceOf(d, target);
+  // Tab dan selotip nama duduk di luar kotak bubble; bentuk atau gigitan yang memakai clip-path atau mask akan memotongnya, jadi CSS melepasnya.
+  const tabMode = d.nameStyle.tab.mode;
+  const hidesShape = target === "bubble" && (tabMode === "tab" || tabMode === "tape") && d.message.layout !== "free" && (surface.shape !== "round" || surface.decorations.some((x) => x.kind === "notch"));
 
   const setSurface = (fn: (s: Surface) => Surface, key: string) =>
     edit((x) => (target === "bubble" ? { ...x, bubble: { ...x.bubble, ...fn(x.bubble) } } : { ...x, [target]: { ...x[target], surface: fn(x[target].surface) } }), `${target}.${key}`);
 
-  function add(kind: DecorationKind) {
+  function add(kind: EditableKind) {
     setSurface((s) => ({ ...s, decorations: [...s.decorations, newDecoration(kind)] }), `elements.add.${kind}`);
     onNotice(`${DECORATION_LABEL[kind]} ditambahkan ke ${TARGETS.find((t) => t.value === target)?.label}`);
   }
@@ -81,12 +85,17 @@ export function ElementsPanel({ design: d, edit, onOpenLayer, onNotice }: Props)
             <p className="text-xs text-ink-3">Bentuk ini memotong sudut dengan clip-path, jadi Glow dan Hard shadow yang keluar dari kotak ikut terpotong.</p>
           </>
         ) : null}
+        {hidesShape ? (
+          <p role="status" className="text-xs text-ink-2">
+            Nama sedang berupa {tabMode === "tab" ? "tab" : "selotip"} di luar kotak bubble, jadi bentuk Slant, Chamfer, dan gigitan tiket tidak dipakai di bubble utama. Pilih layer Name lalu ubah Blok nama ke Title bar atau Teks untuk memakainya.
+          </p>
+        ) : null}
       </Section>
 
       <Section title={`Elements (${surface.decorations.length}/${MAX})`}>
         <ul className="grid grid-cols-2 gap-2">
           {DECORATION_KINDS.map((kind) => {
-            const taken = SINGLE.includes(kind) && surface.decorations.some((x) => x.kind === kind);
+            const taken = decorationSlotTaken(kind, surface.decorations);
             const full = surface.decorations.length >= MAX;
             return (
               <li key={kind}>
@@ -94,8 +103,8 @@ export function ElementsPanel({ design: d, edit, onOpenLayer, onNotice }: Props)
                   type="button"
                   disabled={taken || full}
                   onClick={() => add(kind)}
-                  title={taken ? `${DECORATION_LABEL[kind]} hanya bisa satu per permukaan` : undefined}
-                  className="grid h-full w-full gap-0.5 rounded-field border border-line-strong bg-surface p-2.5 text-left transition hover:border-accent active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line-strong"
+                  title={taken ? `${DECORATION_LABEL[kind]} berbagi tempat dengan dekorasi yang sudah ada` : undefined}
+                  className="grid h-full w-full content-stretch gap-0.5 rounded-field border border-line-strong bg-surface p-2.5 text-left transition hover:border-accent active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line-strong"
                 >
                   <span className="inline-flex items-center gap-1.5 font-display text-sm font-semibold text-ink">
                     <Plus size={14} weight="bold" aria-hidden="true" />

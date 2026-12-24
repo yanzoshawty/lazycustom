@@ -33,7 +33,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const push = useCallback<Push>((text) => {
     const id = nextId.current++;
-    setItems((prev) => [...prev.slice(-2), { id, text }]);
+    // Layar sempit: toast baru menggantikan yang lama, tumpukan tiga toast menutupi kontrol form.
+    const narrow = window.matchMedia("(max-width: 639px)").matches;
+    setItems((prev) => [...(narrow ? [] : prev.slice(-2)), { id, text }]);
     const timer = setTimeout(() => {
       timers.current.delete(timer);
       setItems((prev) => prev.filter((t) => t.id !== id));

@@ -1,45 +1,55 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+/* Layar tempat bab Template di-pin (sama dengan PIN_MEDIA di TemplatesChapter, tanpa syarat gerak). */
+@custom-variant pinnable {
+  @media (min-width: 1024px) and (min-height: 760px) {
+    @slot;
+  }
+}
 
 /*
- * Token desain Lazycustom Livechat. Arah: pop VTuber cerah.
- * Palet: putih susu keunguan sebagai dasar, ungu tinta untuk teks, satu aksen hot pink.
+ * Token desain Lazycustom Livechat. Arah: editorial gading.
+ * Palet: gading hangat sebagai dasar, tinta zaitun gelap untuk teks, satu aksen biru (crystal untuk isian dekoratif).
  * Warna-warni lain datang dari tema chat di area preview, bukan dari UI editor.
  * Bentuk: panel 20px, kolom isian dan tombol 12px, chip kecil pil. Motif identitas: sudut
  * ekor balon chat (kiri bawah kecil) pada elemen yang mewakili satu pesan atau satu aksi utama.
  */
 :root {
-  --bg: #fbf9fe;
-  --surface: #ffffff;
-  --surface-2: #f3eef9;
-  --line: #e6dfef;
-  --line-strong: #8a8098;
-  --text: #1c1626;
-  --text-2: #4a4258;
-  --text-3: #5f566e;
-  --accent: #cf1a69;
+  --bg: #f7f7ee;
+  --surface: #fcfcf6;
+  --surface-2: #eeeee3;
+  --line: #dcdcd0;
+  --line-strong: #7a7a6a;
+  --text: #292919;
+  --text-2: #4a4a38;
+  --text-3: #5c5c48;
+  --accent: #0a6ea8;
   --on-accent: #ffffff;
-  --accent-soft: #ffeef5;
+  --accent-soft: #dff0fa;
+  --crystal: #57c1f0;
+  --on-crystal: #292919;
   --danger: #b3261e;
   --danger-soft: #fbe6e4;
   --warn: #8a5a00;
   --warn-soft: #fbefd2;
-  --shadow: rgba(76, 32, 92, 0.1);
+  --shadow: rgba(41, 41, 25, 0.1);
   color-scheme: light;
 }
 
 .dark {
-  --bg: #15111c;
-  --surface: #1c1725;
-  --surface-2: #251f31;
-  --line: #352d44;
-  --line-strong: #7e7392;
-  --text: #f6f1fb;
-  --text-2: #cec5db;
-  --text-3: #aba1bd;
-  --accent: #ff6fab;
-  --on-accent: #2a0716;
-  --accent-soft: #3b1529;
+  --bg: #14140d;
+  --surface: #1c1c13;
+  --surface-2: #26261b;
+  --line: #36362a;
+  --line-strong: #7d7d6b;
+  --text: #f7f7ee;
+  --text-2: #d0d0c0;
+  --text-3: #a9a99a;
+  --accent: #7fd6ff;
+  --on-accent: #08202e;
+  --accent-soft: #12303f;
+  --crystal: #57c1f0;
+  --on-crystal: #292919;
   --danger: #ff9b93;
   --danger-soft: #3a1917;
   --warn: #f2c96b;
@@ -60,6 +70,8 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-accent-soft: var(--accent-soft);
+  --color-crystal: var(--crystal);
+  --color-on-crystal: var(--on-crystal);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-warn: var(--warn);
@@ -67,9 +79,25 @@
   /* Outfit: geometri bulat yang serumpun dengan bentuk bubble chat dan stiker, tetap jelas di ukuran kecil. */
   --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  --font-head: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-serif-accent: var(--font-accent), ui-serif, Georgia, serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --radius-field: 12px;
   --radius-panel: 20px;
+  /* Skala tipe landing: satu ukuran display (hero, penutup), satu pernyataan (Why), dua tingkat judul, angka langkah. */
+  --text-display: clamp(2.6rem, 7.5vw, 7rem);
+  --text-display--line-height: 0.95;
+  --text-display--letter-spacing: -0.04em;
+  --text-statement: clamp(2rem, 5.2vw, 4.5rem);
+  --text-statement--line-height: 1.04;
+  --text-statement--letter-spacing: -0.035em;
+  --tracking-title: -0.03em;
+  --tracking-head: -0.02em;
+  --tracking-accent: -0.01em;
+  --tracking-numeral: -0.05em;
+  --leading-title: 1.02;
+  --leading-numeral: 0.8;
+  --leading-statement: 1.04;
 }
 
 html {
@@ -146,6 +174,16 @@ input[type="range"] {
   background-position: 0 0, 10px 10px;
 }
 
+/* Papan catur transparan (PNG beralfa) di atas dasar gelap tetap di kedua tema: penanda bahwa latar chat di OBS
+   transparan. Dasar gelap menjaga teks terang template tanpa bubble (Polos) terbaca di tema terang. Hanya editor dan landing. */
+.obs-grid {
+  background-color: #1c1c13;
+  background-image: url("/checker-tile.png");
+  background-size: 32px 32px;
+  background-repeat: repeat;
+  image-rendering: pixelated;
+}
+
 /* Lenis: kelas yang dipasang di <html> saat smooth scroll aktif. Dari panduan resmi lenis. */
 html.lenis,
 html.lenis body {
@@ -171,6 +209,13 @@ html.lenis body {
 }
 .intro-pending body {
   overflow: hidden;
+  /* Pengaman: kalau JavaScript gagal, kunci scroll lepas sendiri setelah 6 detik. */
+  animation: intro-unlock 0s linear 6s forwards;
+}
+@keyframes intro-unlock {
+  to {
+    overflow: visible;
+  }
 }
 @keyframes intro-failsafe {
   to {
@@ -185,4 +230,13 @@ html.lenis body {
   *::after {
     scroll-behavior: auto !important;
   }
+}
+
+/* WebKit membeku 10 sampai 75 detik (>= 1024 px) pada grid implisit yang bersarang dalam di editor.
+   Susunan satu kolom polos jadi flex kolom: tampilannya sama, biayanya tidak eksponensial.
+   Grid dengan kolom, baris, place-*, content-* atau items-* eksplisit tetap grid. */
+.editor-root
+  .grid:not([class*="grid-cols"], [class*="grid-rows"], [class*="grid-flow"], [class*="place-"], [class*="content-"], [class*="items-"], [class*="justify-"], [class*="col-"], [class*="row-"]) {
+  display: flex;
+  flex-direction: column;
 }

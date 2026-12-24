@@ -27,9 +27,9 @@ interface Bubble {
   tailLeft: boolean;
 }
 
-// Pink aksen, mint, dan lavender: tiga warna yang juga dipakai template contoh di halaman utama.
-const LIGHT = ["207, 26, 105", "52, 178, 132", "132, 102, 230"];
-const DARK = ["255, 111, 171", "94, 214, 170", "170, 148, 255"];
+// Biru aksen, crystal, dan zaitun: selaras dengan token --accent, --crystal, dan --text.
+const LIGHT = ["10, 110, 168", "87, 193, 240", "92, 92, 72"];
+const DARK = ["127, 214, 255", "87, 193, 240", "169, 169, 154"];
 
 const ALPHA: Record<Variant, { light: number; dark: number }> = {
   vivid: { light: 0.13, dark: 0.12 },

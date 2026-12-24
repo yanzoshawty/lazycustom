@@ -118,7 +118,7 @@ export const ERROR_CATALOG: Record<ErrorCode, ErrorInfo> = {
   PAGE_NOT_FOUND: {
     title: "Halaman tidak ditemukan",
     body: "Alamat ini tidak ada di Lazycustom Livechat.",
-    action: "Kembali ke editor.",
+    action: "Kembali ke beranda.",
     severity: "error",
   },
   UNKNOWN: {

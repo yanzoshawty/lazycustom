@@ -44,7 +44,9 @@ describe("skala otomatis pada desain", () => {
 
   it("desain lama tanpa field baru tetap valid dan mendapat default", () => {
     const d = designFromTemplate("crystal");
-    const { autoScale: _a, refWidth: _r, ...oldRow } = d.row;
+    const oldRow: Partial<typeof d.row> = { ...d.row };
+    delete oldRow.autoScale;
+    delete oldRow.refWidth;
     const parsed = designSchema.parse({ ...d, row: oldRow });
     expect(parsed.row.autoScale).toBe(true);
     expect(parsed.row.refWidth).toBe(400);

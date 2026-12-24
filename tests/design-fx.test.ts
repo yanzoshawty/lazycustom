@@ -1,12 +1,14 @@
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
+import { contrastRatio } from "@/lib/color";
 import { generateCss } from "@/lib/design/css";
 import { cssString } from "@/lib/design/fx";
 import { EFFECT_KINDS, ELEMENT_ANIMS, isSafeLabelText, parseDesign, type Design, type Effect, type Label } from "@/lib/design/model";
 import { designFromTemplate } from "@/lib/design/templates";
+import { ringedDesign } from "./ringed-design";
 
 const base = (): Design => {
-  const d = designFromTemplate("crystal");
+  const d = ringedDesign();
   d.row.autoScale = false;
   return d;
 };
@@ -203,7 +205,7 @@ describe("efek", () => {
   };
 
   it.each(EFFECT_KINDS)("efek %s ditulis dengan keyframes miliknya bila syaratnya terpenuhi", (kind) => {
-    const d = designFromTemplate("crystal"); // punya gradient-border
+    const d = ringedDesign(); // punya gradient-border
     d.avatar.frame = { url: "https://cdn.example.com/f.png", scale: 130 };
     d.bubble.decorations.push({ id: "image-aaaa", kind: "image", url: "https://cdn.example.com/b.png", fit: "cover", position: "center", opacity: 50 });
     d.effects = [fx(kind)];
@@ -289,9 +291,42 @@ describe("kerangka grid", () => {
     expect(css).toContain("column-gap: 9px");
   });
 
+  it("lencana sebaris dengan nama ikut chip: satu item grid, lencana menempel di ujung nama", () => {
+    const d = gridDesign();
+    d.badges.show = true;
+    d.message.grid.cells.badges = { ...d.message.grid.cells.badges, col: d.message.grid.cells.name.col, row: d.message.grid.cells.name.row };
+    const css = section(generateCss(d), "Kerangka grid");
+    expect(css).toMatch(/yt-live-chat-author-chip \{[^}]*display: flex[^}]*grid-column/);
+    expect(css).not.toMatch(/#chat-badges[^{]*\{[^}]*grid-column/);
+    expect(css).toMatch(/#chat-badges \{[^}]*margin: 0 0 0 0\.25em/);
+  });
+
+  it("lencana di kolom 3 rata kanan: penempatan sel lama tetap dipakai, chip tidak jadi item grid", () => {
+    const d = gridDesign();
+    d.badges.show = true;
+    d.message.grid.columns = [1, 1, 1];
+    d.message.grid.cells.name = { ...d.message.grid.cells.name, col: 1, row: 1 };
+    d.message.grid.cells.badges = { ...d.message.grid.cells.badges, col: 3, row: 1, alignX: "end" };
+    const css = section(generateCss(d), "Kerangka grid");
+    expect(css).toMatch(/#author-name \{[^}]*grid-column: 1 \/ span 1/);
+    expect(css).toMatch(/#chat-badges[^{]*\{[^}]*grid-column: 3 \/ span 1[^}]*justify-self: end/);
+    expect(css).not.toMatch(/yt-live-chat-author-chip \{[^}]*display: flex/);
+  });
+
+  it("ada label: lencana tidak digabung ke chip, label tetap lewat pseudo chip", () => {
+    const d = gridDesign();
+    d.badges.show = true;
+    d.labels = [label()];
+    d.message.grid.cells.badges = { ...d.message.grid.cells.badges, col: d.message.grid.cells.name.col, row: d.message.grid.cells.name.row };
+    const css = section(generateCss(d), "Kerangka grid");
+    expect(css).not.toMatch(/yt-live-chat-author-chip \{[^}]*display: flex/);
+    expect(css).toMatch(/#author-name \{[^}]*grid-column/);
+  });
+
   it("menempatkan tiap bagian ke selnya, termasuk label lewat pseudo chip", () => {
     const d = gridDesign();
     d.labels = [label()];
+    d.message.grid.cells.badges = { ...d.message.grid.cells.badges, row: 2 };
     const css = section(generateCss(d), "Kerangka grid");
     expect(css).toMatch(/#author-name \{[^}]*grid-column: 1 \/ span 1[^}]*grid-row: 1 \/ span 1/);
     expect(css).toMatch(/#message-container \{[^}]*grid-row: 2 \/ span 1/);
@@ -435,7 +470,7 @@ describe("bubble per peran", () => {
   });
 
   it("ring milik bubble utama disembunyikan untuk peran yang tidak memilikinya", () => {
-    const d = base(); // crystal punya gradient border
+    const d = base(); // punya gradient border
     d.roleBubbles.member = { surface: { ...d.bubble, decorations: [] }, textColor: null };
     expect(section(generateCss(d), "Bubble per peran")).toMatch(/\[author-type="member"\] #content::before \{[^}]*display: none/);
   });
@@ -494,64 +529,95 @@ describe("kualitas CSS keseluruhan dengan fitur baru", () => {
   });
 });
 
-describe("template bergaya memakai fitur khasnya", () => {
-  const t = (id: string) => designFromTemplate(id as never);
+describe("template memakai ide strukturnya di CSS keluaran", () => {
+  // Tanpa skala otomatis supaya angka px bisa dicocokkan langsung.
+  const t = (id: string) => {
+    const d = designFromTemplate(id as never);
+    d.row.autoScale = false;
+    return d;
+  };
+  const css = (id: string) => generateCss(t(id));
 
-  it("Brutal: garis tebal, hard shadow, tanpa radius, efek shake, label member", () => {
-    const d = t("brutal");
-    expect(d.bubble.borderWidth).toBeGreaterThanOrEqual(4);
-    expect(d.bubble.shadow).toBe("hard");
-    expect(d.bubble.radius).toBe(0);
-    expect(d.effects.map((e) => e.kind)).toContain("shake");
-    expect(d.labels[0]).toMatchObject({ text: "MEMBER", roles: "member" });
-    expect(d.font).toBe("archivo-black");
+  it("Tab Nama: nama absolut di atas bubble dengan latar warna peran, bubble diberi ruang di atas", () => {
+    const c = section(css("crystal"), "Nama sebagai tab");
+    // Chip (nama + lencana) yang absolut, supaya lencana menempel di tab.
+    expect(c).toMatch(/yt-live-chat-author-chip \{[^}]*position: absolute[^}]*bottom: calc\(100%/);
+    expect(c).toMatch(/\[author-type="owner"\] #author-name[^{]*\{[^}]*background: #E3F2FD/);
+    expect(c).toMatch(/#content,\nyt-live-chat-text-message-renderer\[author-type\] #content \{[^}]*margin-top:/);
   });
 
-  it("Phantom: potongan miring, halftone merah, glitch, dan bubble owner tersendiri", () => {
-    const d = t("phantom");
-    expect(d.bubble.shape).toBe("slant");
-    expect(d.bubble.decorations.some((x) => x.kind === "halftone")).toBe(true);
-    expect(d.effects.map((e) => e.kind)).toContain("glitch");
-    expect(d.roleBubbles.owner?.surface.fill).toMatchObject({ mode: "solid", color: "#E60012" });
-    expect(d.roleBubbles.member).toBeNull();
-    expect(generateCss(d)).toContain('[author-type="owner"] #content');
+  it("Jendela: nama dan lencana satu baris di title bar selebar bubble, tepi timbul lewat bayangan inset", () => {
+    const d = t("window");
+    expect(d.nameStyle.tab.mode).toBe("bar");
+    const c = generateCss(d);
+    const tab = section(c, "Nama sebagai tab");
+    // Nama tidak lagi absolut: ia item flex baris pertama, sejajar #chat-badges dan #before-content-buttons (#1).
+    expect(tab).toMatch(/#author-name \{[^}]*overflow: hidden[^}]*text-overflow: ellipsis/);
+    expect(tab).not.toMatch(/#author-name \{[^}]*position: absolute/);
+    expect(tab).toMatch(/#chat-badges \{[^}]*order: -2/);
+    expect(tab).toMatch(/#before-content-buttons \{[^}]*flex: 1 1 0[^}]*background: #1D6A72/);
+    expect(c).toMatch(/box-shadow: inset 2px 2px 0 #FFFFFF, inset -2px -2px 0 #6E7378/);
   });
 
-  it("Quest: kerangka grid satu kolom dengan nama di atas pesan, teks menyapu, font piksel", () => {
-    const d = t("quest");
+  it("Jendela: teks tombol #1 minimal 7:1 di atas isinya", () => {
+    const tab = section(css("window"), "Nama sebagai tab");
+    const m = tab.match(/#before-content-buttons button[^{]*\{[^}]*background: (#[0-9A-F]{6})[^}]*color: (#[0-9A-F]{6})/)!;
+    expect(contrastRatio(m[1], m[2])).toBeGreaterThanOrEqual(7);
+  });
+
+  it("Terminal Log: satu baris tiga kolom, nama diapit <>, peran ditandai strip kiri", () => {
+    const d = t("terminal");
     expect(d.message.layout).toBe("grid");
-    expect(d.message.grid.cells.name.row).toBe(1);
-    expect(d.message.grid.cells.message.row).toBe(2);
-    expect(d.elements.message.style).toBe("wipe");
-    expect(d.font).toBe("press-start-2p");
-    expect(d.labels.map((l) => l.roles)).toEqual(["member", "moderator"]);
+    expect(d.message.grid.columns).toHaveLength(3);
+    expect(d.message.grid.rows).toBe(1);
+    expect(d.affixes.name).toEqual({ prefix: "<", suffix: ">" });
+    for (const r of ["member", "moderator", "owner"] as const) expect(d.roleBubbles[r]?.surface.decorations.some((x) => x.kind === "accent-bar")).toBe(true);
   });
 
-  it("Arena: chamfer, bubble berbeda untuk moderator dan owner, dua label peran", () => {
-    const d = t("arena");
-    expect(d.bubble.shape).toBe("chamfer");
-    expect(d.roleBubbles.moderator).not.toBeNull();
-    expect(d.roleBubbles.owner).not.toBeNull();
-    expect(d.labels.map((l) => l.text)).toEqual(["MOD", "HOST"]);
-    const css = generateCss(d);
-    expect(css).toContain('[author-type="moderator"] #content');
-    expect(css).toContain("#4DA3FF");
+  it("Jam Besar: jam besar mengisi kolom kiri dua baris, baris menyambung tanpa jarak", () => {
+    const d = t("clock");
+    expect(d.timestamp.size).toBeGreaterThan(150);
+    expect(d.message.grid.cells.timestamp.rowSpan).toBe(2);
+    expect(d.row.gap).toBe(0);
   });
 
-  it("Cyber: shimmer pada ring, glitch pada nama, glow berdenyut", () => {
-    const d = t("cyber");
-    expect(d.effects.map((e) => e.kind)).toEqual(["shimmer", "glitch", "glow-pulse"]);
-    const css = generateCss(d);
-    expect(css).toContain("@keyframes lc-fx-shimmer-0");
-    expect(css).toContain("@keyframes lc-fx-glitch-1");
-    expect(css).toContain("@keyframes lc-fx-glow-pulse-2");
+  it("Kartu Krem: siku bingkai zaitun di tiap bubble, makin besar untuk owner, tanpa art dan tidak ikut ke kartu", () => {
+    const d = t("mascot");
+    const size = (s: { decorations: Array<{ kind: string; size?: number }> } | undefined) => s?.decorations.find((x) => x.kind === "corners")?.size ?? 0;
+    expect(size(d.bubble)).toBeGreaterThan(0);
+    expect(size(d.roleBubbles.owner?.surface)).toBeGreaterThan(size(d.bubble));
+    expect(d.bubble.decorations.some((x) => x.kind === "art")).toBe(false);
+    expect(generateCss(d)).not.toContain("data:image/svg+xml");
   });
 
-  it("semua template baru punya minimal satu animasi per elemen atau efek", () => {
-    for (const id of ["brutal", "phantom", "quest", "arena", "cyber"]) {
-      const d = t(id);
-      const animated = Object.values(d.elements).some((a) => a.style !== "none") || d.effects.length > 0;
-      expect(animated, id).toBe(true);
+  it("Kertas Tempel: bubble miring satu arah dan nama di selotip", () => {
+    const d = t("sticky");
+    expect(d.nameStyle.tab.mode).toBe("tape");
+    const c = section(generateCss(d), "Bubble miring");
+    expect(c).toMatch(/#content \{[^}]*rotate\(-2deg\)/);
+    expect(c).not.toContain("nth-child");
+  });
+
+  it("Tiket: gigitan mask dan garis sobek di batas header dan isi, juga di kartu Super Chat", () => {
+    const c = css("ticket");
+    expect(c).toMatch(/#content \{[^}]*-webkit-mask: radial-gradient\(circle at 0 36px/);
+    expect(c.split("/* Super Chat */")[1]).toMatch(/#card \{[^}]*mask: radial-gradient/);
+  });
+
+  it("Komik: ekor balon ke avatar, Super Chat jadi kotak narasi bersudut tanpa ekor", () => {
+    const d = t("comic");
+    expect(generateCss(d)).toMatch(/#content::before \{[^}]*transform: rotate\(45deg\)[^}]*border-left: 3px solid #111111/);
+    expect(d.superChat.surface.radius).toBe(0);
+    expect(d.superChat.surface.decorations.some((x) => x.kind === "tail")).toBe(false);
+  });
+
+  it("tiap template bergelembung membedakan moderator dan owner lewat struktur bubble, bukan hanya warna nama", () => {
+    for (const tpl of ["crystal", "window", "sticky"]) expect(t(tpl).nameStyle.tab.mode, tpl).not.toBe("none");
+    for (const tpl of ["window", "terminal", "clock", "mascot", "sticky", "ticket", "comic"]) {
+      const d = t(tpl);
+      expect(d.roleBubbles.moderator, `${tpl} moderator`).not.toBeNull();
+      expect(d.roleBubbles.owner, `${tpl} owner`).not.toBeNull();
     }
+    expect(t("crystal").roleBubbles.owner).not.toBeNull();
   });
 });

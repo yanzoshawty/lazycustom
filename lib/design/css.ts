@@ -1,5 +1,5 @@
 import { FONTS, fontImport } from "../fonts";
-import { pickEdge, rgba } from "../color";
+import { contrastRatio, pickEdge, rgba } from "../color";
 import { fxCss } from "./fx";
 import type { Anchor, Card, Decoration, Design, Fill, PanelImage, Surface } from "./model";
 
@@ -29,6 +29,35 @@ export const SEL = {
   chip: "yt-live-chat-author-chip",
   badge: "yt-live-chat-author-badge-renderer",
 } as const;
+
+/**
+ * Kelengkapan chat YouTube yang tidak ada gunanya di overlay (banner, toast, pesan sistem, pin, polling).
+ * Kartu membership-item, paid, sticker, header, input, ticker TIDAK ada di sini (toggle per desain tetap berlaku).
+ * subscription-message adalah elemen lain dari membership-item; bila build YouTube memakainya untuk pesan membership, ikut hilang.
+ * Selector ini fakta tentang DOM YouTube dan belum dicocokkan ke YouTube asli; yang tidak ada tidak berbahaya.
+ * Pesan tersemat dan polling selalu disembunyikan: overlay hanya untuk pesan mengalir.
+ */
+export const ALWAYS_HIDDEN = [
+  "yt-live-chat-banner-manager",
+  "yt-live-chat-action-panel-renderer",
+  "yt-live-chat-renderer #action-panel",
+  "yt-live-chat-toast-renderer",
+  "yt-live-chat-message-prompt-renderer",
+  "yt-live-chat-viewer-engagement-message-renderer",
+  "yt-live-chat-engagement-message-renderer",
+  "yt-live-chat-mode-change-message-renderer",
+  "yt-live-chat-restricted-participation-renderer",
+  "yt-live-chat-pinned-message-renderer",
+  "yt-live-chat-poll-renderer",
+  "yt-live-chat-ai-summary-renderer",
+  "yt-live-chat-subscription-message-renderer",
+  "yt-live-chat-moderation-message-renderer",
+  "yt-live-chat-legacy-paid-message-renderer[is-deleted]",
+  // Tiga kali supaya (0,3,1) menang atas aturan baris per peran dan is-highlighted (0,2,1, display: flex !important).
+  "yt-live-chat-text-message-renderer[hidden][hidden][hidden]",
+  "yt-reaction-control-panel-overlay",
+  "yt-reaction-control-panel-view-model",
+] as const;
 
 const IMP = " !important";
 export type Decl = [prop: string, value: string];
@@ -108,6 +137,17 @@ function decorationLayers(d: Decoration): Layer[] {
       },
     ];
   }
+  if (d.kind === "notch") {
+    // Garis sobek putus-putus sejajar gigitan, dari gigitan kiri sampai kanan.
+    return [
+      {
+        image: `linear-gradient(to right, ${d.color} 50%, transparent 50%)`,
+        size: `8px 2px`,
+        position: `0 ${d.at - 1}px`,
+        repeat: "repeat-x",
+      },
+    ];
+  }
   if (d.kind === "scanlines") {
     const c = rgba(d.color, d.opacity);
     return [
@@ -128,6 +168,7 @@ function boxShadows(s: Surface): string {
   if (s.shadow === "hard") parts.push(`3px 3px 0 ${s.shadowColor}`);
   for (const d of s.decorations) {
     if (d.kind === "glow") parts.push(`0 0 ${d.blur}px ${d.spread}px ${rgba(d.color, d.opacity)}`);
+    if (d.kind === "bevel") parts.push(`inset ${d.width}px ${d.width}px 0 ${d.light}`, `inset -${d.width}px -${d.width}px 0 ${d.dark}`);
   }
   return parts.length ? parts.join(", ") : "none";
 }
@@ -199,8 +240,17 @@ export function scaleLengths(css: string, refWidth: number): string {
   );
 }
 
+/** Gigitan setengah lingkaran di kiri dan kanan (tiket), lewat mask. Mask juga memotong bayangan di luar kotak. */
+export function notchMask(s: Surface): string | null {
+  const n = s.decorations.find((d) => d.kind === "notch");
+  if (!n || n.kind !== "notch") return null;
+  const hole = (x: string) => `radial-gradient(circle at ${x} ${n.at}px, transparent ${n.size}px, #000 ${n.size + 0.5}px)`;
+  return `${hole("0")} left / 51% 100% no-repeat, ${hole("100%")} right / 51% 100% no-repeat`;
+}
+
 export function surfaceDecls(s: Surface, o: BackgroundOpts = {}): Decl[] {
   const clip = shapeClip(s);
+  const mask = notchMask(s);
   return [
     ...backgroundDecls(s, o),
     ["border", s.borderWidth > 0 ? `${s.borderWidth}px solid ${s.borderColor}` : "0"],
@@ -208,6 +258,55 @@ export function surfaceDecls(s: Surface, o: BackgroundOpts = {}): Decl[] {
     ...(clip ? ([["clip-path", clip]] as Decl[]) : []),
     ["padding", `${Math.max(2, Math.round(s.padding * 0.6))}px ${s.padding}px`],
     ["box-shadow", boxShadows(s)],
+    ...(mask
+      ? ([
+          ["-webkit-mask", mask],
+          ["mask", mask],
+        ] as Decl[])
+      : []),
+  ];
+}
+
+const ANCHOR_RESET: Decl[] = [
+  ["top", "auto"],
+  ["right", "auto"],
+  ["bottom", "auto"],
+  ["left", "auto"],
+  ["transform", "none"],
+];
+
+/** Ekor balon ucapan: persegi diputar 45 derajat yang menempel di tepi, dengan garis tepi di dua sisi luarnya. */
+function tailDecls(s: Surface, t: Extract<Decoration, { kind: "tail" }>): Decl[] {
+  const fill = s.fill.mode === "none" ? "transparent" : rgba(s.fill.color, s.fill.opacity);
+  const bw = s.borderWidth;
+  const line = bw > 0 ? `${bw}px solid ${s.borderColor}` : "0";
+  // Pusat persegi tepat di tepi luar garis bubble, jadi garis ekor bersambung dengan garis bubble.
+  const center = `${-bw - t.size / 2}px`;
+  const place: Decl[] =
+    t.side === "left"
+      ? [["left", center], ["top", `${t.offset}px`], ["border-left", line], ["border-bottom", line]]
+      : t.side === "right"
+        ? [["right", center], ["top", `${t.offset}px`], ["border-top", line], ["border-right", line]]
+        : [["bottom", center], ["left", `${t.offset}px`], ["border-right", line], ["border-bottom", line]];
+  return [
+    ["content", '""'],
+    ["position", "absolute"],
+    ["z-index", "-1"],
+    ["pointer-events", "none"],
+    ["box-sizing", "border-box"],
+    ["width", `${t.size}px`],
+    ["height", `${t.size}px`],
+    ["border", "0"],
+    ["border-radius", "0"],
+    ["background", fill],
+    ["transform", "rotate(45deg)"],
+    // Bubble peran memakai ::before yang sama dengan ring bubble utama: sisa padding dan mask ring dinolkan.
+    ["padding", "0"],
+    ["-webkit-mask", "none"],
+    ["mask", "none"],
+    // Sisi yang tidak dipakai dikembalikan ke auto; sisi yang dipakai langsung diberi nilainya.
+    ...ANCHOR_RESET.filter(([p]) => p !== "transform" && !place.some(([q]) => q === p)),
+    ...place,
   ];
 }
 
@@ -224,6 +323,11 @@ export function pseudoRules(selector: string, s: Surface): string[] {
         ["right", "0"],
         ["bottom", "0"],
         ["left", "0"],
+        // Sisa ekor bubble utama (ukuran, putaran, garis) tidak boleh ikut ke ring bubble peran.
+        ["width", "auto"],
+        ["height", "auto"],
+        ["transform", "none"],
+        ["border", "0"],
         ["z-index", "-1"],
         ["pointer-events", "none"],
         ["border-radius", "inherit"],
@@ -235,6 +339,8 @@ export function pseudoRules(selector: string, s: Surface): string[] {
       ]),
     );
   }
+  const tail = s.decorations.find((d) => d.kind === "tail");
+  if (!ring && tail && tail.kind === "tail") out.push(rule(`${selector}::before`, tailDecls(s, tail)));
   const image = s.decorations.find((d) => d.kind === "image" && d.url !== "");
   if (image && image.kind === "image") {
     const size = image.fit === "tile" ? "auto" : image.fit;
@@ -246,6 +352,10 @@ export function pseudoRules(selector: string, s: Surface): string[] {
         ["right", "0"],
         ["bottom", "0"],
         ["left", "0"],
+        // Sisa gambar atau ekor bubble utama (ukuran kotak, translate anchor) tidak boleh ikut ke gambar bubble peran.
+        ["width", "auto"],
+        ["height", "auto"],
+        ["transform", "none"],
         ["z-index", "-1"],
         ["pointer-events", "none"],
         ["border-radius", "inherit"],
@@ -615,18 +725,26 @@ export function generateCss(d: Design): string {
 
   out.push(
     "/* Panel */\n" +
+      rule("html", [["margin", "0"], ["overflow", "hidden"], ["background-color", "rgba(0, 0, 0, 0)"]]) +
+      "\n" +
       rule("body", [
+        ["margin", "0"],
         ["overflow", "hidden"],
         ["background-color", "rgba(0, 0, 0, 0)"],
       ]) +
       "\n" +
-      rule(SEL.renderer, [["background", d.panel.opacity > 0 ? rgba(d.panel.color, d.panel.opacity) : "transparent"]]),
+      rule(SEL.renderer, [
+        ["overflow", "hidden"],
+        ["background", d.panel.opacity > 0 ? rgba(d.panel.color, d.panel.opacity) : "transparent"],
+      ]) +
+      "\n" +
+      rule("::-webkit-scrollbar", [["width", "0"], ["height", "0"]]),
   );
 
   const hidden: string[] = [];
   if (d.hideChrome) hidden.push(SEL.header, SEL.input, SEL.inputPanel);
   if (d.hideTicker) hidden.push(SEL.ticker);
-  hidden.push(`${M} #menu`);
+  hidden.push(`${M} #menu`, ...ALWAYS_HIDDEN);
   out.push("/* Elemen yang disembunyikan */\n" + rule(hidden, [["display", "none"]]));
 
   const panelImages = panelImageRules(d.panelImages);
@@ -803,9 +921,10 @@ export function generateCss(d: Design): string {
             ["display", "inline-flex"],
             ["align-items", "center"],
             ["align-self", "baseline"],
-            ["gap", "0.2em"],
             ["font-size", `${n.size}%`],
-            ["margin", hm],
+            // Hanya sisi kanan: sisi kiri sudah punya setengah celah dari margin nama, jadi nama ke lencana
+            // cukup 0.225em. Jarak antar lencana dipasang di bawah, bukan lewat gap (gap ikut menghitung ::before).
+            ["margin", flexRow ? `0 ${GAP_HALF} 0 0` : "0"],
           ]) +
           "\n" +
           rule(`${M} #chat-badges::before`, [
@@ -825,6 +944,8 @@ export function generateCss(d: Design): string {
             ["margin", "0"],
             ["vertical-align", "middle"],
           ]) +
+          "\n" +
+          rule(`${M} ${SEL.badge} + ${SEL.badge}`, [["margin-left", "0.2em"]]) +
           "\n" +
           rule([`${M} ${SEL.badge} img`, `${M} ${SEL.badge} svg`, `${M} ${SEL.badge} yt-icon`], [
             ["display", "block"],
@@ -891,9 +1012,194 @@ export function generateCss(d: Design): string {
   }
 
   out.push(...fxCss(d, { rule, surfaceDecls, pseudoRules, SEL, flexInset, GAP_HALF }));
+  // Setelah fx: aturan ini harus menang atas padding bubble per peran dan kerangka grid.
+  out.push(...bubbleTiltCss(d), ...nameTabCss(d));
 
   const css = out.join("\n\n") + "\n";
   return d.row.autoScale ? scaleLengths(css, d.row.refWidth) : css;
+}
+
+/**
+ * Bubble miring seperti kertas tempel, satu arah untuk semua. Arah tidak boleh bergantung pada urutan baris
+ * (nth-child): YouTube membuang pesan lama dari atas, sehingga semua indeks bergeser dan catatan melompat.
+ */
+function bubbleTiltCss(d: Design): string[] {
+  const t = d.bubble.tilt;
+  if (!d.bubble.show || t === 0) return [];
+  const M = SEL.text;
+  // Sudut kanan bubble yang diputar menonjol sekitar setengah tinggi x sin(sudut): lebar dikurangi supaya tetap di dalam panel.
+  const slack = +(Math.abs(Math.sin((t * Math.PI) / 180)) * 3).toFixed(3);
+  const max = d.message.layout === "free" ? 100 : d.row.maxWidth;
+  return [
+    "/* Bubble miring */\n" +
+      // transform tanpa !important: deklarasi !important mengalahkan animasi, jadi Float dan Shake tidak akan jalan.
+      // Keyframes efek untuk bubble miring sudah memuat rotate yang sama (fx.ts).
+      `${M} #content {\n  transform: rotate(${t}deg);\n  transform-origin: left center${IMP};\n  max-width: calc(${max}% - ${slack}em)${IMP};\n}`,
+  ];
+}
+
+const em = (n: number) => `${+n.toFixed(3)}em`;
+
+/**
+ * Nama sebagai blok berwarna peran (tab di atas bubble, title bar, atau selotip). Nama dilepas dari alur
+ * (position absolute terhadap #content), lalu bubble diberi ruang lewat margin atau padding atas yang
+ * dihitung dari tinggi baris nama. Tidak berlaku di mode bebas karena di sana posisi nama sudah absolut.
+ */
+function nameTabCss(d: Design): string[] {
+  const tab = d.nameStyle.tab;
+  if (tab.mode === "none" || d.message.layout === "free") return [];
+  if (tab.mode === "bar") return nameBarCss(d);
+  const M = SEL.text;
+  const b = d.bubble;
+  const s = d.nameStyle.size / 100;
+  const bw = b.show ? b.borderWidth : 0;
+  const padTop = b.show ? Math.max(2, Math.round(b.padding * 0.6)) : 0;
+  const inset = b.show ? Math.max(0, Math.round(b.radius * 0.7)) : 0;
+  const content = [`${M} #content`, `${M}[author-type] #content`];
+  const r = `${tab.radius}px`;
+  const base: Decl[] = [
+    ["margin", "0"],
+    ["flex", "0 1 auto"],
+    ["min-width", "0"],
+    ["white-space", "nowrap"],
+    // Nama panjang dipotong di dalam bubble, bukan menjulur ke atas gameplay atau terpotong tepi layar.
+    ["overflow", "hidden"],
+    ["text-overflow", "ellipsis"],
+    ["box-sizing", "border-box"],
+    // Tepi teks untuk huruf di atas gameplay tidak perlu di atas blok pekat.
+    ...(d.edge === "none" ? [] : ([["text-shadow", "none"]] as Decl[])),
+    ["color", tab.text],
+    ["background", d.nameStyle.colors.viewer],
+  ];
+  let name: Decl[];
+  let room: Decl[];
+  // Chip (nama + lencana) yang diletakkan absolut, bukan nama saja, supaya lencana ikut menempel di sebelah tab.
+  let chip: Decl[];
+  if (tab.mode === "tab") {
+    chip = [["left", `${inset}px`], ["max-width", `calc(100% - ${inset}px)`], ["bottom", `calc(100% + ${bw}px)`], ["top", "auto"]];
+    name = [...base, ["padding", "0 0.55em"], ["line-height", "1.5"], ["border-radius", `${r} ${r} 0 0`]];
+    room = [["margin-top", em(1.5 * s)]];
+  } else {
+    chip = [["left", `${inset + 8}px`], ["max-width", `calc(100% - ${inset + 8}px)`], ["top", "-0.55em"], ["transform", "rotate(-2deg)"]];
+    name = [...base, ["padding", "0 0.7em"], ["line-height", "1.5"], ["border-radius", "1px"]];
+    room = [
+      ["margin-top", em(0.6 * s)],
+      ["padding-top", `calc(${padTop}px + ${em(0.95 * s)})`],
+    ];
+  }
+  const parts = [
+    rule(`${M} ${SEL.chip}`, [["display", "flex"], ["align-items", "center"], ["position", "absolute"], ["z-index", "1"], ["white-space", "nowrap"], ...chip]),
+    rule(`${M} #author-name`, name),
+    // Lencana tepat di samping tab: satu-satunya jarak adalah celah ini.
+    rule(`${M} #chat-badges`, [["align-self", "center"], ["margin", "0 0 0 0.25em"]]),
+  ];
+  for (const role of ["member", "verified", "moderator", "owner"] as const) {
+    const color = d.nameStyle.colors[role];
+    if (!color) continue;
+    parts.push(
+      rule([`${M}[author-type="${role}"] #author-name`, `${M} #author-name.${role}`, `${M} #author-name[type="${role}"]`], [
+        ["color", tab.text],
+        ["background", color],
+      ]),
+    );
+  }
+  // Tab dan selotip duduk di luar kotak bubble: clip-path atau mask (bentuk miring/chamfer, gigitan tiket) akan memotongnya.
+  // Tab yang tetap terlihat lebih penting daripada sudut bentuk, jadi bentuk itu dilepas.
+  const cropped = [b, ...Object.values(d.roleBubbles).map((o) => o?.surface)].some((s) => !!s && (!!shapeClip(s) || !!notchMask(s)));
+  const uncrop: Decl[] = b.show && cropped ? [["clip-path", "none"], ["-webkit-mask", "none"], ["mask", "none"]] : [];
+  // Lebar minimum supaya nama biasa tetap utuh di atas pesan pendek seperti "gg".
+  parts.push(rule(content, [...room, ["min-width", "10em"], ...uncrop]));
+  // Avatar ikut turun sejajar bubble, bukan sejajar tab.
+  if (d.avatar.show && d.row.avatarPosition !== "top") {
+    const top = room.find(([p]) => p === "margin-top");
+    if (top) parts.push(rule(`${M} #author-photo`, [top]));
+  }
+  return ["/* Nama sebagai tab */\n" + parts.join("\n")];
+}
+
+/**
+ * Title bar: nama, lencana (#chat-badges) dan tombol Top Fan (#1, #before-content-buttons) satu baris di bagian atas bubble.
+ * Semuanya item flex biasa di baris pertama, jadi lencana otomatis tepat di sebelah nama berapa pun panjangnya.
+ * Batang warna digambar per item (nama, lencana, dan #before-content-buttons yang melar mengisi sisa baris) dan
+ * dibuat menembus padding bubble lewat margin negatif. Baris berikutnya (jam, pesan) diberi jarak oleh margin atas.
+ * shortcut: nama panjang menyisakan 3.5em untuk lencana dan #1 (tidak bisa diukur dari CSS), naikkan bila lencana lebih lebar.
+ */
+function nameBarCss(d: Design): string[] {
+  const tab = d.nameStyle.tab;
+  const M = SEL.text;
+  const b = d.bubble;
+  const colors = d.nameStyle.colors;
+  const pad = b.show ? b.padding : 0;
+  const padTop = b.show ? Math.max(2, Math.round(b.padding * 0.6)) : 0;
+  const outer = shapeClip(b) || !b.show ? 0 : Math.max(0, b.radius - (b.show ? b.borderWidth : 0));
+  const content = [`${M} #content`, `${M}[author-type] #content`];
+  const bleed = b.show ? `calc(${GAP_HALF} - ${pad}px)` : "0";
+  const chipFill = tab.text;
+  const chipText = contrastRatio(chipFill, "#000000") >= contrastRatio(chipFill, "#FFFFFF") ? "#000000" : "#FFFFFF";
+  const badges = d.badges.show;
+  const roleSel = (role: string, part: string) => `${M}[author-type="${role}"] ${part}`;
+  const roles = (["member", "verified", "moderator", "owner"] as const).filter((r) => colors[r]);
+  const paint = (part: string): string[] => roles.map((r) => rule(roleSel(r, part), [["background", colors[r]!]]));
+  const parts: string[] = [
+    rule(`${M} #author-name`, [
+      ["order", "-2"],
+      ["display", "block"],
+      ["flex", badges ? "0 1 auto" : "1 1 auto"],
+      ["min-width", "0"],
+      ["max-width", badges ? "calc(100% - 3.5em)" : "100%"],
+      ["align-self", "stretch"],
+      ["white-space", "nowrap"],
+      // Nama panjang dipotong ellipsis di dalam bar, lencana tetap terlihat di sebelahnya.
+      ["overflow", "hidden"],
+      ["text-overflow", "ellipsis"],
+      ["box-sizing", "border-box"],
+      ...(d.edge === "none" ? [] : ([["text-shadow", "none"]] as Decl[])),
+      ["color", tab.text],
+      ["background", colors.viewer],
+      ["margin", `0 0 0 ${bleed}`],
+      ["padding", `0 0.5em 0 ${pad}px`],
+      ["line-height", "1.6"],
+      ["border-radius", `${outer}px 0 0 0`],
+    ]),
+  ];
+  for (const role of roles) {
+    parts.push(
+      rule([roleSel(role, "#author-name"), `${M} #author-name.${role}`, `${M} #author-name[type="${role}"]`], [["color", tab.text], ["background", colors[role]!]]),
+    );
+  }
+  if (badges) {
+    const fillRule = (part: string, decls: Decl[]) => [rule(`${M} ${part}`, [...decls, ["background", colors.viewer]]), ...paint(part)];
+    parts.push(
+      ...fillRule("#chat-badges", [["order", "-2"], ["align-self", "stretch"], ["margin", "0"], ["padding", "0 0.4em 0 0"], ["gap", "0"]]),
+      // Margin kiri negatif menyerap padding kanan nama (0.5em, tetap ada untuk peran tanpa ikon): teks ke ikon <= 0.3em.
+      // Ikon lencana di atas bidang terang: biru dan hijau bawaan YouTube tidak tenggelam di bar berwarna.
+      rule(`${M} ${SEL.badge}`, [["background", chipFill], ["box-shadow", `0 0 0 0.14em ${chipFill}`], ["border-radius", "0.2em"], ["margin", "0 0.14em 0 -0.15em"]]),
+      ...fillRule("#before-content-buttons", [
+        ["display", "flex"],
+        ["align-items", "center"],
+        ["order", "-2"],
+        ["flex", "1 1 0"],
+        ["min-width", "0"],
+        ["align-self", "stretch"],
+        ["margin", `0 ${bleed} 0 0`],
+        ["border-radius", `0 ${outer}px 0 0`],
+        ["overflow", "hidden"],
+      ]),
+      rule(`${M} #before-content-buttons > *`, [["margin", "0"], ["align-self", "center"], ["flex", "none"]]),
+      // Tombol #1: isi putih, teks hitam/putih terbaca di atasnya (kontras tidak bergantung warna ungu bawaan).
+      rule([`${M} #before-content-buttons button`, `${M} #before-content-buttons .yt-spec-button-shape-next`], [["background", chipFill], ["color", chipText], ["border-radius", "0.2em"], ["font-weight", "700"]]),
+    );
+  } else {
+    parts.push(rule(`${M} #before-content-buttons`, [["display", "none"]]));
+  }
+  // Bar mengisi tepi atas bubble: padding atas dinolkan, jam dan pesan di bawahnya diberi jarak sendiri.
+  const below = d.timestamp.show ? "#timestamp" : "#message-container";
+  parts.push(
+    rule(content, [["padding-top", "0"], ["min-width", "10em"]]),
+    rule(`${M} ${below}`, [["margin-top", `${padTop}px`]]),
+  );
+  if (d.timestamp.show) parts.push(rule(`${M} #timestamp`, [["flex", "1 1 100%"]]));
+  return ["/* Nama sebagai tab */\n" + parts.join("\n")];
 }
 
 /** Untuk tampilan di kotak kode: data URI gambar unggahan disingkat. Tombol salin tetap memakai CSS utuh. */

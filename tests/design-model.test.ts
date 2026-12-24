@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { designFromTemplate, DEFAULT_DESIGN, TEMPLATES } from "@/lib/design/templates";
-import { designsEqual, isSafeImageUrl, newId, parseDesign } from "@/lib/design/model";
+import { designsEqual, isSafeImageUrl, newId, parseDesign, TEMPLATE_IDS } from "@/lib/design/model";
 
 describe("template", () => {
-  it("menyediakan enam belas template dengan id unik", () => {
-    expect(TEMPLATES).toHaveLength(16);
-    expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(16);
+  it("menyediakan sembilan template dengan id unik, semua id selain custom terpakai", () => {
+    expect(TEMPLATES).toHaveLength(9);
+    expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(9);
+    expect(new Set(TEMPLATES.map((t) => t.id))).toEqual(new Set(TEMPLATE_IDS.filter((id) => id !== "custom")));
   });
 
   it.each(TEMPLATES)("$id lolos validasi skema dan konsisten dengan id-nya", ({ id, name, design }) => {
@@ -147,5 +149,12 @@ describe("newId", () => {
     const ids = new Set(Array.from({ length: 300 }, () => newId()));
     expect(ids.size).toBeGreaterThan(295);
     for (const id of ids) expect(id).toMatch(/^d-[a-z0-9]{8}$/);
+  });
+});
+
+describe("zod tanpa JIT", () => {
+  // CSP tanpa unsafe-eval memblokir uji eval zod (Function("")) dan memunculkan error konsol di editor.
+  it("model desain memasang jitless sebelum skema dibuat", () => {
+    expect(z.config().jitless).toBe(true);
   });
 });

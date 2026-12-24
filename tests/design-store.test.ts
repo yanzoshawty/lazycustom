@@ -1,3 +1,4 @@
+import { generateCss } from "@/lib/design/css";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { designFromTemplate, DEFAULT_DESIGN } from "@/lib/design/templates";
 import { designStore, MAX_DESIGNS } from "@/lib/design/store";
@@ -23,7 +24,7 @@ afterEach(() => {
 });
 
 describe("mulai", () => {
-  it("memberi desain default Crystal saat penyimpanan kosong", () => {
+  it("memberi desain default Tab Nama (id crystal) saat penyimpanan kosong", () => {
     boot();
     expect(snap().design.templateId).toBe("crystal");
     expect(snap().saved).toHaveLength(1);
@@ -123,8 +124,8 @@ describe("template dan nama", () => {
   it("menerapkan template dengan mempertahankan nama desain dan bisa di-undo", () => {
     boot();
     designStore.rename("Overlay Kopi");
-    designStore.applyTemplate("grid");
-    expect(snap().design.templateId).toBe("grid");
+    designStore.applyTemplate("clock");
+    expect(snap().design.templateId).toBe("clock");
     expect(snap().design.name).toBe("Overlay Kopi");
     designStore.undo();
     expect(snap().design.templateId).toBe("crystal");
@@ -139,7 +140,7 @@ describe("template dan nama", () => {
   it("menolak nama kosong dan memotong nama panjang", () => {
     boot();
     designStore.rename("   ");
-    expect(snap().design.name).toBe("Crystal");
+    expect(snap().design.name).toBe("Tab Nama");
     designStore.rename("x".repeat(60));
     expect(snap().design.name).toHaveLength(40);
   });
@@ -149,8 +150,8 @@ describe("My Designs", () => {
   it("membuat desain baru, mengaktifkannya, dan mereset riwayat", () => {
     boot();
     designStore.update((d) => ({ ...d, fontSize: 30 }));
-    expect(designStore.newDesign("hud")).toBe(true);
-    expect(snap().design.templateId).toBe("hud");
+    expect(designStore.newDesign("terminal")).toBe(true);
+    expect(snap().design.templateId).toBe("terminal");
     expect(snap().saved).toHaveLength(2);
     expect(snap().canUndo).toBe(false);
   });
@@ -170,7 +171,7 @@ describe("My Designs", () => {
     const originalId = snap().activeId;
     designStore.duplicate();
     expect(snap().activeId).not.toBe(originalId);
-    expect(snap().design.name).toBe("Crystal copy");
+    expect(snap().design.name).toBe("Tab Nama copy");
     designStore.update((d) => ({ ...d, fontSize: 33 }));
     designStore.open(originalId);
     expect(snap().design.fontSize).toBe(DEFAULT_DESIGN.fontSize);
@@ -179,7 +180,7 @@ describe("My Designs", () => {
   it("membuka desain lain dan mengabaikan id yang tidak ada", () => {
     boot();
     const first = snap().activeId;
-    designStore.newDesign("aurora");
+    designStore.newDesign("mascot");
     designStore.open(first);
     expect(snap().activeId).toBe(first);
     designStore.open("d-tidakada1");
@@ -189,12 +190,12 @@ describe("My Designs", () => {
   it("menghapus desain aktif dan pindah ke yang lain, riwayat non-aktif dipertahankan", () => {
     boot();
     const first = snap().activeId;
-    designStore.newDesign("aurora");
+    designStore.newDesign("mascot");
     const second = snap().activeId;
     designStore.remove(second);
     expect(snap().activeId).toBe(first);
     designStore.update((d) => ({ ...d, fontSize: 27 }));
-    designStore.newDesign("hud");
+    designStore.newDesign("terminal");
     const third = snap().activeId;
     designStore.open(first);
     designStore.update((d) => ({ ...d, fontSize: 29 }));
@@ -223,7 +224,7 @@ describe("My Designs", () => {
 
   it("membuka desain dari link Share sebagai desain baru dengan pemberitahuan", () => {
     boot();
-    const shared = designFromTemplate("holo", "Dari teman");
+    const shared = designFromTemplate("sticky", "Dari teman");
     expect(designStore.openShared(shared)).toBe(true);
     expect(snap().design.name).toBe("Dari teman");
     expect(snap().notice).toBe("shared-opened");
@@ -284,8 +285,19 @@ describe("penyimpanan", () => {
     expect(snap().design.templateId).toBe("crystal");
   });
 
+  it("desain tersimpan dengan dekorasi art lama tetap dimuat dan CSS-nya tanpa gambar", () => {
+    const d = designFromTemplate("mascot", "Kucing lama");
+    d.bubble.decorations = [...d.bubble.decorations, { id: "art-aaaa", kind: "art", art: "cat-ginger", anchor: "top-right", size: 60, offsetX: 14, offsetY: -52 }];
+    localStorage.setItem(KEY, JSON.stringify({ v: 2, activeId: "d-aaaaaaaa", designs: { "d-aaaaaaaa": { design: d, updatedAt: 10 } } }));
+    boot();
+    expect(snap().issue).toBeNull();
+    expect(snap().design.name).toBe("Kucing lama");
+    expect(snap().design.bubble.decorations.some((x) => x.kind === "art")).toBe(true);
+    expect(generateCss(snap().design)).not.toContain("data:image/svg+xml");
+  });
+
   it("membuang hanya desain yang rusak dan mempertahankan yang valid", () => {
-    const good = designFromTemplate("aurora", "Yang bagus");
+    const good = designFromTemplate("mascot", "Yang bagus");
     localStorage.setItem(
       KEY,
       JSON.stringify({

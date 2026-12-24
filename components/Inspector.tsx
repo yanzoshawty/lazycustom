@@ -239,7 +239,7 @@ function LayerFields({ design: d, layer, edit, dragMode, onDragMode }: Required<
             />
           </Section>
           <Section title="Spacing and width">
-            <SliderField label="Message gap" value={d.row.gap} min={0} max={24} unit="px" onChange={(gap) => edit((x) => ({ ...x, row: { ...x.row, gap } }), "row.gap")} />
+            <SliderField label="Message gap" value={d.row.gap} min={0} max={48} unit="px" onChange={(gap) => edit((x) => ({ ...x, row: { ...x.row, gap } }), "row.gap")} />
             <SliderField label="Max bubble width" value={d.row.maxWidth} min={50} max={100} unit="%" onChange={(maxWidth) => edit((x) => ({ ...x, row: { ...x.row, maxWidth } }), "row.maxWidth")} />
             <ToggleField
               label="Auto scale with panel width"
@@ -277,7 +277,10 @@ function LayerFields({ design: d, layer, edit, dragMode, onDragMode }: Required<
           <Section title="Bubble">
             <ToggleField label="Tampilkan bubble" hint="Matikan untuk teks tanpa latar." checked={d.bubble.show} onChange={(show) => edit((x) => ({ ...x, bubble: { ...x.bubble, show } }))} />
             {d.bubble.show ? (
-              <ToggleField label="Role tint" hint="Member, moderator, dan owner mendapat sedikit warna sesuai peran." checked={d.bubble.roleTint} onChange={(roleTint) => edit((x) => ({ ...x, bubble: { ...x.bubble, roleTint } }))} />
+              <>
+                <ToggleField label="Role tint" hint="Member, moderator, dan owner mendapat sedikit warna sesuai peran." checked={d.bubble.roleTint} onChange={(roleTint) => edit((x) => ({ ...x, bubble: { ...x.bubble, roleTint } }))} />
+                <SliderField label="Miring" hint="Semua bubble miring ke arah yang sama, seperti kertas tempel." value={d.bubble.tilt} min={-6} max={6} unit={"\u00b0"} onChange={(tilt) => edit((x) => ({ ...x, bubble: { ...x.bubble, tilt } }), "bubble.tilt")} />
+              </>
             ) : null}
           </Section>
           {ratio !== null && ratio < 4.5 ? (
@@ -349,6 +352,27 @@ function LayerFields({ design: d, layer, edit, dragMode, onDragMode }: Required<
             <ToggleField label="Uppercase" checked={d.nameStyle.uppercase} onChange={(uppercase) => edit((x) => ({ ...x, nameStyle: { ...x.nameStyle, uppercase } }))} />
             <SliderField label="Letter spacing" value={d.nameStyle.spacing} min={0} max={4} onChange={(spacing) => edit((x) => ({ ...x, nameStyle: { ...x.nameStyle, spacing } }), "name.spacing")} />
           </Section>
+          <Section title="Blok nama">
+            <Segmented
+              label="Bentuk"
+              small
+              value={d.nameStyle.tab.mode}
+              options={[
+                { value: "none", label: "Teks" },
+                { value: "tab", label: "Tab" },
+                { value: "bar", label: "Title bar" },
+                { value: "tape", label: "Selotip" },
+              ]}
+              onChange={(mode) => edit((x) => ({ ...x, nameStyle: { ...x.nameStyle, tab: { ...x.nameStyle.tab, mode } } }))}
+            />
+            {d.nameStyle.tab.mode !== "none" ? (
+              <>
+                <ColorField label="Warna huruf di blok" value={d.nameStyle.tab.text} onChange={(text) => edit((x) => ({ ...x, nameStyle: { ...x.nameStyle, tab: { ...x.nameStyle.tab, text } } }), "name.tab.text")} />
+                <SliderField label="Sudut blok" value={d.nameStyle.tab.radius} min={0} max={12} unit="px" onChange={(radius) => edit((x) => ({ ...x, nameStyle: { ...x.nameStyle, tab: { ...x.nameStyle.tab, radius } } }), "name.tab.radius")} />
+                <p className="text-xs text-ink-3">Warna blok memakai warna peran di bawah. Tidak berlaku di kerangka bebas.</p>
+              </>
+            ) : null}
+          </Section>
           <Section title="Role colors">
             {(["viewer", "member", "moderator", "owner"] as const).map((role) => (
               <ColorField
@@ -395,7 +419,7 @@ function LayerFields({ design: d, layer, edit, dragMode, onDragMode }: Required<
           {d.timestamp.show ? (
             <>
               <SliderField label="Opacity" value={d.timestamp.opacity} min={20} max={100} unit="%" onChange={(opacity) => edit((x) => ({ ...x, timestamp: { ...x.timestamp, opacity } }), "timestamp.opacity")} />
-              <SliderField label="Ukuran" value={d.timestamp.size} min={60} max={100} unit="%" onChange={(size) => edit((x) => ({ ...x, timestamp: { ...x.timestamp, size } }), "timestamp.size")} />
+              <SliderField label="Ukuran" value={d.timestamp.size} min={60} max={240} unit="%" onChange={(size) => edit((x) => ({ ...x, timestamp: { ...x.timestamp, size } }), "timestamp.size")} />
             </>
           ) : null}
         </Section>

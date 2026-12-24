@@ -1,4 +1,5 @@
 const { chromium } = require("playwright-core");
+const { T, DEFAULT } = require("./templates");
 const fs = require("fs");
 const BASE = process.env.BASE_URL || "http://localhost:3100/";
 const results = [];
@@ -36,7 +37,7 @@ function ok(name, cond, detail = "") {
   await p.goto(BASE, { waitUntil: "load" });
   await p.waitForTimeout(600);
   let fr = await frameOf(p);
-  ok("halaman tampil dengan judul dan template default Crystal", (await p.title()).includes("Lazycustom Livechat") && (await p.inputValue("#design-name")) === "Crystal");
+  ok(`halaman tampil dengan judul dan template default ${DEFAULT.name}`, (await p.title()).includes("Lazycustom Livechat") && (await p.inputValue("#design-name")) === DEFAULT.name);
   const count = () => fr.evaluate(() => window.__lc.count());
   await p.waitForTimeout(3500);
   const c1 = await count();
@@ -129,18 +130,18 @@ function ok(name, cond, detail = "") {
 
   // ---------- 4. Template ----------
   await p.getByRole("tab", { name: "Templates" }).click();
-  await p.getByRole("button", { name: "Pakai template Grid" }).click();
+  await p.getByRole("button", { name: `Pakai template ${T.clock.name}` }).click();
   await p.waitForTimeout(400);
-  ok("template Grid diterapkan (font Rajdhani)", (await cssText(p)).includes("family=Rajdhani"));
-  ok("nama desain dipertahankan saat ganti template", (await p.inputValue("#design-name")) === "Crystal");
-  ok("template aktif ditandai", await p.getByRole("button", { name: "Pakai template Grid" }).getAttribute("aria-pressed") === "true");
+  ok(`template ${T.clock.name} diterapkan (font Chakra+Petch)`, (await cssText(p)).includes("family=Chakra+Petch"));
+  ok("nama desain dipertahankan saat ganti template", (await p.inputValue("#design-name")) === DEFAULT.name);
+  ok("template aktif ditandai", await p.getByRole("button", { name: `Pakai template ${T.clock.name}` }).getAttribute("aria-pressed") === "true");
   ok("perubahan warna teks hilang setelah template", !(await cssText(p)).includes("color: #FF0000"));
   await p.getByRole("button", { name: "Undo", exact: true }).click();
   await p.waitForTimeout(250);
   ok("Undo membatalkan pergantian template", (await cssText(p)).includes("color: #FF0000"));
 
   // ---------- 5. Layers: urutan bagian pesan ----------
-  await p.getByRole("button", { name: "Pakai template Crystal" }).click();
+  await p.getByRole("button", { name: `Pakai template ${T.plain.name}` }).click();
   await p.getByRole("tab", { name: "Layers" }).click();
   const order = async () => p.locator('[aria-labelledby="parts-title"] ul > li').evaluateAll((els) => els.map((e) => e.textContent.replace(/^\s*\d+/, "").trim()));
   const before = await order();
@@ -169,7 +170,7 @@ function ok(name, cond, detail = "") {
   ok("mata Timestamp menampilkan timestamp di CSS", /#timestamp \{[^}]*display: block/.test(await cssText(p)));
 
   // ---------- 6. Dekorasi ----------
-  await p.getByRole("button", { name: "Pakai template Crystal" }).click().catch(async () => { await p.getByRole("tab", { name: "Templates" }).click(); await p.getByRole("button", { name: "Pakai template Crystal" }).click(); });
+  await p.getByRole("button", { name: `Pakai template ${DEFAULT.name}` }).click().catch(async () => { await p.getByRole("tab", { name: "Templates" }).click(); await p.getByRole("button", { name: `Pakai template ${DEFAULT.name}` }).click(); });
   await p.getByRole("tab", { name: "Layers" }).click();
   await p.getByRole("button", { name: /^Bubble/ }).first().click();
   await props(p).getByRole("button", { name: "Corner brackets", exact: true }).click();
@@ -193,6 +194,32 @@ function ok(name, cond, detail = "") {
   ok("hapus dekorasi menghilangkannya dari CSS", !(await cssText(p)).includes("repeating-linear-gradient"));
 
   await ctx.close();
+
+  // ---------- 3. Jendela: lencana dan #1 satu baris dengan nama, di dalam title bar ----------
+  {
+    const { ctx: c2, p: p2 } = await newPage();
+    await p2.goto(BASE + "?template=" + T.window.id, { waitUntil: "load" });
+    await p2.waitForTimeout(600);
+    await pause(p2);
+    await p2.getByRole("button", { name: "Kosongkan chat" }).click();
+    for (const k of ["Moderator", "Owner"]) await p2.getByRole("button", { name: k, exact: true }).click();
+    const f2 = await frameOf(p2);
+    await f2.evaluate(() => document.querySelectorAll("yt-live-chat-text-message-renderer #author-name").forEach((n) => { n.firstChild.textContent = "NamaPanjangSekali_".repeat(6); }));
+    await p2.waitForTimeout(300);
+    const rows = await f2.evaluate(() => [...document.querySelectorAll("yt-live-chat-text-message-renderer")].map((r) => {
+      const box = (q) => { const e = r.querySelector(q); const b = e && e.getBoundingClientRect(); return b && b.width > 0 ? { x: b.x, r: b.right, y: b.y, cy: b.y + b.height / 2, b: b.bottom } : null; };
+      const content = r.querySelector("#content").getBoundingClientRect();
+      const msg = r.querySelector("#message-container").getBoundingClientRect();
+      return { type: r.getAttribute("author-type"), name: box("#author-name"), badge: box("#chat-badges") || box("#before-content-buttons button"), content: { x: content.x, r: content.right, y: content.y }, msgTop: msg.y };
+    }));
+    for (const r of rows) {
+      const lab = "Jendela " + r.type + ": ";
+      ok(lab + "lencana satu baris dengan nama", r.name && r.badge && Math.abs(r.name.cy - r.badge.cy) < 4, JSON.stringify(r));
+      ok(lab + "lencana tepat setelah nama (kanan nama), di dalam bubble", r.badge && r.badge.x >= r.name.r - 1 && r.badge.r <= r.content.r + 1, JSON.stringify(r));
+      ok(lab + "nama dan lencana di title bar, di atas pesan", r.name && r.badge && r.name.b <= r.msgTop && r.badge.b <= r.msgTop && r.name.y <= r.content.y + 4, JSON.stringify(r));
+    }
+    await c2.close();
+  }
 
   // ---------- Ringkasan ----------
   fs.writeFileSync("/tmp/e2e_core.json", JSON.stringify({ results, pageErrors, badLocal }, null, 1));

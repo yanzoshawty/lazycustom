@@ -10,23 +10,7 @@ import { report } from "@/lib/report";
 import { ErrorNotice } from "./ErrorNotice";
 import { Segmented, ToggleField } from "./controls";
 
-type Backdrop = "dark" | "light" | "photo" | "checker";
 type Width = 320 | 400 | 520;
-
-const BACKDROP_STYLE: Record<Backdrop, { className?: string; style?: React.CSSProperties }> = {
-  dark: { style: { background: "linear-gradient(160deg, #1a1d26, #0d0f14)" } },
-  light: { style: { background: "linear-gradient(160deg, #eef0f5, #d8dce6)" } },
-  // Foto acak berbasis seed tetap. Hanya diminta saat pilihan ini dipakai.
-  photo: {
-    style: {
-      backgroundImage:
-        "url(/backdrop-gameplay.webp), linear-gradient(135deg, #2c5364, #203a43, #0f2027)",
-      backgroundSize: "cover",
-      backgroundPosition: "center",
-    },
-  },
-  checker: { className: "checker" },
-};
 
 const SEND_LABEL: Record<SendKind, string> = {
   viewer: "Message",
@@ -135,7 +119,6 @@ export function Stage({
   onImageSet,
   onImageDone,
 }: Props) {
-  const [backdrop, setBackdrop] = useState<Backdrop>("dark");
   const [width, setWidth] = useState<Width>(400);
   const [speed, setSpeed] = useState<SpeedId>("normal");
   const [playing, setPlaying] = useState(true);
@@ -234,8 +217,6 @@ export function Stage({
     setRun((r) => r + 1);
   }
 
-  const bg = BACKDROP_STYLE[backdrop];
-
   return (
     <section aria-label="Preview chat" className="grid min-w-0 gap-2.5">
       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -290,20 +271,7 @@ export function Stage({
             <span className="max-sm:sr-only">{focusLabel}</span>
           </button>
         ) : null}
-        <label className="ml-auto inline-flex items-center gap-2 text-xs font-medium text-ink-2 max-sm:hidden">
-          <span className="max-[420px]:sr-only">Backdrop</span>
-          <select
-            value={backdrop}
-            onChange={(e) => setBackdrop(e.target.value as Backdrop)}
-            className="h-9 cursor-pointer rounded-field border border-line-strong bg-surface px-2 text-sm text-ink"
-          >
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
-            <option value="photo">Photo</option>
-            <option value="checker">Checker</option>
-          </select>
-        </label>
-        <div className="hidden lg:block">
+        <div className="hidden lg:block ml-auto">
           <Segmented<Width>
             small
             hideLabel
@@ -335,19 +303,6 @@ export function Stage({
             {SEND_LABEL[kind]}
           </button>
         ))}
-        <label className="ml-1 inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-ink-3 sm:hidden">
-          Backdrop
-          <select
-            value={backdrop}
-            onChange={(e) => setBackdrop(e.target.value as Backdrop)}
-            className="h-9 cursor-pointer rounded-field border border-line-strong bg-surface px-1.5 text-xs text-ink"
-          >
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
-            <option value="photo">Photo</option>
-            <option value="checker">Checker</option>
-          </select>
-        </label>
       </div>
 
       {imageTarget ? (
@@ -360,8 +315,7 @@ export function Stage({
       ) : null}
 
       <div
-        className={`relative overflow-hidden rounded-panel border border-line ${frameClassName} ${bg.className ?? ""}`}
-        style={bg.style}
+        className={`obs-grid relative overflow-hidden rounded-panel border border-line ${frameClassName}`}
       >
         <iframe
           key={run}

@@ -1,13 +1,14 @@
 import postcss from "postcss";
 import { describe, expect, it } from "vitest";
-import { generateCss } from "@/lib/design/css";
+import { ALWAYS_HIDDEN, generateCss } from "@/lib/design/css";
 import type { Design } from "@/lib/design/model";
 import { designFromTemplate, TEMPLATES } from "@/lib/design/templates";
+import { ringedDesign } from "./ringed-design";
 
 const FORBIDDEN = [/color-mix\(/, /:has\(/, /@layer/, /@container/, /@property/, /backdrop-filter/, /\bNaN\b/, /undefined/, /\[object/];
 
-const clone = (id = "crystal"): Design => {
-  const d = designFromTemplate(id as never);
+const clone = (id = "ringed"): Design => {
+  const d = id === "ringed" ? ringedDesign() : designFromTemplate(id as never);
   d.row.autoScale = false;
   return d;
 };
@@ -55,6 +56,27 @@ describe("panel dan elemen bawaan", () => {
     const css = generateCss(clone());
     expect(css).toMatch(/body \{[^}]*overflow: hidden !important/);
     expect(css).toMatch(/body \{[^}]*rgba\(0, 0, 0, 0\)/);
+  });
+
+  it("menyembunyikan elemen YouTube yang tidak berguna, tiap selector tepat satu kali", () => {
+    for (const d of [clone(), clone("crystal")]) {
+      const css = generateCss(d);
+      for (const sel of ALWAYS_HIDDEN) expect(css.split("\n").filter((l) => l === `${sel},` || l === `${sel} {`).length, sel).toBe(1);
+      expect(css).toMatch(/yt-live-chat-poll-renderer,[^}]*display: none !important/);
+      expect(css).toMatch(/::-webkit-scrollbar \{\s*width: 0 !important;\s*height: 0 !important/);
+    }
+  });
+
+  it("selector tersembunyi tidak mencakup kartu atau toggle per desain, dan [hidden] menang atas aturan peran", () => {
+    for (const sel of ALWAYS_HIDDEN) expect(sel).not.toMatch(/membership-item|paid-message-renderer$|paid-sticker|header-renderer|ticker/);
+    expect(ALWAYS_HIDDEN).toContain("yt-live-chat-text-message-renderer[hidden][hidden][hidden]");
+  });
+
+  it("blok selector tersembunyi tetap kecil dan tidak mengubah desain lama", () => {
+    const css = generateCss(clone());
+    expect(css.slice(css.indexOf("/* Elemen yang disembunyikan */"), css.indexOf("/* Baris pesan */")).length).toBeLessThan(1500);
+    expect(css).toMatch(/html \{[^}]*margin: 0 !important/);
+    expect(css).toMatch(/body \{[^}]*margin: 0 !important/);
   });
 
   it("menyembunyikan header dan kolom kirim hanya bila diminta", () => {
@@ -193,13 +215,17 @@ describe("avatar dan baris", () => {
 
 describe("dekorasi bubble", () => {
   it("menjadikan glow sebagai box-shadow bertumpuk", () => {
-    const d = clone("aurora");
+    const d = clone();
+    d.bubble.decorations = [
+      { id: "glow-aaaa", kind: "glow", color: "#FF9ECF", blur: 20, spread: 0, opacity: 28 },
+      { id: "glow-bbbb", kind: "glow", color: "#B9A6FF", blur: 26, spread: 0, opacity: 24 },
+    ];
     const css = generateCss(d);
     expect(css).toMatch(/box-shadow: 0 0 20px 0px rgba\(255, 158, 207, 0\.28\), 0 0 26px 0px rgba\(185, 166, 255, 0\.24\)/);
   });
 
   it("membuat gradient border lewat ::before bermask", () => {
-    const css = generateCss(clone("crystal"));
+    const css = generateCss(clone());
     expect(css).toMatch(/#content::before \{[^}]*-webkit-mask-composite: xor/);
     expect(css).toMatch(/#content::before \{[^}]*mask-composite: exclude/);
     expect(css).toMatch(/#content::before \{[^}]*z-index: -1/);
@@ -227,8 +253,9 @@ describe("dekorasi bubble", () => {
   });
 
   it("membuat scanlines dengan repeating-linear-gradient", () => {
-    const css = generateCss(clone("grid"));
-    expect(css).toMatch(/repeating-linear-gradient\(0deg, rgba\(198, 255, 61, 0\.06\) 0px/);
+    const d = clone();
+    d.bubble.decorations = [{ id: "scan-aaaa", kind: "scanlines", gap: 4, opacity: 6, color: "#C6FF3D" }];
+    expect(generateCss(d)).toMatch(/repeating-linear-gradient\(0deg, rgba\(198, 255, 61, 0\.06\) 0px/);
   });
 
   it("menaruh gambar di ::after dengan opacity, hanya bila link terisi", () => {
@@ -245,7 +272,7 @@ describe("dekorasi bubble", () => {
   });
 
   it("mengabaikan seluruh dekorasi dan fill saat bubble dimatikan", () => {
-    const d = clone("crystal");
+    const d = clone();
     d.bubble.show = false;
     const css = generateCss(d);
     const bubble = css.split("/* Bubble */")[1].split("/* Urutan")[0];
@@ -255,7 +282,7 @@ describe("dekorasi bubble", () => {
   });
 
   it("memberi semburat peran hanya saat bubble aktif dan opsi dinyalakan", () => {
-    const d = clone("crystal");
+    const d = clone();
     d.bubble.roleTint = true;
     expect(generateCss(d)).toContain("/* Bubble menurut peran */");
     d.bubble.roleTint = false;
@@ -266,7 +293,8 @@ describe("dekorasi bubble", () => {
   });
 
   it("mempertahankan dekorasi bentuk di varian semburat peran", () => {
-    const d = clone("grid");
+    const d = clone();
+    d.bubble.decorations = [{ id: "scan-aaaa", kind: "scanlines", gap: 4, opacity: 6, color: "#C6FF3D" }];
     d.bubble.roleTint = true;
     const css = generateCss(d);
     const tinted = css.split("/* Bubble menurut peran */")[1].split("/* Urutan")[0];
@@ -277,7 +305,7 @@ describe("dekorasi bubble", () => {
 
 describe("kartu", () => {
   it("Super Chat mode tier memakai variabel warna YouTube dengan warna cadangan", () => {
-    const d = clone("crystal");
+    const d = clone();
     d.superChat.colorMode = "tier";
     const css = generateCss(d);
     expect(css).toMatch(/var\(--yt-live-chat-paid-message-primary-color, #[0-9A-F]{6}\)/);
@@ -285,14 +313,14 @@ describe("kartu", () => {
   });
 
   it("Super Chat mode custom tidak memakai variabel tier", () => {
-    const d = clone("crystal");
+    const d = clone();
     d.superChat.colorMode = "custom";
     const sc = generateCss(d).split("/* Super Chat */")[1].split("/* Membership */")[0];
     expect(sc).not.toContain("--yt-live-chat-paid-message");
   });
 
   it("mode tier tidak menimpa warna teks sama sekali (tier terang harus tetap terbaca)", () => {
-    const d = clone("crystal");
+    const d = clone();
     d.superChat.colorMode = "tier";
     d.superChat.nameColor = "#ABCDEF";
     d.superChat.amountColor = "#FEDCBA";
@@ -301,11 +329,11 @@ describe("kartu", () => {
     for (const c of ["#ABCDEF", "#FEDCBA", "#123456"]) expect(sc).not.toContain(c);
     expect(sc).not.toMatch(/(^|[\s;{])color:/m);
     // Ukuran dan ketebalan nominal tetap bisa diatur.
-    expect(sc).toMatch(/#purchase-amount[^{]*\{[^}]*font-size: 115%/);
+    expect(sc).toMatch(new RegExp(`#purchase-amount[^{]*\\{[^}]*font-size: ${d.superChat.amountSize}%`));
   });
 
   it("mode custom menerapkan warna teks pilihan", () => {
-    const d = clone("crystal");
+    const d = clone();
     d.superChat.colorMode = "custom";
     d.superChat.nameColor = "#ABCDEF";
     d.superChat.textColor = "#123456";
@@ -315,7 +343,7 @@ describe("kartu", () => {
   });
 
   it("Sticker mode tier menyerahkan teks chip ke YouTube tapi tetap memakai warna nama template", () => {
-    const d = clone("crystal");
+    const d = clone();
     d.sticker.colorMode = "tier";
     d.sticker.amountColor = "#FEDCBA";
     d.sticker.nameColor = "#ABCDEF";
@@ -326,14 +354,14 @@ describe("kartu", () => {
   });
 
   it("Membership tidak pernah memakai mode tier", () => {
-    const d = clone("crystal");
+    const d = clone();
     d.membership.colorMode = "tier";
     const m = generateCss(d).split("/* Membership */")[1].split("/* Sticker */")[0];
     expect(m).not.toContain("--yt-live-chat-paid");
   });
 
   it("Sticker mode tier memakai warna chip YouTube dan mengatur ukuran sticker", () => {
-    const d = clone("crystal");
+    const d = clone();
     d.sticker.colorMode = "tier";
     d.sticker.size = 120;
     const st = generateCss(d).split("/* Sticker */")[1];
@@ -342,7 +370,7 @@ describe("kartu", () => {
   });
 
   it("mengatur warna teks, jumlah donasi, dan menyembunyikan avatar kartu", () => {
-    const d = clone("crystal");
+    const d = clone();
     d.superChat.colorMode = "custom";
     d.superChat.amountColor = "#112233";
     d.superChat.amountSize = 150;
@@ -359,14 +387,14 @@ describe("kartu", () => {
   });
 
   it("menerapkan dekorasi surface juga ke kartu", () => {
-    const sc = generateCss(clone("crystal")).split("/* Super Chat */")[1].split("/* Membership */")[0];
+    const sc = generateCss(clone()).split("/* Super Chat */")[1].split("/* Membership */")[0];
     expect(sc).toContain("#card::before");
   });
 });
 
 describe("jarak nominal", () => {
   it("Sticker: nama dan chip nominal diberi jarak dan boleh turun baris", () => {
-    const d = clone("crystal");
+    const d = clone();
     d.sticker.amountGap = 14;
     const st = generateCss(d).split("/* Sticker */")[1];
     expect(st).toMatch(/#author-info \{[^}]*display: flex/);
@@ -375,7 +403,7 @@ describe("jarak nominal", () => {
   });
 
   it("Super Chat: nama dan nominal bertumpuk dengan jarak vertikal", () => {
-    const d = clone("crystal");
+    const d = clone();
     d.superChat.amountGap = 6;
     const sc = generateCss(d).split("/* Super Chat */")[1].split("/* Membership */")[0];
     expect(sc).toMatch(/#header-content-primary-column \{[^}]*flex-direction: column/);
@@ -383,7 +411,7 @@ describe("jarak nominal", () => {
   });
 
   it("jarak nol berarti tanpa celah, dan Membership tidak terpengaruh", () => {
-    const d = clone("crystal");
+    const d = clone();
     d.sticker.amountGap = 0;
     expect(generateCss(d).split("/* Sticker */")[1]).toMatch(/gap: 4px 0px/);
     expect(generateCss(d).split("/* Membership */")[1].split("/* Sticker */")[0]).not.toContain("#author-info");
@@ -450,5 +478,26 @@ describe("tepi teks dan font", () => {
     const d = clone();
     d.font = "orbitron";
     expect(generateCss(d)).toContain("family=Orbitron:wght@400;500;600;700");
+  });
+});
+
+describe("jarak lencana ke nama", () => {
+  // Jarak nama ke lencana tersusun dari margin/gap/padding kiri lencana. Tiap deklarasi em pada elemen lencana
+  // tidak boleh melebihi 0.3em, di semua template, supaya lencana tidak menjauh dari nama.
+  it.each(TEMPLATES.map((t) => [t.id]))("template %s: celah lencana paling jauh 0.3em", (id) => {
+    const root = postcss.parse(generateCss(clone(id)));
+    const bad: string[] = [];
+    root.walkRules((r) => {
+      // #author-name ikut: margin-nya (GAP_HALF) adalah sisi nama dari celah yang sama.
+      if (!/#chat-badges|author-badge-renderer|#author-name/.test(r.selector)) return;
+      r.walkDecls(/^(gap|column-gap|margin|margin-left|margin-right)$/, (decl) => {
+        if (/px|calc\(/.test(decl.value) && !/#author-name/.test(r.selector)) bad.push(`${r.selector} { ${decl.prop}: ${decl.value} }`);
+        // margin kiri = nilai kedua (margin: 0 kanan 0 kiri) atau keempat; periksa semua angka em di deklarasi.
+        for (const m of decl.value.matchAll(/(-?[\d.]+)em/g)) if (Number(m[1]) > 0.3) bad.push(`${r.selector} { ${decl.prop}: ${decl.value} }`);
+        // gap pada wadah lencana ikut menghitung ::before nol-lebar, jadi menambah jarak ke nama: dilarang.
+        if (/gap$/.test(decl.prop) && parseFloat(decl.value) > 0) bad.push(`${r.selector} { ${decl.prop}: ${decl.value} }`);
+      });
+    });
+    expect(bad).toEqual([]);
   });
 });

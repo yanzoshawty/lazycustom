@@ -30,16 +30,23 @@ kanan). Lihat docs/screenshot.png -->
 - **Intro dan tur**: halaman utama dibuka dengan intro singkat (sekali per sesi, bisa dilewati dengan tombol
   atau Escape). Editor menampilkan tur lima langkah saat pertama dibuka, dan bisa diputar ulang dari tombol ?
   di header. Keduanya tidak tampil untuk `prefers-reduced-motion` (intro) dan tidak mengunci halaman (tur).
-- **Latar balon chat melayang**: canvas 2D di halaman utama dan editor (lebih redup di editor), bergeser
-  sedikit mengikuti kursor, berhenti saat tab tidak terlihat, diam untuk gerak minimal.
+- **Latar balon chat melayang** di editor: canvas 2D yang redup, bergeser sedikit mengikuti kursor, berhenti
+  saat tab tidak terlihat, diam untuk gerak minimal.
 - **Badge sejajar nama**: ikon member, verified, dan moderator setinggi huruf nama (1em) dan berada tepat di
   tengah baris nama, termasuk saat skala otomatis mengecilkan chat.
-- **16 template siap pakai**, dirombak dengan palet dan dekorasi baru, dari beberapa gaya berbeda:
-  - *Glass*: Crystal, Frost
-  - *VTuber/pastel*: Dreamy, Bloom, Sticker
-  - *Editorial/retro*: Broadsheet, Gazette
-  - *Esports/gaming*: Arena, Phantom, Cyber, Grid, HUD, Terminal, Quest, Brutal
-  - *Netral*: Plain (tanpa bubble, teks bersih)
+- **9 template siap pakai**, tiap template punya satu ide struktur, bukan hanya palet beda:
+  - *Tab Nama* (bawaan): nama jadi tab biru es di atas bubble, owner bertepi.
+  - *Jendela*: tiap pesan satu jendela lawas, nama di title bar teal, lencana dan #1 sebaris di sebelah nama.
+  - *Terminal Log*: satu baris per pesan dalam kolom jam, `<nama>`, pesan.
+  - *Jam Besar*: jam kirim besar di kolom kiri, baris bergaris.
+  - *Kartu Krem* (id `mascot`, id lama dipertahankan demi tautan): kartu krem bergaris bawah zaitun dengan siku bingkai,
+    garis dan siku menebal per peran.
+  - *Kertas Tempel*: catatan kuning miring, nama di selotip.
+  - *Tiket*: header dan isi dipisah garis sobek, stub ungu menebal per peran.
+  - *Komik*: balon ucapan berekor ke avatar, Super Chat jadi kotak narasi.
+  - *Polos*: tanpa bubble, teks bersih bertepi lembut.
+  `?template=` dengan id template lama dipetakan ke template terdekat. Desain tersimpan dan tautan Share dari
+  template lama tetap terbuka dengan gaya lamanya, ditandai sebagai desain custom.
 - **Preview live yang bergerak**: simulasi chat dengan Play/Pause, kecepatan, dan tombol kirim pesan contoh
   (viewer, member, verified, moderator, owner, Super Chat, Membership, Sticker).
 - **Klik langsung di preview untuk mengedit**: klik bubble untuk memilih layer dan tab peran yang sesuai
@@ -76,10 +83,15 @@ npm run check        # typecheck, lint, tes unit, build (jalankan sebelum deploy
 
 ## Halaman
 
-- `/`: halaman utama. Smooth scroll [Lenis](https://github.com/darkroomengineering/lenis) yang digerakkan
-  ticker GSAP, ScrollTrigger untuk cerita per peran, dan komponen [React Bits](https://reactbits.dev)
-  (SplitText, ScrollReveal). Preview di halaman ini adalah simulator yang sama dengan editor. Semua gerak
-  mati untuk `prefers-reduced-motion`.
+- `/`: halaman utama dengan tiga bab bernomor (Per peran, Template, Cara pasang). Smooth scroll
+  [Lenis](https://github.com/darkroomengineering/lenis) yang digerakkan ticker GSAP, ScrollTrigger untuk
+  cerita per peran dan bab Template yang menempel lalu bergeser ke samping di layar lebar, dan ScrollReveal
+  dari [React Bits](https://reactbits.dev). Preview di bab Per peran adalah simulator yang sama dengan
+  editor; gambar template di `public/landing/` ditangkap dari simulator itu lewat `npm run shots`. Semua
+  gerak mati untuk `prefers-reduced-motion`.
+- Lukisan latar bab dan tiga tokoh landing dibuat pemilik dengan Gemini (prompt cat minyak). PNG sumber ada di
+  `art-source/painted/` (tidak ikut git); `node scripts/painted.mjs` mengubahnya menjadi WebP di
+  `public/landing/painted/` (lukisan 1344 lebar, tokoh dipangkas dari margin transparan). Slot tanpa berkas tidak dirender.
 - `/editor`: editor. Tanpa Lenis karena panelnya punya scroll sendiri dan gambar bisa digeser di canvas.
   `?template=<id>` membuat desain baru dari template itu (dipakai galeri di halaman utama). Link Share lama
   (`/#d=...`) otomatis diteruskan ke `/editor`.
@@ -94,7 +106,7 @@ Semua logika desain ada di `lib/design/`:
   dibatasi ketat: warna hanya `#RRGGBB`, angka berbatas, link gambar hanya `https` tanpa karakter yang
   bisa keluar dari `url("...")`. Data dari file impor, penyimpanan lokal, dan link Share divalidasi ulang
   oleh skema ini.
-- `templates.ts`: 16 template. Kartu Super Chat/Membership/Sticker diturunkan dari bubble supaya tampil
+- `templates.ts`: 9 template. Kartu Super Chat/Membership/Sticker diturunkan dari bubble supaya tampil
   sekeluarga.
 - `css.ts`: mengubah desain jadi CSS untuk OBS. Semua selector YouTube ada di objek `SEL`, jadi kalau
   YouTube mengubah struktur chat-nya, cukup diperbaiki di satu tempat. Dekorasi dikompilasi ke CSS lama:
@@ -181,6 +193,8 @@ Tidak ada environment variable yang dibutuhkan. Vercel mengenali Next.js otomati
 
 ## Hal yang perlu diketahui
 
+- Catatan rilis: pesan yang disematkan (pin) dan poll kini selalu disembunyikan di CSS ekspor, tanpa tombol. Streamer yang
+  menampilkannya akan kehilangannya saat menyalin CSS lagi.
 - Selector YouTube berasal dari pola yang dipakai luas oleh komunitas OBS. Nama elemen di dalam kartu
   Membership dan Sticker belum sepenuhnya terkonfirmasi, jadi cek dengan donasi atau member sungguhan di
   OBS.

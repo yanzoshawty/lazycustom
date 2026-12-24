@@ -32,6 +32,8 @@ export const SEL = {
 
 /**
  * Kelengkapan chat YouTube yang tidak ada gunanya di overlay (banner, toast, pesan sistem, pin, polling).
+ * Kartu membership-item, paid, sticker, header, input, ticker TIDAK ada di sini (toggle per desain tetap berlaku).
+ * subscription-message adalah elemen lain dari membership-item; bila build YouTube memakainya untuk pesan membership, ikut hilang.
  * Selector ini fakta tentang DOM YouTube dan belum dicocokkan ke YouTube asli; yang tidak ada tidak berbahaya.
  * Pesan tersemat dan polling selalu disembunyikan: overlay hanya untuk pesan mengalir.
  */
@@ -51,7 +53,8 @@ export const ALWAYS_HIDDEN = [
   "yt-live-chat-subscription-message-renderer",
   "yt-live-chat-moderation-message-renderer",
   "yt-live-chat-legacy-paid-message-renderer[is-deleted]",
-  "yt-live-chat-text-message-renderer[hidden]",
+  // Tiga kali supaya (0,3,1) menang atas aturan baris per peran dan is-highlighted (0,2,1, display: flex !important).
+  "yt-live-chat-text-message-renderer[hidden][hidden][hidden]",
   "yt-reaction-control-panel-overlay",
   "yt-reaction-control-panel-view-model",
 ] as const;

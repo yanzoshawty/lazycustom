@@ -67,6 +67,11 @@ describe("panel dan elemen bawaan", () => {
     }
   });
 
+  it("selector tersembunyi tidak mencakup kartu atau toggle per desain, dan [hidden] menang atas aturan peran", () => {
+    for (const sel of ALWAYS_HIDDEN) expect(sel).not.toMatch(/membership-item|paid-message-renderer$|paid-sticker|header-renderer|ticker/);
+    expect(ALWAYS_HIDDEN).toContain("yt-live-chat-text-message-renderer[hidden][hidden][hidden]");
+  });
+
   it("blok selector tersembunyi tetap kecil dan tidak mengubah desain lama", () => {
     const css = generateCss(clone());
     expect(css.slice(css.indexOf("/* Elemen yang disembunyikan */"), css.indexOf("/* Baris pesan */")).length).toBeLessThan(1500);

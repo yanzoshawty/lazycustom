@@ -104,7 +104,7 @@ export function ElementsPanel({ design: d, edit, onOpenLayer, onNotice }: Props)
                   disabled={taken || full}
                   onClick={() => add(kind)}
                   title={taken ? `${DECORATION_LABEL[kind]} berbagi tempat dengan dekorasi yang sudah ada` : undefined}
-                  className="grid h-full w-full gap-0.5 rounded-field border border-line-strong bg-surface p-2.5 text-left transition hover:border-accent active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line-strong"
+                  className="grid h-full w-full content-stretch gap-0.5 rounded-field border border-line-strong bg-surface p-2.5 text-left transition hover:border-accent active:scale-95 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line-strong"
                 >
                   <span className="inline-flex items-center gap-1.5 font-display text-sm font-semibold text-ink">
                     <Plus size={14} weight="bold" aria-hidden="true" />

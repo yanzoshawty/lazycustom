@@ -231,3 +231,12 @@ html.lenis body {
     scroll-behavior: auto !important;
   }
 }
+
+/* WebKit membeku 10 sampai 75 detik (>= 1024 px) pada grid implisit yang bersarang dalam di editor.
+   Susunan satu kolom polos jadi flex kolom: tampilannya sama, biayanya tidak eksponensial.
+   Grid dengan kolom, baris, place-*, content-* atau items-* eksplisit tetap grid. */
+.editor-root
+  .grid:not([class*="grid-cols"], [class*="grid-rows"], [class*="grid-flow"], [class*="place-"], [class*="content-"], [class*="items-"], [class*="justify-"], [class*="col-"], [class*="row-"]) {
+  display: flex;
+  flex-direction: column;
+}

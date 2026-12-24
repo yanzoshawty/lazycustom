@@ -289,7 +289,7 @@ function EditorInner() {
   const leftHidden = panel === "properties" ? "max-xl:hidden" : "";
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-3 pb-16 sm:px-5">
+    <div className="editor-root mx-auto w-full max-w-[1600px] px-3 pb-16 sm:px-5">
       {tourOpen ? <EditorTour onClose={() => setTourOpen(false)} /> : null}
       <header className="flex flex-wrap items-center gap-2 py-3">
         <div className="flex items-center gap-1">

@@ -5,7 +5,7 @@ import { createContext, useContext, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { CHAR_SIZE, PAINTED_SIZE, SCRIM_PERCENT, paintedPath, type PaintedChar, type PaintedKey, type PaintedSlot } from "@/lib/painted";
+import { CHAR_SIZE, PAINTED_SIZE, SCRIM_FLAT, paintedPath, scrimCss, type PaintedChar, type PaintedKey, type PaintedSlot } from "@/lib/painted";
 import { MOTION_OK } from "./motion";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -35,20 +35,25 @@ export function Painted({ slot, priority = false }: { slot: PaintedSlot; priorit
     { scope: plate, dependencies: [has] },
   );
   if (!has) return null;
+  // Lukisan menempel (sticky) setinggi layar di dalam bab, jadi bab setinggi apa pun tidak memperbesar lukisannya.
   return (
-    <div ref={plate} aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-      <div ref={img} className="absolute inset-x-0 -inset-y-[5%]">
-        <Image
-          src={paintedPath(slot)}
-          alt=""
-          {...PAINTED_SIZE}
-          sizes="100vw"
-          priority={priority}
-          loading={priority ? undefined : "lazy"}
-          className="h-full w-full object-cover"
-        />
+    <div ref={plate} aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-clip">
+      <div className="sticky top-0 h-[100svh] max-h-full overflow-hidden">
+        <div ref={img} className="absolute inset-x-0 -inset-y-[5%]">
+          <Image
+            src={paintedPath(slot)}
+            alt=""
+            {...PAINTED_SIZE}
+            sizes="100vw"
+            priority={priority}
+            loading={priority ? undefined : "lazy"}
+            className="h-full w-full object-cover"
+          />
+        </div>
+        {/* Layar sempit: satu kolom penuh teks, scrim rata. lg ke atas: gradien, pekat hanya di bawah kolom teks. */}
+        <div className="absolute inset-0 lg:hidden" style={{ backgroundColor: `color-mix(in srgb, var(--bg) ${SCRIM_FLAT[slot]}%, transparent)` }} />
+        <div className="absolute inset-0 max-lg:hidden" style={{ backgroundImage: scrimCss(slot) }} />
       </div>
-      <div className="absolute inset-0" style={{ backgroundColor: `color-mix(in srgb, var(--bg) ${SCRIM_PERCENT[slot]}%, transparent)` }} />
     </div>
   );
 }
@@ -56,7 +61,7 @@ export function Painted({ slot, priority = false }: { slot: PaintedSlot; priorit
 /**
  * Tokoh lukisan: dekoratif, berdiri di atas bayangan kontak lembut (gradien radial, tanpa JS). Masuk sekali
  * (naik 24 px + fade) lalu melayang pelan (6 px, 6 detik) selama terlihat; semuanya mati saat gerak dikurangi.
- * `className` menempatkannya (absolute) dan menentukan lebarnya; induknya wajib `relative`.
+ * `className` menempatkannya (absolute) dan menentukan tingginya (lebar mengikuti rasio berkas); induknya wajib `relative`.
  */
 export function PaintedCharacter({ who, className = "", priority = false }: { who: PaintedChar; className?: string; priority?: boolean }) {
   const has = useContext(Slots).has(who);
@@ -76,17 +81,19 @@ export function PaintedCharacter({ who, className = "", priority = false }: { wh
   );
   if (!has) return null;
   return (
-    <div ref={root} aria-hidden="true" className={`pointer-events-none absolute z-0 aspect-[2/3] ${className}`}>
+    <div ref={root} aria-hidden="true" style={{ aspectRatio: `${CHAR_SIZE[who].width} / ${CHAR_SIZE[who].height}` }}
+      className={`pointer-events-none absolute z-0 ${className}`}
+    >
       <div
-        className="absolute inset-x-[8%] bottom-[-1.5%] h-[7%] rounded-[50%]"
+        className="absolute inset-x-[2%] -bottom-[0.6%] h-[4%] rounded-[50%]"
         style={{ background: "radial-gradient(closest-side, rgb(20 20 13 / 0.38), transparent)" }}
       />
       <Image
         ref={body}
         src={paintedPath(who)}
         alt=""
-        {...CHAR_SIZE}
-        sizes="(min-width: 1024px) 300px, 160px"
+        {...CHAR_SIZE[who]}
+        sizes="(min-width: 1024px) 320px, 160px"
         priority={priority}
         loading={priority ? undefined : "lazy"}
         className={`relative h-full w-full object-contain ${who === "moderator" ? "dark:[filter:drop-shadow(0_0_1px_rgb(247_247_238/0.7))_drop-shadow(0_0_14px_rgb(247_247_238/0.22))]" : ""}`}

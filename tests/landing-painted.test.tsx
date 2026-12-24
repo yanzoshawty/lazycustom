@@ -1,11 +1,11 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 import { Painted, PaintedCharacter, PaintedProvider } from "@/components/landing/Painted";
 import { contrastRatio, hexToRgb } from "@/lib/color";
-import { CHAR_SIZE, PAINTED_CHARS, PAINTED_SIZE, PAINTED_SLOTS, SCRIM_PERCENT } from "@/lib/painted";
+import { CHAR_SIZE, PAINTED_CHARS, PAINTED_SIZE, PAINTED_SLOTS, SCRIM_FLAT, scrimAlpha, scrimCss } from "@/lib/painted";
 
 vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false }));
 
@@ -20,45 +20,90 @@ const tokens = (sel: string) => {
 };
 
 describe("scrim lukisan latar", () => {
-  // Lukisan terburuk yang mungkin: hitam, putih, dan biru crystal. Teks harus tetap AA di atas semuanya.
+  // Lukisan terburuk yang mungkin: hitam, putih, dan biru crystal. Teks harus tetap AA di atas semuanya (scrim rata, layar sempit).
   const WORST = ["#000000", "#ffffff", "#57c1f0"];
   const THEMES = [
     ["terang", ":root"],
     ["gelap", "\\.dark"],
   ] as const;
-  it.each(THEMES)("tema %s: teks isi minimal 4.5, aksen minimal 3 (teks besar) di atas lukisan terburuk, tiap slot", (_, sel) => {
+  it.each(THEMES)("tema %s: scrim rata (layar sempit) menjaga teks isi >= 4.5 dan aksen >= 3 di atas lukisan terburuk, tiap slot", (_, sel) => {
     const t = tokens(sel);
     for (const slot of PAINTED_SLOTS) {
       for (const under of WORST) {
-        const plate = blend(t.bg, under, SCRIM_PERCENT[slot]);
+        const plate = blend(t.bg, under, SCRIM_FLAT[slot]);
         for (const k of ["text", "text-2", "text-3"]) expect(contrastRatio(t[k], plate), `${slot} ${k} di atas ${under}`).toBeGreaterThanOrEqual(4.5);
         expect(contrastRatio(t.accent, plate), `${slot} accent di atas ${under}`).toBeGreaterThanOrEqual(3);
       }
     }
   });
 
-  it("hero memakai scrim paling pekat", () => {
-    for (const s of PAINTED_SLOTS) if (s !== "hero") expect(SCRIM_PERCENT.hero).toBeGreaterThan(SCRIM_PERCENT[s]);
+  it("hero memakai scrim rata paling pekat", () => {
+    for (const s of PAINTED_SLOTS) if (s !== "hero") expect(SCRIM_FLAT.hero).toBeGreaterThan(SCRIM_FLAT[s]);
   });
 
-  // Piksel nyata tiap lukisan (diperkecil), bukan hanya konstanta: tiap piksel setelah scrim harus lolos AA untuk text-3 dan aksen.
-  it.each(THEMES)("tema %s: setiap piksel lukisan nyata lolos AA setelah scrim", async (_, sel) => {
+  it("gradien: CSS dan model alfa sepakat, dan sisi tanpa teks jauh lebih ringan dari kolom teks", () => {
+    for (const slot of PAINTED_SLOTS) {
+      expect(scrimCss(slot)).toContain("linear-gradient(to right");
+      expect(scrimCss(slot).includes("to bottom")).toBe(slot === "hero");
+    }
+    expect(scrimAlpha("closing", 0.2, 0.5)).toBeCloseTo(0.86);
+    expect(scrimAlpha("closing", 0.9, 0.5)).toBeCloseTo(0.5);
+    expect(scrimAlpha("hero", 0.9, 0.9)).toBeCloseTo(0.45);
+    expect(scrimAlpha("hero", 0.9, 0.1)).toBeGreaterThan(0.9);
+  });
+
+  // Zona teks (pecahan layar x0,y0,x1,y1) per slot di lg ke atas. Piksel nyata lukisan (blok rata-rata ~16 px) setelah gradien
+  // harus lolos AA di bawah teks: text-3 >= 4.5 dan aksen >= 3. Zona "gambar" (ilustrasi bergaris) memakai token text.
+  const ZONES: Record<string, { box: [number, number, number, number]; tokens: string[]; aa?: number }[]> = {
+    hero: [
+      { box: [0.05, 0.04, 0.82, 0.34], tokens: ["text-3", "accent"] },
+      { box: [0.05, 0.34, 0.4, 1], tokens: ["text-3", "accent"] },
+    ],
+    templates: [{ box: [0.06, 0, 0.94, 1], tokens: ["text-3", "accent"] }],
+    roles: [{ box: [0.06, 0, 0.94, 1], tokens: ["text-3", "accent"] }],
+    obs: [
+      { box: [0.06, 0, 0.56, 1], tokens: ["text-3", "accent"] },
+      { box: [0.56, 0, 0.95, 1], tokens: ["text"], aa: 3 }, // ilustrasi bergaris: objek grafis, 3:1
+    ],
+    closing: [{ box: [0.06, 0.1, 0.5, 0.9], tokens: ["text-3", "accent"] }],
+  };
+  const VIEWPORTS = [
+    [1440, 900],
+    [1024, 768],
+    [1920, 1080],
+  ];
+  it.each(THEMES)("tema %s: di bawah teks, piksel lukisan nyata + gradien lolos AA (layar lg: 1024, 1440, 1920)", async (_, sel) => {
     const t = tokens(sel);
+    const lines: string[] = [];
     for (const slot of PAINTED_SLOTS) {
       const file = path.resolve(__dirname, `../public/landing/painted/${slot}.webp`);
       if (!existsSync(file)) continue;
-      const { data } = await sharp(file).resize(84, 48).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-      let min3 = 99;
-      let minA = 99;
-      for (let i = 0; i < data.length; i += 3) {
-        const px = "#" + [0, 1, 2].map((k) => data[i + k].toString(16).padStart(2, "0")).join("");
-        const plate = blend(t.bg, px, SCRIM_PERCENT[slot]);
-        min3 = Math.min(min3, contrastRatio(t["text-3"], plate));
-        minA = Math.min(minA, contrastRatio(t.accent, plate));
+      const W = 96;
+      const H = 54;
+      const { data } = await sharp(file).resize(W, H, { fit: "fill" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      const min: Record<string, number> = {};
+      for (const [vw, vh] of VIEWPORTS) {
+        // object-cover: skala mengikuti sisi yang lebih menuntut, sisanya terpotong di tengah.
+        const sc = Math.max(vw / W, vh / H);
+        const ox = (W * sc - vw) / 2;
+        const oy = (H * sc - vh) / 2;
+        for (const z of ZONES[slot]) {
+          for (let ny = z.box[1]; ny <= z.box[3]; ny += 0.02) {
+            for (let nx = z.box[0]; nx <= z.box[2]; nx += 0.02) {
+              const px = Math.min(W - 1, Math.floor((nx * vw + ox) / sc));
+              const py = Math.min(H - 1, Math.floor((ny * vh + oy) / sc));
+              const i = (py * W + px) * 3;
+              const hex = "#" + [0, 1, 2].map((k) => data[i + k].toString(16).padStart(2, "0")).join("");
+              const plate = blend(t.bg, hex, scrimAlpha(slot, nx, ny) * 100);
+              for (const k of z.tokens) min[`${k}${z.aa ? "(grafis)" : ""}`] = Math.min(min[`${k}${z.aa ? "(grafis)" : ""}`] ?? 99, contrastRatio(t[k], plate));
+            }
+          }
+        }
       }
-      expect(min3, `${slot} text-3`).toBeGreaterThanOrEqual(4.5);
-      expect(minA, `${slot} accent`).toBeGreaterThanOrEqual(3);
+      lines.push(`${slot} ${Object.entries(min).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(" ")}`);
+      for (const [k, v] of Object.entries(min)) expect(v, `${slot} ${k}`).toBeGreaterThanOrEqual(k === "accent" || k.endsWith("(grafis)") ? 3 : 4.5);
     }
+    if (process.env.SCRIM_REPORT) console.log(sel, lines.join(" | "));
   });
 });
 
@@ -101,13 +146,22 @@ describe("PaintedCharacter", () => {
     const [a, b] = [...container.querySelectorAll("img")];
     for (const img of [a, b]) {
       expect(img.getAttribute("alt")).toBe("");
-      expect(img.getAttribute("width")).toBe(String(CHAR_SIZE.width));
-      expect(img.getAttribute("height")).toBe(String(CHAR_SIZE.height));
+      expect(img.getAttribute("width")).toBe(String(CHAR_SIZE[img === a ? "yeet" : "moderator"].width));
       expect(img.closest("[aria-hidden='true']")).not.toBeNull();
     }
     expect(a.getAttribute("loading")).toBe("lazy");
     expect(b.getAttribute("loading")).not.toBe("lazy");
     expect(a.getAttribute("src")).toContain("chars%2Fyeet.webp");
+  });
+
+  it("CHAR_SIZE sama dengan berkas hasil pangkas, dan tiap berkas <= 110 KB", async () => {
+    for (const who of PAINTED_CHARS) {
+      const file = path.resolve(__dirname, `../public/landing/painted/chars/${who}.webp`);
+      if (!existsSync(file)) continue;
+      const m = await sharp(file).metadata();
+      expect([m.width, m.height], who).toEqual([CHAR_SIZE[who].width, CHAR_SIZE[who].height]);
+      expect(statSync(file).size, who).toBeLessThanOrEqual(110 * 1024);
+    }
   });
 
   it("hanya moderator mendapat rim krem di tema gelap", () => {

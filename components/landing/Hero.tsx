@@ -61,7 +61,8 @@ export function Hero() {
       </h1>
 
       <div className="mt-10 grid gap-12 lg:mt-14 lg:grid-cols-12 lg:gap-8">
-        <div className="grid content-start gap-7 lg:col-span-4 lg:pt-12">
+        <div className="relative grid content-start gap-7 [--h:260px] lg:col-span-4 lg:pb-[calc(var(--h)+1.5rem)] lg:pt-12 lg:[--h:min(54vh,540px)]">
+          <PaintedCharacter who="yeet" className="max-sm:hidden bottom-0 right-0 h-[var(--h)]" />
           <p className="max-w-[38ch] text-lg leading-relaxed text-ink-2">
             Atur bubble chat untuk viewer, member, moderator, dan owner di editor. Salin <span className="whitespace-nowrap">CSS-nya</span>, lalu tempel di Browser Source OBS.
           </p>
@@ -82,7 +83,7 @@ export function Hero() {
 
         {/* Asimetris: kolom teks sempit (4 dari 12), bingkai lebar yang menembus tepi kanan kontainer sampai tepi layar,
             jadi produk memotong grid dan bukan kolom kembar di sebelah teks. */}
-        <figure className="hero-frame relative grid gap-3 lg:col-span-8 lg:-mr-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))]">
+        <figure className="hero-frame grid gap-3 lg:col-span-8 lg:self-start lg:-mr-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))]">
           <ObsFrame label="Browser Source: chat YouTube">
             <div className="aspect-[4/5] sm:aspect-[16/10]">
               <ProductShot
@@ -95,7 +96,6 @@ export function Hero() {
               />
             </div>
           </ObsFrame>
-          <PaintedCharacter who="yeet" className="max-lg:hidden -left-[236px] bottom-14 w-[230px]" />
           <figcaption className="text-sm text-ink-3">Template Tab Nama: warna tab berganti per peran. Ditangkap dari simulator chat yang sama dengan editor.</figcaption>
         </figure>
       </div>

@@ -26,12 +26,24 @@ for (const slot of ["hero", "templates", "roles", "obs", "closing"]) {
   console.log(`${slot}: ${(buf.length / 1024).toFixed(0)} KB`);
 }
 
-// Tiga tokoh bertransparansi: lebar 560, alpha dijaga tinggi supaya tepi tidak berhalo.
+// Tiga tokoh bertransparansi: margin transparan dipangkas (sisakan ~2%), lalu lebar 640; alpha dijaga tinggi supaya tepi tidak berhalo.
+// Ukuran hasilnya dicatat di lib/painted.ts (CHAR_SIZE) dan dijaga tests/landing-painted.test.tsx.
 fs.mkdirSync(path.join(out, "chars"), { recursive: true });
 for (const who of ["yeet", "moderator", "owner"]) {
   const from = path.join(src, `${who}.png`);
   if (!fs.existsSync(from)) continue;
-  const buf = await sharp(from).resize({ width: 560, withoutEnlargement: true }).webp({ quality: 82, alphaQuality: 100, smartSubsample: true }).toBuffer();
+  const { data, info } = await sharp(from).ensureAlpha().extractChannel("alpha").raw().toBuffer({ resolveWithObject: true });
+  let [x0, y0, x1, y1] = [info.width, info.height, -1, -1];
+  for (let y = 0; y < info.height; y++) for (let x = 0; x < info.width; x++) if (data[y * info.width + x] > 8) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const pad = Math.round(0.02 * Math.max(x1 - x0, y1 - y0));
+  const left = Math.max(0, x0 - pad), top = Math.max(0, y0 - pad);
+  const box = { left, top, width: Math.min(info.width, x1 + pad + 1) - left, height: Math.min(info.height, y1 + pad + 1) - top };
+  let buf, meta;
+  for (let q = 82; ; q -= 4) {
+    buf = await sharp(from).extract(box).resize({ width: 640, withoutEnlargement: true }).webp({ quality: q, alphaQuality: 100, smartSubsample: true }).toBuffer();
+    if (buf.length <= 100 * 1024 || q <= 60) break;
+  }
+  meta = await sharp(buf).metadata();
   fs.writeFileSync(path.join(out, "chars", `${who}.webp`), buf);
-  console.log(`${who}: ${(buf.length / 1024).toFixed(0)} KB`);
+  console.log(`${who}: ${(buf.length / 1024).toFixed(0)} KB ${meta.width}x${meta.height}`);
 }

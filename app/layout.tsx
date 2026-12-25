@@ -1,14 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
-import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 
-// Outfit lewat next/font: di-preload dan diberi font cadangan berukuran sama, jadi pertukaran font tidak
+// Hanken Grotesk lewat next/font: di-preload dan diberi font cadangan berukuran sama, jadi pertukaran font tidak
 // menggeser layout. Subset latin cukup untuk teks antarmuka; chat di preview memuat fontnya sendiri.
-const outfit = localFont({
-  src: "../node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2",
+const hanken = localFont({
+  src: "../node_modules/@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2",
   weight: "100 900",
-  variable: "--font-outfit",
+  variable: "--font-hanken",
   display: "swap",
 });
 
@@ -30,7 +29,7 @@ const themeScript = `(function(){try{var t=localStorage.getItem('lc-theme');var 
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${outfit.variable} ${GeistMono.variable}`} suppressHydrationWarning>
+    <html lang="id" className={hanken.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

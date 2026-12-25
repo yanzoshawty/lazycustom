@@ -171,7 +171,8 @@ function EditorInner() {
 
   // Bubble yang sedang diedit (utama atau satu peran), mode fokus, dan gambar yang diatur di canvas.
   const [scope, setScope] = useState<BubbleScope>("default");
-  const [focusOn, setFocusOn] = useState(false);
+  // Segmen yang diedit: canvas hanya menampilkan jenis pesan ini. Mengikuti layer yang dipilih bila itu bagian pesan.
+  const [pickedSegment, setPickedSegment] = useState<SendKind>("viewer");
   const [imageEdit, setImageEdit] = useState<ImageRef | null>(null);
 
   // Mengklik bagian chat di preview atau layer di daftar memilih layer. Klik di pesan juga memilih
@@ -221,9 +222,19 @@ function EditorInner() {
           : scope
         : null;
   const imageKind: SendKind | null = imageEdit?.kind === "pin" ? (imageEdit.scope === "default" ? "viewer" : imageEdit.scope) : null;
-  const focusKind = imageKind ?? (focusOn ? layerKind : null);
-  const FOCUS_NAME: Record<SendKind, string> = { viewer: "Message", member: "Member", verified: "Verified", moderator: "Moderator", owner: "Owner", superchat: "Super Chat", membership: "Membership", sticker: "Sticker" };
-  const focusLabel = layerKind ? `Fokus ${FOCUS_NAME[layerKind]}` : "Fokus bubble";
+  // Layer pesan yang dipilih (di Layers, Roles, atau Elements) menggeser segmen; layer non-pesan menahan segmen terakhir.
+  const segment: SendKind = layerKind ?? pickedSegment;
+  if (layerKind && layerKind !== pickedSegment) setPickedSegment(layerKind);
+  const focusKind: SendKind = imageKind ?? segment;
+  const pickSegment = useCallback((kind: SendKind) => {
+    setPickedSegment(kind);
+    if (kind === "superchat" || kind === "membership" || kind === "sticker") setSelected(kind);
+    else {
+      setScope(kind === "viewer" ? "default" : kind);
+      // Layer global (mis. Animation) tidak ikut berpindah; hanya layer kartu khusus yang kembali ke bubble.
+      setSelected((cur) => (cur === "superchat" || cur === "membership" || cur === "sticker" ? "bubble" : cur));
+    }
+  }, []);
 
   // Mode geser bagian langsung di preview. Hanya berlaku untuk layout Free.
   const [dragMode, setDragMode] = useState(false);
@@ -345,15 +356,13 @@ function EditorInner() {
             onSelect={selectLayer}
             scaleRef={design.row.autoScale ? design.row.refWidth : 0}
             focusKind={focusKind}
-            focusOn={focusOn}
-            onFocusToggle={layerKind ? () => setFocusOn((v) => !v) : undefined}
-            focusLabel={focusLabel}
+            segment={segment}
+            onSegment={pickSegment}
             imageTarget={imageTarget}
             onImageSet={onImageSet}
             onImageDone={canvas.stopImageEdit}
             freeDrag={freeDrag}
             onMovePart={movePart}
-            frameClassName="h-[22dvh] min-h-[150px] sm:h-[32dvh] xl:h-[min(66dvh,620px)]"
           />
         </div>
 

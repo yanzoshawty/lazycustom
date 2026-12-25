@@ -5,7 +5,7 @@ import { createContext, useContext, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { CHAR_SIZE, PAINTED_SIZE, SCRIM_FLAT, paintedPath, scrimLayers, type PaintedChar, type PaintedKey, type PaintedSlot } from "@/lib/painted";
+import { CHAR_SIZE, GROUNDED, PAINTED_SIZE, SCRIM_FLAT, paintedPath, scrimLayers, type PaintedChar, type PaintedKey, type PaintedSlot } from "@/lib/painted";
 import { MOTION_OK } from "./motion";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -90,10 +90,12 @@ export function PaintedCharacter({ who, className = "", priority = false }: { wh
     <div ref={root} aria-hidden="true" style={{ aspectRatio: `${CHAR_SIZE[who].width} / ${CHAR_SIZE[who].height}` }}
       className={`pointer-events-none absolute z-0 ${className}`}
     >
-      <div
-        className="absolute inset-x-[2%] -bottom-[0.6%] h-[4%] rounded-[50%]"
-        style={{ background: "radial-gradient(closest-side, rgb(20 20 13 / 0.38), transparent)" }}
-      />
+      {GROUNDED[who] ? (
+        <div
+          className="absolute inset-x-[2%] -bottom-[0.6%] h-[4%] rounded-[50%]"
+          style={{ background: "radial-gradient(closest-side, rgb(20 20 13 / 0.38), transparent)" }}
+        />
+      ) : null}
       <Image
         ref={body}
         src={paintedPath(who)}

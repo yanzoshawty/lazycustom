@@ -149,7 +149,7 @@ export function TemplatesChapter() {
               return (
                 <div key={f.id} role="group" aria-labelledby={`fam-${f.id}`} className="grid content-start gap-6 border-t border-line pt-4">
                   <div className="grid max-w-[min(38ch,calc(100vw-2rem))] gap-1">
-                    <h3 id={`fam-${f.id}`} className="font-head text-2xl font-semibold tracking-tight text-ink">
+                    <h3 id={`fam-${f.id}`} className="font-title text-2xl font-semibold tracking-tight text-ink">
                       {f.label}
                     </h3>
                     <p className="text-ink-2">{f.line}</p>

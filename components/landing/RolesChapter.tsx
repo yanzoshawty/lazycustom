@@ -44,11 +44,11 @@ export function RolesChapter() {
         {/* Di layar sempit kedua kolom dibuka (contents) dan diurutkan ulang: judul, lalu preview yang menempel
             sepanjang daftar peran. */}
         <div className="max-lg:contents lg:sticky lg:top-24 lg:self-start">
-          <h3 className="max-lg:order-1 max-w-[18ch] font-head text-4xl font-semibold leading-title tracking-title text-ink md:text-6xl">
+          <h3 className="max-lg:order-1 max-w-[18ch] font-title text-4xl font-semibold leading-title tracking-title text-ink md:text-6xl">
             Satu desain untuk semua, bubble khusus per peran
           </h3>
           <div className="max-lg:order-2 sticky top-16 z-10 -mx-4 bg-bg px-4 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:mt-8 lg:p-0">
-            <div ref={frame}>
+            <div ref={frame} className="mx-auto w-[min(100%,calc(var(--frame-h)*9/16))] [--frame-h:36dvh] lg:mx-0 lg:[--frame-h:min(60dvh,600px)]">
               <ObsFrame label="Browser Source: chat YouTube">
                 {/* Latar ungu bawaan preview dilepas: bubble tampil langsung di atas kanvas siaran. */}
                 <LivePreview
@@ -56,18 +56,18 @@ export function RolesChapter() {
                   lazy
                   focus={STEPS[active].kind}
                   title={`Simulasi chat: ${STEPS[active].title}`}
-                  className="h-[220px] !bg-transparent sm:h-[300px] lg:h-[440px]"
+                  className="absolute inset-0 !bg-transparent"
                 />
               </ObsFrame>
             </div>
           </div>
         </div>
-        <PaintedCharacter who="moderator" className="max-lg:hidden bottom-4 right-6 h-[var(--h)]" />
+        <PaintedCharacter who="moderator" className="max-lg:hidden bottom-0 right-6 h-[calc(var(--h)*0.82)]" />
         <div className="max-lg:contents lg:grid lg:content-start lg:gap-10">
           <ol className="max-lg:order-3 grid gap-2 lg:pb-[calc(var(--h)+2rem)] lg:pt-[12vh]">
             {STEPS.map((s, i) => (
               <li key={s.kind} className="role-step grid gap-3 border-t border-line py-8 md:py-12" aria-current={i === active ? "step" : undefined}>
-                <h3 className={`font-head text-2xl font-semibold tracking-head transition-colors duration-300 md:text-4xl ${i === active ? "text-accent" : "text-ink"}`}>
+                <h3 className={`font-title text-2xl font-semibold tracking-head transition-colors duration-300 md:text-4xl ${i === active ? "text-accent" : "text-ink"}`}>
                   {s.title}
                 </h3>
                 <p className={`max-w-[48ch] text-lg leading-relaxed transition-colors duration-300 ${i === active ? "text-ink" : "text-ink-3"}`}>{s.body}</p>

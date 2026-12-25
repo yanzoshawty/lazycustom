@@ -8,8 +8,9 @@ const path = require("path");
 const BASE = process.env.BASE_URL || "http://localhost:3100/";
 const ROOT = path.join(__dirname, "..");
 const OUT = path.join(ROOT, "public", "landing");
-const MAX_W = 1280;
-const MAX_BYTES = 120 * 1024;
+// Lebar penuh hasil render 2x (840 css px jadi 1680): dikecilkan ke 1280 dan dikompres sampai kualitas 50 membuat teks chat pecah.
+const MAX_W = 1680;
+const MAX_BYTES = 220 * 1024;
 const SCALE = Number(process.env.SHOT_SCALE || 2);
 // Tanpa ini, iframe sandbox (origin buram) tergambar 1x di pojok saat deviceScaleFactor 2.
 const ISOLATION_OFF = ["--disable-features=IsolateSandboxedIframes,site-per-process", "--disable-site-isolation-trials"];
@@ -29,10 +30,10 @@ const pending = new Map();
 
 async function toWebp(png, name) {
   const base = sharp(png).resize({ width: MAX_W, withoutEnlargement: true });
-  for (const q of [80, 70, 60, 50]) {
+  for (const q of [88, 82, 76, 70]) {
     // smartSubsample: tanpa ini warna pucat (kertas krem) muncul pita vertikal tipis di tepi teks.
     const buf = await base.clone().webp({ quality: q, smartSubsample: true }).toBuffer();
-    if (buf.length < MAX_BYTES || q === 50) {
+    if (buf.length < MAX_BYTES || q === 70) {
       pending.set(name, buf);
       const m = await sharp(buf).metadata();
       return { src: `/landing/${name}.webp`, width: m.width, height: m.height, bytes: buf.length, q };

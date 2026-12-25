@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowsClockwise, Crosshair, Pause, Play, Trash } from "@phosphor-icons/react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { ArrowsClockwise, Pause, Play, Trash } from "@phosphor-icons/react";
 import type { ImageGeometry, ImagePatch } from "@/lib/design/image-target";
 import { LAYER_IDS } from "@/lib/design/layers";
 import type { LayerId } from "@/lib/design/model";
@@ -89,15 +89,13 @@ interface Props {
   scaleRef?: number;
   /** Hanya tampilkan satu jenis pesan di preview. Null berarti semua. */
   focusKind?: SendKind | null;
-  focusOn?: boolean;
-  onFocusToggle?: () => void;
-  focusLabel?: string;
+  /** Segmen yang sedang diedit. Canvas hanya menampilkan pesan jenis ini. */
+  segment: SendKind;
+  onSegment: (kind: SendKind) => void;
   /** Gambar yang sedang diatur di canvas. Simulasi chat dijeda selama itu. */
   imageTarget?: ImageGeometry | null;
   onImageSet?: (ref: { kind: "pin" | "panel"; scope: string; id: string }, patch: ImagePatch) => void;
   onImageDone?: () => void;
-  /** Kelas tinggi untuk area preview, diatur oleh layout induk. */
-  frameClassName: string;
   /** Mode geser bagian pesan langsung di preview (layout Free). */
   freeDrag?: boolean;
   onMovePart?: (part: string, dx: number, dy: number) => void;
@@ -107,14 +105,12 @@ export function Stage({
   css,
   selected,
   onSelect,
-  frameClassName,
   freeDrag = false,
   onMovePart,
   scaleRef = 0,
   focusKind = null,
-  focusOn = false,
-  onFocusToggle,
-  focusLabel = "Fokus bubble",
+  segment,
+  onSegment,
   imageTarget = null,
   onImageSet,
   onImageDone,
@@ -259,18 +255,6 @@ export function Stage({
           <Trash size={16} weight="bold" aria-hidden="true" />
           <span className="max-sm:sr-only">Clear</span>
         </button>
-        {onFocusToggle ? (
-          <button
-            type="button"
-            onClick={onFocusToggle}
-            aria-pressed={focusOn}
-            title="Tampilkan hanya jenis pesan yang sedang kamu edit, supaya gampang dilihat"
-            className={`${toolButton} px-2.5 aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent`}
-          >
-            <Crosshair size={16} weight="bold" aria-hidden="true" />
-            <span className="max-sm:sr-only">{focusLabel}</span>
-          </button>
-        ) : null}
         <div className="hidden lg:block ml-auto">
           <Segmented<Width>
             small
@@ -287,18 +271,18 @@ export function Stage({
         </div>
       </div>
 
-      <div
-        role="group"
-        aria-label="Kirim pesan contoh"
-        className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
-      >
-        <span className="flex shrink-0 items-center pr-1 text-xs font-medium text-ink-3">Send</span>
+      {/* Satu segmen per jenis pesan: canvas hanya menampilkan pesan segmen ini, dan panel kanan mengedit segmen ini. */}
+      <div role="group" aria-label="Segmen pesan yang diedit" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
         {SEND_KINDS.map((kind) => (
           <button
             key={kind}
             type="button"
-            onClick={() => postToFrame(frameRef.current, { type: "send", kind })}
-            className="h-9 shrink-0 whitespace-nowrap rounded-field border border-line bg-surface px-2.5 text-xs font-semibold text-ink-2 transition hover:border-accent hover:text-accent active:scale-95"
+            aria-pressed={segment === kind}
+            onClick={() => {
+              onSegment(kind);
+              postToFrame(frameRef.current, { type: "send", kind });
+            }}
+            className="h-9 shrink-0 whitespace-nowrap rounded-field border border-line bg-surface px-2.5 text-xs font-semibold text-ink-2 transition hover:border-accent hover:text-accent active:scale-95 aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent"
           >
             {SEND_LABEL[kind]}
           </button>
@@ -314,8 +298,11 @@ export function Stage({
         </div>
       ) : null}
 
+      {/* Desktop (xl): bidang potret seperti layar HP, lebar mengikuti S/M/L. Layar sempit: strip pendek yang menempel di atas, supaya
+          pengaturan di bawahnya tetap terlihat. */}
       <div
-        className={`obs-grid relative overflow-hidden rounded-panel border border-line ${frameClassName}`}
+        className="obs-grid relative h-[22dvh] min-h-[150px] w-full overflow-hidden rounded-panel border border-line sm:h-[32dvh] xl:mx-auto xl:h-[max(420px,min(calc(var(--stage-w)*16/9),calc(100dvh-300px)))] xl:max-w-[calc(var(--stage-w)+2px)]"
+        style={{ "--stage-w": `${width}px` } as CSSProperties}
       >
         <iframe
           key={run}

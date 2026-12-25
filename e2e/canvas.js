@@ -167,21 +167,19 @@ function ok(name, cond, detail = "") {
   await props.getByRole("button", { name: "Selesai mengatur" }).click();
   await p.waitForTimeout(200);
 
-  // ---------- 4. Mode Fokus: hanya satu jenis pesan yang tampil ----------
+  // ---------- 4. Segmen: canvas hanya menampilkan satu peran, ganti segmen mengganti perannya ----------
   await p.getByRole("tab", { name: "Layers" }).click();
   await layerBtn(/Message text$/).click();
-  await p.getByRole("button", { name: "Owner", exact: true }).click().catch(() => {});
-  await p.waitForTimeout(200);
-  const focusBtn = p.getByRole("button", { name: /^Fokus/ });
-  ok("tombol Fokus tersedia saat mengedit bagian pesan", await focusBtn.isVisible());
-  await focusBtn.click();
-  await p.waitForTimeout(400);
-  const kindsAfterFocus = await roleAttrs();
-  ok("mode fokus hanya menampilkan satu jenis pesan", new Set(kindsAfterFocus).size === 1, JSON.stringify(kindsAfterFocus));
-  await focusBtn.click();
+  const seg = (n) => p.getByRole("group", { name: "Segmen pesan yang diedit" }).getByRole("button", { name: n, exact: true });
+  await seg("Owner").click();
+  await p.waitForTimeout(500);
+  ok("tombol Fokus lama sudah tidak ada", (await p.getByRole("button", { name: /^Fokus/ }).count()) === 0);
+  const kindsOwner = await roleAttrs();
+  ok("segmen Owner hanya menampilkan pesan owner", kindsOwner.length > 0 && new Set(kindsOwner).size === 1, JSON.stringify(kindsOwner));
+  await seg("Moderator").click();
   await p.waitForTimeout(600);
-  const kindsAfterUnfocus = await roleAttrs();
-  ok("mematikan fokus mengembalikan variasi pesan", new Set(kindsAfterUnfocus).size > 1, JSON.stringify(kindsAfterUnfocus));
+  const kindsMod = await roleAttrs();
+  ok("segmen Moderator menggantikan owner", kindsMod.length > 0 && new Set(kindsMod).size === 1 && kindsMod[0] !== kindsOwner[0], JSON.stringify({ kindsOwner, kindsMod }));
 
   // ---------- 5. Klik bubble Member di preview memilih tab peran Member ----------
   await p.getByRole("button", { name: "Kosongkan chat" }).click();

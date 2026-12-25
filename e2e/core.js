@@ -43,11 +43,11 @@ function ok(name, cond, detail = "") {
   const c1 = await count();
   ok("simulator memuat pesan otomatis", c1 >= 2, c1);
   const kinds = new Set();
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 6; i++) {
     kinds.add(await fr.evaluate(() => document.getElementById("items").lastElementChild.tagName.toLowerCase()));
     await p.waitForTimeout(700);
   }
-  ok("simulator menampilkan beberapa jenis pesan seiring waktu", kinds.size >= 2, [...kinds].join(","));
+  ok("simulator hanya menampilkan segmen terpilih (Message)", kinds.size === 1 && kinds.has("yt-live-chat-text-message-renderer"), [...kinds].join(","));
 
   await pause(p);
   const lastBefore = await fr.evaluate(() => document.getElementById("items").lastElementChild.textContent);
@@ -83,7 +83,11 @@ function ok(name, cond, detail = "") {
   await pause(p);
   for (const kind of ["Member", "Super Chat", "Membership", "Sticker"]) await p.getByRole("button", { name: kind, exact: true }).click();
   await p.waitForTimeout(300);
+  // Canvas hanya menampilkan segmen terpilih, jadi pindah ke segmen yang memuat elemennya dulu.
+  const segOf = { "Message text": "Member", Name: "Member", Avatar: "Member" };
   const pick = async (sel, expected, label) => {
+    await p.getByRole("button", { name: segOf[expected] || expected, exact: true }).click();
+    await p.waitForTimeout(300);
     await fr.locator(sel).last().click({ force: true, timeout: 5000 });
     await p.waitForTimeout(150);
     const h = await heading(p);
@@ -96,6 +100,8 @@ function ok(name, cond, detail = "") {
   await pick("yt-live-chat-membership-item-renderer #header-subtext", "Membership", "kartu Membership");
   await pick("yt-live-chat-paid-sticker-renderer #sticker", "Sticker", "kartu Sticker");
   // area bubble: klik di tepi kiri dalam bubble (padding), bukan pada teks
+  await p.getByRole("button", { name: "Member", exact: true }).click();
+  await p.waitForTimeout(300);
   const bub = fr.locator('yt-live-chat-text-message-renderer[author-type="member"] #content').last();
   const bb = await bub.boundingBox();
   await p.mouse.click(bb.x + 3, bb.y + bb.height / 2);
@@ -202,11 +208,14 @@ function ok(name, cond, detail = "") {
     await p2.waitForTimeout(600);
     await pause(p2);
     await p2.getByRole("button", { name: "Kosongkan chat" }).click();
-    for (const k of ["Moderator", "Owner"]) await p2.getByRole("button", { name: k, exact: true }).click();
+    for (const k of ["Moderator", "Owner"]) {
+    // Canvas hanya menampilkan segmen terpilih: ukur tiap peran bergantian.
+    await p2.getByRole("button", { name: k, exact: true }).click();
+    await p2.waitForTimeout(400);
     const f2 = await frameOf(p2);
     await f2.evaluate(() => document.querySelectorAll("yt-live-chat-text-message-renderer #author-name").forEach((n) => { n.firstChild.textContent = "NamaPanjangSekali_".repeat(6); }));
     await p2.waitForTimeout(300);
-    const rows = await f2.evaluate(() => [...document.querySelectorAll("yt-live-chat-text-message-renderer")].map((r) => {
+    const rows = await f2.evaluate(() => [...document.querySelectorAll("yt-live-chat-text-message-renderer")].filter((r) => getComputedStyle(r).display !== "none").map((r) => {
       const box = (q) => { const e = r.querySelector(q); const b = e && e.getBoundingClientRect(); return b && b.width > 0 ? { x: b.x, r: b.right, y: b.y, cy: b.y + b.height / 2, b: b.bottom } : null; };
       const content = r.querySelector("#content").getBoundingClientRect();
       const msg = r.querySelector("#message-container").getBoundingClientRect();
@@ -217,6 +226,7 @@ function ok(name, cond, detail = "") {
       ok(lab + "lencana satu baris dengan nama", r.name && r.badge && Math.abs(r.name.cy - r.badge.cy) < 4, JSON.stringify(r));
       ok(lab + "lencana tepat setelah nama (kanan nama), di dalam bubble", r.badge && r.badge.x >= r.name.r - 1 && r.badge.r <= r.content.r + 1, JSON.stringify(r));
       ok(lab + "nama dan lencana di title bar, di atas pesan", r.name && r.badge && r.name.b <= r.msgTop && r.badge.b <= r.msgTop && r.name.y <= r.content.y + 4, JSON.stringify(r));
+    }
     }
     await c2.close();
   }

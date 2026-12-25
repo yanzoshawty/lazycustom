@@ -136,26 +136,26 @@ function ok(name, cond, detail = "") {
 
   // ---------- 4. Template ----------
   await p.getByRole("tab", { name: "Templates" }).click();
-  await p.getByRole("button", { name: `Pakai template ${T.clock.name}` }).click();
+  await p.getByRole("button", { name: `Pakai template ${T["balon-krem"].name}` }).click();
   await p.waitForTimeout(400);
-  ok(`template ${T.clock.name} diterapkan (font Chakra+Petch)`, (await cssText(p)).includes("family=Chakra+Petch"));
+  ok(`template ${T["balon-krem"].name} diterapkan (font Fraunces)`, (await cssText(p)).includes("family=Fraunces"));
   ok("nama desain dipertahankan saat ganti template", (await p.inputValue("#design-name")) === DEFAULT.name);
-  ok("template aktif ditandai", await p.getByRole("button", { name: `Pakai template ${T.clock.name}` }).getAttribute("aria-pressed") === "true");
+  ok("template aktif ditandai", await p.getByRole("button", { name: `Pakai template ${T["balon-krem"].name}` }).getAttribute("aria-pressed") === "true");
   ok("perubahan warna teks hilang setelah template", !(await cssText(p)).includes("color: #FF0000"));
   await p.getByRole("button", { name: "Undo", exact: true }).click();
   await p.waitForTimeout(250);
   ok("Undo membatalkan pergantian template", (await cssText(p)).includes("color: #FF0000"));
 
   // ---------- 5. Layers: urutan bagian pesan ----------
-  await p.getByRole("button", { name: `Pakai template ${T.plain.name}` }).click();
+  await p.getByRole("button", { name: `Pakai template ${T["balon-arang"].name}` }).click();
   await p.getByRole("tab", { name: "Layers" }).click();
   const order = async () => p.locator('[aria-labelledby="parts-title"] ul > li').evaluateAll((els) => els.map((e) => e.textContent.replace(/^\s*\d+/, "").trim()));
   const before = await order();
-  ok("urutan awal: Timestamp, Name, Badges, Message text", before.join("|") === "Timestamp|Name|Badges|Message text", before.join("|"));
+  ok("urutan awal: Name, Badges, Timestamp, Message text", before.join("|") === "Name|Badges|Timestamp|Message text", before.join("|"));
   await p.getByRole("button", { name: "Pindahkan Message text ke atas" }).click();
   await p.waitForTimeout(300);
   const after = await order();
-  ok("tombol panah memindahkan bagian", after.join("|") === "Timestamp|Name|Message text|Badges", after.join("|"));
+  ok("tombol panah memindahkan bagian", after.join("|") === "Name|Badges|Message text|Timestamp", after.join("|"));
   ok("urutan baru masuk ke CSS (message order: 2)", /#message-container,[^{]*\{[^}]*order: 2 !important/.test(await cssText(p)));
   // drag & drop dengan mouse
   const handle = p.getByRole("button", { name: "Seret Timestamp untuk mengubah urutan" });
@@ -204,7 +204,7 @@ function ok(name, cond, detail = "") {
   // ---------- 3. Jendela: lencana dan #1 satu baris dengan nama, di dalam title bar ----------
   {
     const { ctx: c2, p: p2 } = await newPage();
-    await p2.goto(BASE + "?template=" + T.window.id, { waitUntil: "load" });
+    await p2.goto(BASE + "?template=" + "window", { waitUntil: "load" });
     await p2.waitForTimeout(600);
     await pause(p2);
     await p2.getByRole("button", { name: "Kosongkan chat" }).click();

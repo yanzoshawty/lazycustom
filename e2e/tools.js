@@ -99,8 +99,12 @@ function ok(name, cond, detail = "") {
   await tabpanel.getByRole("button", { name: /Halftone/ }).click();
   ok("Halftone ditambahkan ke bubble dan masuk CSS", /radial-gradient\(circle/.test(await code()));
   await tabpanel.getByRole("radio", { name: "Chamfer", exact: true }).check({ force: true });
+  // Template bawaan memakai nama teks biasa: jadikan tab dulu supaya kasus tab teruji.
+  await fr.locator(`${M} #author-name`).last().click({ force: true, timeout: 5000 });
+  await props.getByRole("radio", { name: "Tab", exact: true }).check({ force: true });
+  await tab("Elements");
   await clear(); await send("Message"); await p.waitForTimeout(150);
-  // Template bawaan memakai nama berupa tab di luar bubble: bentuk dilepas supaya tab tidak terpotong, dan panel menjelaskannya.
+  // Nama berupa tab di luar bubble: bentuk dilepas supaya tab tidak terpotong, dan panel menjelaskannya.
   ok("Chamfer saat nama berupa tab: clip-path dilepas dan alasannya tampil", (await pseudo(`${M} #content`, null, "clipPath")) === "none" && (await tabpanel.getByRole("status").filter({ hasText: "tidak dipakai di bubble utama" }).count()) === 1);
   await fr.locator(`${M} #author-name`).last().click({ force: true, timeout: 5000 });
   await props.getByRole("radio", { name: "Teks", exact: true }).check({ force: true });
@@ -214,23 +218,14 @@ function ok(name, cond, detail = "") {
   const cards = await p.locator('button[aria-label^="Pakai template"]').count();
   ok(`galeri memuat ${LIST.length} template`, cards === LIST.length, cards);
   for (const [id, check] of [
-    ["comic", /#content::before \{[^}]*rotate\(45deg\)/],
-    ["ticket", /#content \{[^}]*mask: radial-gradient/],
-    ["sticky", /#content \{[^}]*rotate\(-2deg\)/],
-    ["clock", /display: grid/],
+    ["manga", /box-shadow: [^;]*#111111/i],
+    ["balon-krem", /#2A2118/i],
+    ["balon-salju", /#CBD2DC/i],
   ]) {
     await p.getByRole("button", { name: `Pakai template ${T[id].name}` }).click();
     await p.waitForTimeout(250);
-    ok(`template ${T[id].name} memakai fitur khasnya di CSS`, check.test(await code()));
+    ok(`template ${T[id].name} memakai fitur khasnya di CSS`, check.test(await code()), ((await code()).match(/border[^;]*;/g) || []).slice(0, 4).join(" "));
   }
-  await p.getByRole("button", { name: `Pakai template ${T.comic.name}` }).click();
-  await clear(); await send("Message"); await p.waitForTimeout(500);
-  const tail = await pseudo(`${M} #content`, "::before", "transform");
-  ok(`${T.comic.name}: ekor balon benar-benar tergambar (::before diputar 45 derajat)`, /matrix\(0\.7/.test(tail), tail);
-  await p.getByRole("button", { name: `Pakai template ${T.sticky.name}` }).click();
-  await clear(); await send("Message"); await send("Message"); await p.waitForTimeout(500);
-  const tilts = await fr.evaluate((sel) => [...document.querySelectorAll(sel)].map((e) => getComputedStyle(e.querySelector("#content")).transform), M);
-  ok(`${T.sticky.name}: semua catatan miring ke arah yang sama`, tilts.length >= 2 && new Set(tilts).size === 1 && tilts[0] !== "none", tilts.join(" | "));
 
   ok("tidak ada pelanggaran CSP selama semua alur di atas", csp.length === 0, csp.join(" | "));
   ok("tidak ada page error", pageErrors.length === 0, pageErrors.join(" | "));

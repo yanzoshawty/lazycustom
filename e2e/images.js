@@ -1,6 +1,6 @@
 // Uji browser: gambar dan GIF (pin, bingkai avatar, panel), upload, jarak nominal, dan CSP.
 const { chromium } = require("playwright-core");
-const { T } = require("./templates");
+const { T, DEFAULT } = require("./templates");
 const path = require("path");
 const zlib = require("zlib");
 
@@ -179,14 +179,15 @@ function ok(name, cond, detail = "") {
 
   // ---------- desain baru dari template ----------
   await p.getByRole("tab", { name: "Templates" }).click();
-  await p.getByRole("button", { name: `Buat desain baru dari template ${T.terminal.name}` }).click();
+  await p.getByRole("button", { name: `Buat desain baru dari template ${T["balon-hutan"].name}` }).click();
   await p.waitForTimeout(400);
-  ok("Buat desain baru dari template: desain baru aktif tanpa gambar unggahan", (await p.inputValue("#design-name")) === "New design" && !/disingkat/.test(await p.locator("pre code").first().textContent()) && (await p.locator("pre code").first().textContent()).includes("family=JetBrains+Mono"));
+  ok("Buat desain baru dari template: desain baru aktif tanpa gambar unggahan", (await p.inputValue("#design-name")) === "New design" && !/disingkat/.test(await p.locator("pre code").first().textContent()) && (await p.locator("pre code").first().textContent()).includes("family=Nunito"));
   await p.getByRole("tab", { name: "Designs" }).click();
   await p.getByRole("button", { name: "New", exact: true }).click();
   await p.waitForTimeout(300);
   await p.getByRole("tab", { name: "Templates" }).click();
-  ok(`New membuat desain kosong (${T.plain.name}, tanpa bubble)`, !/box-shadow: 0 0 18px/.test(await p.locator("pre code").first().textContent()) && (await p.getByRole("button", { name: `Pakai template ${T.plain.name}` }).getAttribute("aria-pressed")) === "true");
+  // New membuat desain kosong (template lama Polos, tersembunyi dari galeri): tidak ada kartu galeri yang aktif.
+  ok("New membuat desain kosong: tidak ada template galeri yang aktif", (await p.locator('button[aria-label^="Pakai template"][aria-pressed="true"]').count()) === 0 && (await p.inputValue("#design-name")).startsWith("New design"));
   ok("tidak ada pelanggaran CSP sepanjang sesi", csp.length === 0, csp.join(" | "));
 
   await p.screenshot({ path: "/home/claude/lazycustom/shots/img-final.png" }).catch(() => {});

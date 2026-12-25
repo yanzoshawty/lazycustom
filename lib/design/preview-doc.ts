@@ -272,6 +272,9 @@ function dragPartOf(t){
   return null;
 }
 ${GEOMETRY_JS}${GIZMO_JS}
+var POSON=false,posRaf=0;
+document.addEventListener('pointermove',function(e){if(!POSON||posRaf)return;posRaf=requestAnimationFrame(function(){posRaf=0;try{window.parent.postMessage({type:'lc-pos',x:e.clientX,y:e.clientY},'*');}catch(x){}});});
+document.addEventListener('pointerleave',function(){if(POSON)try{window.parent.postMessage({type:'lc-pos',x:null,y:null},'*');}catch(x){}});
 function ready(){try{window.parent.postMessage({type:'lc-ready'},'*');}catch(e){}}
 
 window.addEventListener('message',function(e){
@@ -292,6 +295,8 @@ window.addEventListener('message',function(e){
     case 'free':setFree(!!d.on);break;
     case 'focus':setFocus(typeof d.kind==='string'?d.kind:null);break;
     case 'imgsel':imgsel(d.target,d.ref);break;
+    case 'snap':SNAP=Math.max(0,Math.min(64,Number(d.px)||0));break;
+    case 'pos':POSON=!!d.on;if(!POSON)try{window.parent.postMessage({type:'lc-pos',x:null,y:null},'*');}catch(e){}break;
   }
 });
 if(live){

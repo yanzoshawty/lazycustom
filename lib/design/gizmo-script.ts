@@ -144,6 +144,9 @@ function gzApply(patch){
     if(send&&gz)try{window.parent.postMessage({type:'lc-image-set',kind:gz.kind,scope:gz.scope,id:gz.id,patch:send},'*');}catch(e){}
   });
 }
+/* Snap grid (design px, 0 = mati): offset dan lebar dibulatkan ke kelipatannya. Diatur lewat pesan 'snap'. */
+var SNAP=0;
+function snapTo(v){return SNAP>0?Math.round(v/SNAP)*SNAP:v;}
 function gzStart(mode,e){
   var c=gzContainer();
   if(!c)return null;
@@ -154,13 +157,14 @@ function gzMovePatch(d,dx,dy,reanchor){
   var b=G.clampBox(d.bx+dx,d.by+dy,d.w,d.h,d.c.w,d.c.h);
   var a=reanchor?G.pickAnchor(b.x,b.y,d.w,d.h,d.c.w,d.c.h):d.anchor;
   var o=G.fromBox(a,b.x,b.y,d.w,d.h,d.c.w,d.c.h,d.s);
-  return {anchor:a,offsetX:o.offsetX,offsetY:o.offsetY};
+  return {anchor:a,offsetX:snapTo(o.offsetX),offsetY:snapTo(o.offsetY)};
 }
 function gzResizePatch(d,dx,reanchor){
   var lim=gzLimits(),ratio=d.h/d.w;
   var w=d.w+dx;
   w=Math.min(w,d.c.w-d.bx,(d.c.h-d.by)/ratio,lim.wmax*d.s);
   w=Math.max(w,lim.wmin*d.s);
+  if(SNAP>0)w=Math.max(lim.wmin*d.s,Math.round(w/d.s/SNAP)*SNAP*d.s);
   var h=w*ratio;
   var a=reanchor?G.pickAnchor(d.bx,d.by,w,h,d.c.w,d.c.h):d.anchor;
   var o=G.fromBox(a,d.bx,d.by,w,h,d.c.w,d.c.h,d.s);

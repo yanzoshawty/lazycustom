@@ -632,6 +632,40 @@ const balonSalju = (): Design =>
     header: { viewer: "#3B3FD9", member: "#3B3FD9", name: "#FFFFFF", amount: "#FFFFFF", memberText: "#FFFFFF" },
   });
 
+/**
+ * Panel Manga: balon kotak bergaris tinta tebal, screentone titik di sudut, nama di label miring; peran lewat
+ * tebal garis dan screentone, owner berbalon merah muda. Slot GIF dipakai lewat pin gambar dan gambar panel milik
+ * user (template tidak membawa GIF berhak cipta).
+ */
+const manga = (): Design => {
+  const ink = "#111111";
+  const pink = "#F25C8A";
+  const panel = (fill: string, o: Partial<Surface> = {}) =>
+    surface({ fill: solid(fill, 100), radius: 2, padding: 10, borderWidth: 3, borderColor: ink, shadow: "hard", shadowColor: ink, decorations: [tail("manga-tail", "left", 9, 10), halftone("manga-dots", ink, 6, 12)], ...o });
+  const d = balon({
+    id: "manga", name: "Panel Manga", font: "bebas-neue", radius: 2, text: ink, border: [3, ink],
+    viewer: { fill: "#FFFFFF", name: ink },
+    member: { fill: "#FFFFFF", name: "#1F7A46" },
+    moderator: { fill: "#E4EAFF", name: "#2F4FBF" },
+    owner: { fill: pink, name: ink, text: ink, border: [4, ink] },
+    header: { viewer: ink, member: ink, name: "#FFFFFF", amount: "#FFFFFF", memberText: "#FFFFFF" },
+  });
+  const bubble = panel("#FFFFFF");
+  return {
+    ...d,
+    bubble: { ...bubble, show: true, roleTint: false, tilt: 0 },
+    nameStyle: { ...d.nameStyle, uppercase: true, spacing: 1, size: 90, tab: { mode: "tab", text: "#FFFFFF", radius: 0 }, colors: { viewer: ink, member: "#1F7A46", moderator: "#2F4FBF", owner: ink } },
+    text: { ...d.text, weight: 600 },
+    avatar: { ...d.avatar, ringWidth: 3, ringColor: ink },
+    roleBubbles: {
+      ...d.roleBubbles,
+      member: role(panel("#FFFFFF", { borderWidth: 4 })),
+      moderator: role(panel("#E4EAFF", { borderWidth: 4, decorations: [tail("manga-tail", "left", 9, 10)] })),
+      owner: role(panel(pink, { borderWidth: 5, decorations: [tail("manga-owner-tail", "left", 12, 10), halftone("manga-owner-dots", ink, 7, 22)] }), ink),
+    },
+  };
+};
+
 export interface Template {
   id: Exclude<TemplateId, "custom">;
   name: string;
@@ -658,6 +692,7 @@ export const TEMPLATES: Template[] = [
   { id: "balon-arang", name: "Balon Arang", tagline: "Tanpa warna: peran lewat tebal garis, owner dibalik terang", palette: { bg: "#1B1B1B", text: "#F5F5F5", brand: null, accent: "#BDBDBD" }, design: balonArang() },
   { id: "balon-hutan", name: "Balon Hutan", tagline: "Hijau tua membulat penuh, owner hijau muda", palette: { bg: "#16301F", text: "#F1F5E9", brand: "#CDEBB0", roles: ["#3A7CA5"] }, design: balonHutan() },
   { id: "balon-senja", name: "Balon Senja", tagline: "Ungu anggur hangat, owner jingga", palette: { bg: "#3A1F3D", text: "#FFF1E6", brand: "#F4A259", roles: ["#7A3D5A", "#5A4AA8"] }, design: balonSenja() },
+  { id: "manga", name: "Panel Manga", tagline: "Balon kotak bertinta tebal, screentone, label nama miring, slot GIF milikmu", palette: { bg: "#FFFFFF", text: "#111111", brand: "#F25C8A", roles: ["#1F7A46", "#2F4FBF"] }, design: manga() },
   { id: "balon-salju", name: "Balon Salju", tagline: "Putih bertepi tipis, avatar dan ekor di kanan, owner indigo", palette: { bg: "#FFFFFF", text: "#14181F", brand: "#3B3FD9", roles: ["#1F7A46", "#2F4FBF"] }, design: balonSalju() },
 ];
 

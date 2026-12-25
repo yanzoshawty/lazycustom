@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowsClockwise, Pause, Play, Trash } from "@phosphor-icons/react";
+import { ArrowsClockwise, GridFour, Pause, Play, Trash } from "@phosphor-icons/react";
 import type { ImageGeometry, ImagePatch } from "@/lib/design/image-target";
 import { LAYER_IDS } from "@/lib/design/layers";
 import type { LayerId } from "@/lib/design/model";
 import { buildPreviewDoc, SEND_KINDS, SPEEDS, type SendKind, type SpeedId } from "@/lib/design/preview-doc";
 import { report } from "@/lib/report";
 import { ErrorNotice } from "./ErrorNotice";
+import { GuideControls, GuideOverlay, NO_GUIDES, type GuideOpts } from "./CanvasGuides";
 import { Segmented, ToggleField } from "./controls";
 
 type Width = 320 | 400 | 520;
@@ -38,6 +39,8 @@ type FrameMessage =
   | { type: "motion"; reduce: boolean }
   | { type: "free"; on: boolean }
   | { type: "focus"; kind: SendKind | null }
+  | { type: "snap"; px: number }
+  | { type: "pos"; on: boolean }
   | { type: "imgsel"; target: ImageGeometry | null; ref: number };
 
 /** Kirim pesan ke iframe. Gagal cukup dicatat: preview yang macet ditangani timeout siap di bawah. */
@@ -122,6 +125,9 @@ export function Stage({
   const [run, setRun] = useState(0);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [failRef, setFailRef] = useState<string | null>(null);
+  const [guides, setGuides] = useState<GuideOpts>(NO_GUIDES);
+  const [guidesOpen, setGuidesOpen] = useState(false);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const readyRef = useRef(false);
   const reduced = useSyncExternalStore(subscribeReduced, getReduced, () => false);
@@ -156,6 +162,10 @@ export function Stage({
         if ((m.kind === "pin" || m.kind === "panel") && typeof m.scope === "string" && typeof m.id === "string" && patch) onImageSet?.({ kind: m.kind, scope: m.scope, id: m.id }, patch);
       } else if (data?.type === "lc-image-done") {
         onImageDone?.();
+      } else if (data?.type === "lc-pos") {
+        const m = data as { x?: unknown; y?: unknown };
+        if (typeof m.x === "number" && typeof m.y === "number" && Number.isFinite(m.x) && Number.isFinite(m.y)) setPos({ x: Math.round(m.x), y: Math.round(m.y) });
+        else setPos(null);
       }
     }
     const timer = setTimeout(() => {
@@ -199,6 +209,15 @@ export function Stage({
   useEffect(() => {
     if (status === "ready") postToFrame(frameRef.current, { type: "imgsel", target: imageTarget, ref: scaleRef });
   }, [imageTarget, scaleRef, status]);
+
+  // Snap grid dan koordinat kursor dijalankan di dalam iframe; di sini hanya mengirim pengaturannya.
+  const snapPx = guides.snap ? guides.grid : 0;
+  useEffect(() => {
+    if (status === "ready") postToFrame(frameRef.current, { type: "snap", px: snapPx });
+  }, [snapPx, status]);
+  useEffect(() => {
+    if (status === "ready") postToFrame(frameRef.current, { type: "pos", on: guides.rulers });
+  }, [guides.rulers, status]);
 
   // Selama gambar diatur di canvas, pesan baru berhenti masuk supaya gambarnya tidak bergeser dari bawah kursor.
   const running = playing && imageTarget === null;
@@ -255,6 +274,16 @@ export function Stage({
           <Trash size={16} weight="bold" aria-hidden="true" />
           <span className="max-sm:sr-only">Clear</span>
         </button>
+        <button
+          type="button"
+          onClick={() => setGuidesOpen((o) => !o)}
+          aria-expanded={guidesOpen}
+          aria-controls="canvas-guides"
+          className={`${toolButton} px-2.5 aria-expanded:border-accent aria-expanded:text-accent`}
+        >
+          <GridFour size={16} weight="bold" aria-hidden="true" />
+          <span className="max-sm:sr-only">Panduan</span>
+        </button>
         <div className="hidden lg:block ml-auto">
           <Segmented<Width>
             small
@@ -298,23 +327,32 @@ export function Stage({
         </div>
       ) : null}
 
+      {guidesOpen ? (
+        <div id="canvas-guides">
+          <GuideControls value={guides} onChange={setGuides} />
+        </div>
+      ) : null}
+
       {/* Desktop (xl): bidang potret seperti layar HP, lebar mengikuti S/M/L. Layar sempit: strip pendek yang menempel di atas, supaya
           pengaturan di bawahnya tetap terlihat. */}
       <div
         className="obs-grid relative h-[22dvh] min-h-[150px] w-full overflow-hidden rounded-panel border border-line sm:h-[32dvh] xl:mx-auto xl:h-[max(420px,min(calc(var(--stage-w)*16/9),calc(100dvh-300px)))] xl:max-w-[calc(var(--stage-w)+2px)]"
         style={{ "--stage-w": `${width}px` } as CSSProperties}
       >
-        <iframe
-          key={run}
-          ref={frameRef}
-          title="Preview chat dengan gayamu"
-          srcDoc={initialDoc}
-          onLoad={() => postToFrame(frameRef.current, { type: "ping" })}
-          sandbox="allow-scripts"
-          tabIndex={-1}
-          style={{ width, colorScheme: "normal" }}
-          className="mx-auto block h-full max-w-full border-0 bg-transparent"
-        />
+        <div className="relative mx-auto h-full max-w-full" style={{ width }}>
+          <iframe
+            key={run}
+            ref={frameRef}
+            title="Preview chat dengan gayamu"
+            srcDoc={initialDoc}
+            onLoad={() => postToFrame(frameRef.current, { type: "ping" })}
+            sandbox="allow-scripts"
+            tabIndex={-1}
+            style={{ colorScheme: "normal" }}
+            className="block h-full w-full border-0 bg-transparent"
+          />
+          <GuideOverlay opts={guides} width={width} pos={guides.rulers ? pos : null} />
+        </div>
       </div>
 
       {reduced ? (

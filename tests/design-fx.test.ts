@@ -617,7 +617,7 @@ describe("template memakai ide strukturnya di CSS keluaran", () => {
 
   it("tiap template bergelembung membedakan moderator dan owner lewat struktur bubble, bukan hanya warna nama", () => {
     for (const tpl of ["window", "sticky"]) expect(t(tpl).nameStyle.tab.mode, tpl).not.toBe("none");
-    for (const tpl of ["window", "terminal", "clock", "mascot", "sticky", "ticket", "comic", "crystal", "balon-krem", "balon-arang", "balon-hutan", "balon-senja", "balon-salju"]) {
+    for (const tpl of ["window", "terminal", "clock", "mascot", "sticky", "ticket", "comic", "crystal", "balon-krem", "manga", "balon-arang", "balon-hutan", "balon-senja", "balon-salju"]) {
       const d = t(tpl);
       expect(d.roleBubbles.moderator, `${tpl} moderator`).not.toBeNull();
       expect(d.roleBubbles.owner, `${tpl} owner`).not.toBeNull();

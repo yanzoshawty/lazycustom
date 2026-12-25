@@ -33,5 +33,5 @@ export const INSTALL: Array<{ title: string; body: string }> = [
 /** Keluarga gaya dari README, urut seperti di bab Template. Tiap id template muncul tepat sekali (dites). */
 export const TEMPLATE_FAMILIES: ReadonlyArray<{ id: "dark" | "light"; label: string; line: string; templateIds: readonly string[] }> = [
   { id: "dark", label: "Balon gelap", line: "Balon pekat untuk layar terang atau ramai: tinta biru, arang tanpa warna, hijau hutan, ungu senja.", templateIds: ["crystal", "balon-arang", "balon-hutan", "balon-senja"] },
-  { id: "light", label: "Balon terang", line: "Balon kertas dan putih untuk latar gelap: krem bersegel terakota, atau salju dengan avatar di kanan.", templateIds: ["balon-krem", "balon-salju"] },
+  { id: "light", label: "Balon terang", line: "Balon kertas dan putih untuk latar gelap: krem bersegel terakota, atau salju dengan avatar di kanan, atau panel manga bertinta tebal.", templateIds: ["balon-krem", "balon-salju", "manga"] },
 ];

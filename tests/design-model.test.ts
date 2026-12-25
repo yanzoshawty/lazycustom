@@ -4,8 +4,8 @@ import { designFromTemplate, DEFAULT_DESIGN, LEGACY_TEMPLATES, TEMPLATES } from 
 import { designsEqual, isSafeImageUrl, newId, parseDesign, TEMPLATE_IDS } from "@/lib/design/model";
 
 describe("template", () => {
-  it("galeri menampilkan enam template Balon; template lama disembunyikan tetapi id-nya tetap terpakai", () => {
-    expect(TEMPLATES).toHaveLength(6);
+  it("galeri menampilkan tujuh template (enam Balon dan Panel Manga); template lama disembunyikan tetapi id-nya tetap terpakai", () => {
+    expect(TEMPLATES).toHaveLength(7);
     const all = [...TEMPLATES, ...LEGACY_TEMPLATES];
     expect(new Set(all.map((t) => t.id)).size).toBe(all.length);
     expect(new Set(all.map((t) => t.id))).toEqual(new Set(TEMPLATE_IDS.filter((id) => id !== "custom")));

@@ -6,7 +6,7 @@ export const REPO = "https://github.com/yanzoshawty/lazycustom";
 export const CTA_LABEL = "Buka editor";
 /** Tombol utama "Buka editor" (hero dan penutup): isian aksen penuh, bersudut ekor balon (motif identitas). */
 export const PRIMARY_CTA =
-  "bubble-tail inline-flex h-12 items-center justify-center whitespace-nowrap bg-accent px-6 text-base font-semibold text-on-accent transition hover:brightness-110 active:translate-y-px";
+  "bubble-tail seal inline-flex h-12 items-center justify-center whitespace-nowrap bg-accent px-6 text-base font-semibold text-on-accent";
 
 export const CHAPTERS: ReadonlyArray<{ id: "peran" | "template" | "pasang"; no: "01" | "02" | "03"; title: string }> = [
   { id: "peran", no: "01", title: "Per peran" },

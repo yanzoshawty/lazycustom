@@ -35,7 +35,7 @@ export function CopyButton({
     <button
       type="button"
       onClick={onCopy}
-      className={`bubble-tail-sm inline-flex h-11 items-center gap-2 whitespace-nowrap bg-accent px-5 text-sm font-semibold text-on-accent transition hover:brightness-110 active:scale-95 ${compact ? "max-sm:w-11 max-sm:justify-center max-sm:px-0" : ""} ${className}`}
+      className={`bubble-tail-sm seal inline-flex h-11 items-center gap-2 whitespace-nowrap bg-accent px-5 text-sm font-semibold text-on-accent ${compact ? "max-sm:w-11 max-sm:justify-center max-sm:px-0" : ""} ${className}`}
     >
       {done ? <Check size={18} weight="bold" aria-hidden="true" /> : <Copy size={18} weight="bold" aria-hidden="true" />}
       <span className={compact ? "max-sm:sr-only" : ""}>{done ? "Tersalin" : "Copy CSS"}</span>

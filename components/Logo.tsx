@@ -1,18 +1,16 @@
 /**
- * Logo Lazycustom Livechat: balon chat yang sudut ekornya berupa kotak papan catur kecil, penanda latar
- * transparan di OBS. Sama dengan app/icon.svg; warna tetap (kristal, tinta, kertas) di atas ubin kertas,
- * jadi terbaca sama di tema terang dan gelap, juga di ukuran favicon.
+ * Logo Lazycustom Livechat: balon chat kosong berisi petak papan catur, penanda latar transparan di OBS,
+ * dengan satu petak terisi biru. Maknanya: chat bermula dari ruang kosong yang transparan, lalu satu petaknya
+ * menjadi milikmu. Sama dengan app/icon.svg; warna tetap di atas ubin kertas, jadi terbaca sama di tema terang
+ * dan gelap, juga di ukuran favicon.
  */
 export function LogoMark({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
       <rect width="32" height="32" rx="7" fill="#f7f7ee" />
-      <path d="M5 22V10a5 5 0 0 1 5-5h12a5 5 0 0 1 5 5v7a5 5 0 0 1-5 5Z" fill="#57c1f0" stroke="#292919" strokeWidth="2" strokeLinejoin="round" />
-      <rect x="11" y="10" width="11" height="2.4" rx="1.2" fill="#292919" />
-      <rect x="11" y="14.5" width="7" height="2.4" rx="1.2" fill="#292919" />
-      <path d="M3 21h9v9H3Z" fill="#f7f7ee" />
-      <path d="M3 21h4.5v4.5H3ZM7.5 25.5H12V30H7.5Z" fill="#292919" />
-      <path d="M3.75 21.75h7.5v7.5h-7.5Z" fill="none" stroke="#292919" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M5 22V10a5 5 0 0 1 5-5h12a5 5 0 0 1 5 5v7a5 5 0 0 1-5 5Z" fill="#fff" stroke="#292919" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M10 8h4v4h-4ZM18 8h4v4h-4ZM10 16h4v4h-4ZM18 16h4v4h-4Z" fill="#c9c9bb" />
+      <rect x="14" y="12" width="4" height="4" fill="#0a6ea8" />
     </svg>
   );
 }

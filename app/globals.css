@@ -160,6 +160,41 @@ input[type="range"] {
   border-radius: var(--radius-field) var(--radius-field) var(--radius-field) 4px;
 }
 
+/* Tombol aksi utama: segel tebal. Bayangan keras sebawah tombol "tenggelam" saat ditekan, jadi terasa fisik. */
+.seal {
+  --seal: #07425f;
+  box-shadow: 0 3px 0 0 var(--seal);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+.dark .seal {
+  --seal: #2f7fa6;
+}
+.seal:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 0 var(--seal);
+}
+.seal:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 0 var(--seal);
+}
+@media (prefers-reduced-motion: reduce) {
+  .seal,
+  .seal:hover,
+  .seal:active {
+    transform: none;
+  }
+}
+
+/* Pergantian tema memakai View Transitions: lukisan baru melebar dari tombol tema (lihat ThemeToggle). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  z-index: 2;
+}
+
 /* Elevasi: hanya untuk lapisan yang benar-benar di atas konten (preview yang menempel, toast). */
 .lift {
   box-shadow: 0 18px 40px -24px var(--shadow);

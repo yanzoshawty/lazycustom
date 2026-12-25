@@ -2,14 +2,11 @@
 export type ShotName = "hero" | `tpl-${string}`;
 
 export const SHOTS: Record<ShotName, { src: string; width: number; height: number; rows?: readonly number[] }> = {
-  "hero": { src: "/landing/hero.webp", width: 840, height: 928, rows: [0.264, 0.437, 0.676, 0.983] },
-  "tpl-crystal": { src: "/landing/tpl-crystal.webp", width: 800, height: 1184 },
-  "tpl-window": { src: "/landing/tpl-window.webp", width: 800, height: 1184 },
-  "tpl-terminal": { src: "/landing/tpl-terminal.webp", width: 800, height: 1184 },
-  "tpl-clock": { src: "/landing/tpl-clock.webp", width: 800, height: 1184 },
-  "tpl-mascot": { src: "/landing/tpl-mascot.webp", width: 800, height: 1184 },
-  "tpl-sticky": { src: "/landing/tpl-sticky.webp", width: 800, height: 1184 },
-  "tpl-ticket": { src: "/landing/tpl-ticket.webp", width: 800, height: 1184 },
-  "tpl-comic": { src: "/landing/tpl-comic.webp", width: 800, height: 1184 },
-  "tpl-plain": { src: "/landing/tpl-plain.webp", width: 800, height: 1184 },
+  "hero": { src: "/landing/hero.webp", width: 670, height: 730, rows: [0.268, 0.44, 0.675, 0.978] },
+  "tpl-crystal": { src: "/landing/tpl-crystal.webp", width: 800, height: 1196 },
+  "tpl-balon-krem": { src: "/landing/tpl-balon-krem.webp", width: 800, height: 1196 },
+  "tpl-balon-arang": { src: "/landing/tpl-balon-arang.webp", width: 800, height: 1196 },
+  "tpl-balon-hutan": { src: "/landing/tpl-balon-hutan.webp", width: 800, height: 1196 },
+  "tpl-balon-senja": { src: "/landing/tpl-balon-senja.webp", width: 800, height: 1196 },
+  "tpl-balon-salju": { src: "/landing/tpl-balon-salju.webp", width: 800, height: 1196 },
 };

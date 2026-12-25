@@ -22,14 +22,10 @@ const PIN_MEDIA = "(min-width: 1024px) and (min-height: 760px) and (prefers-redu
 // Ukuran kartu per keluarga (R-14). --h adalah tinggi gambar terbesar; lebar kartu ditulis eksplisit
 // (box-content) supaya teks membungkus selebar gambar.
 const LOOK: Record<FamilyId, { frame: string; w: string; card: string; name: string; list: string }> = {
-  // Blok nama: bedanya ada di kepala tiap bubble, jadi gambar dipotong cukup tinggi untuk tiga sampai empat pesan.
-  block: { frame: "h-[calc(var(--h)*0.8)]", w: "w-[calc(var(--h)*0.54)]", card: "border border-line bg-surface p-3", name: "text-xl", list: "flex gap-5" },
-  // Kolom dan baris: kekuatannya di kolom yang lurus, jadi kartu melebar dan paling besar.
-  rows: { frame: "h-[var(--h)]", w: "w-[calc(var(--h)*0.8)]", card: "border border-line bg-surface p-4", name: "text-2xl", list: "flex gap-6" },
-  // Bentuk bubble: siluetnya terbaca dari jauh, kartu sedang dan rapat.
-  shape: { frame: "h-[calc(var(--h)*0.72)]", w: "w-[calc(var(--h)*0.5)]", card: "border border-line bg-surface p-3", name: "text-xl", list: "flex gap-4" },
-  // Polos: template tanpa bubble, jadi kartunya juga tanpa kotak.
-  plain: { frame: "h-[calc(var(--h)*0.64)]", w: "w-[calc(var(--h)*0.43)]", card: "", name: "text-lg", list: "flex gap-3" },
+  // Balon gelap: empat kartu, sedang dan rapat; balonnya terbaca dari jauh.
+  dark: { frame: "h-[calc(var(--h)*0.8)]", w: "w-[calc(var(--h)*0.5)]", card: "border border-line bg-surface p-3", name: "text-xl", list: "flex gap-5" },
+  // Balon terang: dua kartu, sedikit lebih besar supaya tepi putih dan krem terbaca di atas halaman.
+  light: { frame: "h-[var(--h)]", w: "w-[calc(var(--h)*0.56)]", card: "border border-line bg-surface p-4", name: "text-2xl", list: "flex gap-6" },
 };
 
 const byId = new Map(TEMPLATES.map((t) => [t.id as string, t]));

@@ -25,7 +25,7 @@ afterEach(() => {
 describe("Editor: keadaan awal", () => {
   it("memuat template Crystal dan menampilkan CSS-nya", () => {
     render(<Editor />);
-    expect(nameInput().value).toBe("Tab Nama");
+    expect(nameInput().value).toBe("Balon Kristal");
     expect(codeText()).toBe(generateCss(designFromTemplate("crystal")));
   });
 
@@ -48,7 +48,7 @@ describe("Editor: keadaan awal", () => {
       "Designs",
       "Properties",
     ]);
-    expect(screen.getByRole("button", { name: "Pakai template Tab Nama" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Pakai template Balon Kristal" })).toHaveAttribute("aria-pressed", "true");
   });
 });
 
@@ -56,15 +56,15 @@ describe("Editor: template, edit, dan undo", () => {
   it("mengganti template mengubah CSS, mempertahankan nama, dan bisa di-undo", () => {
     render(<Editor />);
     fireEvent.change(nameInput(), { target: { value: "Overlay Kopi" } });
-    fireEvent.click(screen.getByRole("button", { name: "Pakai template Jam Besar" }));
-    expect(codeText()).toContain("family=Chakra+Petch");
+    fireEvent.click(screen.getByRole("button", { name: "Pakai template Balon Krem" }));
+    expect(codeText()).toContain("family=Fraunces");
     expect(nameInput().value).toBe("Overlay Kopi");
-    expect(screen.getByRole("button", { name: "Pakai template Jam Besar" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Pakai template Balon Krem" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
-    expect(codeText()).not.toContain("family=Chakra+Petch");
+    expect(codeText()).not.toContain("family=Fraunces");
     expect(screen.getByRole("button", { name: "Redo" })).toBeEnabled();
     fireEvent.click(screen.getByRole("button", { name: "Redo" }));
-    expect(codeText()).toContain("family=Chakra+Petch");
+    expect(codeText()).toContain("family=Fraunces");
   });
 
   it("memilih layer lewat tab Layers membuka Properties yang sesuai dan edit masuk ke CSS", () => {
@@ -159,7 +159,7 @@ describe("Editor: link Share", () => {
     render(<Editor />);
     expect(await screen.findByText("Link Share tidak bisa dibuka")).toBeInTheDocument();
     expect(screen.getByText("LC-TEST")).toBeInTheDocument();
-    expect(nameInput().value).toBe("Tab Nama");
+    expect(nameInput().value).toBe("Balon Kristal");
     expect(designStore.getSnapshot().saved).toHaveLength(1);
   });
 
@@ -212,7 +212,7 @@ describe("Editor: gambar dari luar pada desain orang lain", () => {
     expect(screen.getByText("pelacak.example.net", { exact: false })).toBeInTheDocument();
     expect(screen.getByText(/alamat IP-mu/)).toBeInTheDocument();
     // Belum dibuka: desain aktif masih Crystal, dan CSS tidak memuat alamat luar.
-    expect(nameInput().value).toBe("Tab Nama");
+    expect(nameInput().value).toBe("Balon Kristal");
     expect(designStore.getSnapshot().saved).toHaveLength(1);
     expect(codeText()).not.toContain("pelacak.example.net");
   });
@@ -253,7 +253,7 @@ describe("Editor: gambar dari luar pada desain orang lain", () => {
     fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [file] } });
     expect(await screen.findByText("Desain ini memuat gambar dari alamat luar")).toBeInTheDocument();
     expect(screen.getByText(/File ini memakai 2 gambar/)).toBeInTheDocument();
-    expect(nameInput().value).toBe("Tab Nama");
+    expect(nameInput().value).toBe("Balon Kristal");
     fireEvent.click(screen.getByRole("button", { name: "Buka tanpa gambar" }));
     await waitFor(() => expect(nameInput().value).toBe("Dari File"));
     expect(remoteImageUrls(designStore.getSnapshot().design)).toEqual([]);
@@ -297,7 +297,7 @@ describe("Editor: tab Roles dan link template", () => {
   it("?template tidak dikenal diabaikan dengan pemberitahuan jujur", () => {
     history.replaceState(null, "", "/editor?template=bukan-template");
     render(<Editor />);
-    expect(nameInput().value).toBe("Tab Nama");
+    expect(nameInput().value).toBe("Balon Kristal");
     expect(screen.getByText(/tidak ditemukan, desain yang terbuka tidak diubah/)).toBeInTheDocument();
     expect(location.search).toBe("");
   });

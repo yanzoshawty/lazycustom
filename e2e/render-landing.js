@@ -105,7 +105,7 @@ async function main() {
     const bottoms = await (await frameOf(hf)).evaluate(() => [...document.getElementById("items").children].map((el) => el.getBoundingClientRect().bottom));
     const rows = bottoms.map((b) => +Math.min(1, (b - cut) / (fb.height - cut)).toFixed(3));
     // Penjaga: hero harus memuat keempat pesan dan wajar tingginya; kalau tidak, gagal keras dan berkas lama dibiarkan.
-    if (bottoms.length < 4 || rows.some((r) => !(r > 0)) || fb.height - cut < 400) throw new Error(`tangkapan hero tidak wajar (pesan ${bottoms.length}, tinggi ${Math.round(fb.height - cut)}px): berkas lama tidak diubah`);
+    if (bottoms.length < 4 || rows.some((r) => !(r > 0)) || fb.height - cut < 300) throw new Error(`tangkapan hero tidak wajar (pesan ${bottoms.length}, tinggi ${Math.round(fb.height - cut)}px): berkas lama tidak diubah`);
     log("hero", { ...(await toWebp(png, "hero")), rows });
     await h.close();
 
@@ -131,6 +131,8 @@ async function main() {
         await p.getByRole("button", { name: k, exact: true }).click();
         await waitChange(frame, before, id + " kirim " + k);
       }
+      // Canvas editor kini hanya menampilkan segmen terpilih; galeri landing menampilkan semua peran bersama.
+      await (await frameOf(frame)).evaluate(() => window.__lc.setFocus(null));
       await p.waitForTimeout(500); // jeda singkat: animasi masuk pesan terakhir selesai
       // Garis sorotan layer terpilih milik editor bukan bagian desain.
       await (await frameOf(frame)).evaluate(() => window.__lc.select(null));

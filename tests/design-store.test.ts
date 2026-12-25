@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 describe("mulai", () => {
-  it("memberi desain default Tab Nama (id crystal) saat penyimpanan kosong", () => {
+  it("memberi desain default Balon Kristal (id crystal) saat penyimpanan kosong", () => {
     boot();
     expect(snap().design.templateId).toBe("crystal");
     expect(snap().saved).toHaveLength(1);
@@ -140,7 +140,7 @@ describe("template dan nama", () => {
   it("menolak nama kosong dan memotong nama panjang", () => {
     boot();
     designStore.rename("   ");
-    expect(snap().design.name).toBe("Tab Nama");
+    expect(snap().design.name).toBe("Balon Kristal");
     designStore.rename("x".repeat(60));
     expect(snap().design.name).toHaveLength(40);
   });
@@ -171,7 +171,7 @@ describe("My Designs", () => {
     const originalId = snap().activeId;
     designStore.duplicate();
     expect(snap().activeId).not.toBe(originalId);
-    expect(snap().design.name).toBe("Tab Nama copy");
+    expect(snap().design.name).toBe("Balon Kristal copy");
     designStore.update((d) => ({ ...d, fontSize: 33 }));
     designStore.open(originalId);
     expect(snap().design.fontSize).toBe(DEFAULT_DESIGN.fontSize);

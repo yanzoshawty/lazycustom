@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { designFromTemplate, DEFAULT_DESIGN, TEMPLATES } from "@/lib/design/templates";
+import { designFromTemplate, DEFAULT_DESIGN, LEGACY_TEMPLATES, TEMPLATES } from "@/lib/design/templates";
 import { designsEqual, isSafeImageUrl, newId, parseDesign, TEMPLATE_IDS } from "@/lib/design/model";
 
 describe("template", () => {
-  it("menyediakan sembilan template dengan id unik, semua id selain custom terpakai", () => {
-    expect(TEMPLATES).toHaveLength(9);
-    expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(9);
-    expect(new Set(TEMPLATES.map((t) => t.id))).toEqual(new Set(TEMPLATE_IDS.filter((id) => id !== "custom")));
+  it("galeri menampilkan enam template Balon; template lama disembunyikan tetapi id-nya tetap terpakai", () => {
+    expect(TEMPLATES).toHaveLength(6);
+    const all = [...TEMPLATES, ...LEGACY_TEMPLATES];
+    expect(new Set(all.map((t) => t.id)).size).toBe(all.length);
+    expect(new Set(all.map((t) => t.id))).toEqual(new Set(TEMPLATE_IDS.filter((id) => id !== "custom")));
+  });
+
+  it.each(LEGACY_TEMPLATES)("template lama $id tetap lolos validasi skema", ({ id, name, design }) => {
+    expect(parseDesign(JSON.parse(JSON.stringify(design))).ok).toBe(true);
+    expect(design.templateId).toBe(id);
+    expect(design.name).toBe(name);
   });
 
   it.each(TEMPLATES)("$id lolos validasi skema dan konsisten dengan id-nya", ({ id, name, design }) => {
@@ -23,7 +30,7 @@ describe("template", () => {
     a.message.order.reverse();
     const b = designFromTemplate("crystal");
     expect(b.bubble.decorations.some((d) => d.id === "x-1")).toBe(false);
-    expect(b.message.order[0]).toBe("timestamp");
+    expect(b.message.order[0]).toBe("name");
     expect(designsEqual(a, b)).toBe(false);
   });
 

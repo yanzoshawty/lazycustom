@@ -2,7 +2,7 @@ import postcss from "postcss";
 import { describe, expect, it } from "vitest";
 import { generateCss } from "@/lib/design/css";
 import { ART_IDS, LEGACY_TEMPLATE_IDS, decorationSlotTaken, parseDesign, type Decoration, type Design } from "@/lib/design/model";
-import { designFromTemplate, templateForLink, TEMPLATES } from "@/lib/design/templates";
+import { designFromTemplate, LEGACY_TEMPLATES, templateForLink, TEMPLATES } from "@/lib/design/templates";
 import { decodeDesign, encodeDesign } from "@/lib/design/share";
 import { LEGACY_CRYSTAL_SHARE } from "./legacy-share";
 import { RING, ringedDesign } from "./ringed-design";
@@ -88,7 +88,7 @@ describe("dekorasi struktur", () => {
   });
 
   it("template Kartu Krem (id mascot): tanpa art, siku bingkai di tiap bubble, id tetap untuk link lama", () => {
-    const tpl = TEMPLATES.find((x) => x.id === "mascot")!;
+    const tpl = LEGACY_TEMPLATES.find((x) => x.id === "mascot")!;
     expect(tpl.name).toBe("Kartu Krem");
     const d = tpl.design;
     const surfaces = [d.bubble, ...Object.values(d.roleBubbles).flatMap((o) => (o ? [o.surface] : []))];
@@ -278,10 +278,10 @@ describe("kompatibilitas template lama", () => {
 
   it("?template= lama diarahkan ke padanan yang ada, id sekarang ke dirinya, id asing ke null", () => {
     for (const [old, next] of Object.entries(LEGACY_TEMPLATE_IDS)) {
-      expect(TEMPLATES.some((t) => t.id === next), old).toBe(true);
+      expect([...TEMPLATES, ...LEGACY_TEMPLATES].some((t) => t.id === next), old).toBe(true);
       expect(templateForLink(old)?.id).toBe(next);
     }
-    for (const t of TEMPLATES) expect(templateForLink(t.id)?.id).toBe(t.id);
+    for (const t of [...TEMPLATES, ...LEGACY_TEMPLATES]) expect(templateForLink(t.id)?.id).toBe(t.id);
     expect(templateForLink("tidak-ada")).toBeNull();
     expect(templateForLink("constructor")).toBeNull();
   });

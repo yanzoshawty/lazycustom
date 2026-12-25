@@ -121,7 +121,7 @@ describe("bab template", () => {
     Object.defineProperty(scroller.firstElementChild!, "scrollWidth", { value: 3000 });
     const at = (el: Element, left: number, width: number) => (el.getBoundingClientRect = () => ({ left, right: left + width, width, top: 0, bottom: 0, height: 0, x: left, y: 0 }) as DOMRect);
     at(scroller, 0, 1000);
-    const link = screen.getByRole("link", { name: "Pakai template ini: Komik" });
+    const link = screen.getByRole("link", { name: "Pakai template ini: Balon Salju" });
     const card = link.closest("li")!;
     at(card, 1200, 200);
     link.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
@@ -129,7 +129,7 @@ describe("bab template", () => {
     expect(scroll).toHaveBeenCalledWith(1800);
 
     // Kartu di awal dijepit ke 0: posisi scroll tetap di awal pin.
-    const first = screen.getByRole("link", { name: "Pakai template ini: Tab Nama" });
+    const first = screen.getByRole("link", { name: "Pakai template ini: Balon Kristal" });
     at(first.closest("li")!, 100, 200);
     first.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
     expect(scroll).toHaveBeenLastCalledWith(1000);
@@ -148,7 +148,7 @@ describe("bab template", () => {
     const at = (el: Element, left: number, width: number) => (el.getBoundingClientRect = () => ({ left, right: left + width, width, top: 0, bottom: 0, height: 0, x: left, y: 0 }) as DOMRect);
     at(scroller, 0, 390);
     vi.stubGlobal("innerWidth", 390);
-    const link = screen.getByRole("link", { name: "Pakai template ini: Komik" });
+    const link = screen.getByRole("link", { name: "Pakai template ini: Balon Salju" });
     const card = link.closest("li")!;
     const into = vi.fn();
     card.scrollIntoView = into;

@@ -539,7 +539,11 @@ describe("template memakai ide strukturnya di CSS keluaran", () => {
   const css = (id: string) => generateCss(t(id));
 
   it("Tab Nama: nama absolut di atas bubble dengan latar warna peran, bubble diberi ruang di atas", () => {
-    const c = section(css("crystal"), "Nama sebagai tab");
+    // Template bawaan sudah tidak memakai tab; mesinnya tetap didukung, jadi diuji dengan desain yang diatur ke mode tab.
+    const d = t("balon-krem");
+    d.nameStyle.tab = { mode: "tab", text: "#0B1726", radius: 7 };
+    d.nameStyle.colors.owner = "#E3F2FD";
+    const c = section(generateCss(d), "Nama sebagai tab");
     // Chip (nama + lencana) yang absolut, supaya lencana menempel di tab.
     expect(c).toMatch(/yt-live-chat-author-chip \{[^}]*position: absolute[^}]*bottom: calc\(100%/);
     expect(c).toMatch(/\[author-type="owner"\] #author-name[^{]*\{[^}]*background: #E3F2FD/);
@@ -612,8 +616,8 @@ describe("template memakai ide strukturnya di CSS keluaran", () => {
   });
 
   it("tiap template bergelembung membedakan moderator dan owner lewat struktur bubble, bukan hanya warna nama", () => {
-    for (const tpl of ["crystal", "window", "sticky"]) expect(t(tpl).nameStyle.tab.mode, tpl).not.toBe("none");
-    for (const tpl of ["window", "terminal", "clock", "mascot", "sticky", "ticket", "comic"]) {
+    for (const tpl of ["window", "sticky"]) expect(t(tpl).nameStyle.tab.mode, tpl).not.toBe("none");
+    for (const tpl of ["window", "terminal", "clock", "mascot", "sticky", "ticket", "comic", "crystal", "balon-krem", "balon-arang", "balon-hutan", "balon-senja", "balon-salju"]) {
       const d = t(tpl);
       expect(d.roleBubbles.moderator, `${tpl} moderator`).not.toBeNull();
       expect(d.roleBubbles.owner, `${tpl} owner`).not.toBeNull();

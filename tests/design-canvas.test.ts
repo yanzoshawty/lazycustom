@@ -3,7 +3,9 @@ import { applyCanvasPreset, CANVAS_LIMITS, fitScale, setCanvasSize } from "@/lib
 import { DEFAULT_DESIGN } from "@/lib/design/templates";
 import type { Design } from "@/lib/design/model";
 
-const withMax = (n: number): Design => ({ ...DEFAULT_DESIGN, row: { ...DEFAULT_DESIGN.row, maxWidth: n } });
+const withRow = (row: Partial<Design["row"]>, d = DEFAULT_DESIGN): Design => ({ ...d, row: { ...d.row, ...row } });
+const withMax = (n: number) => withRow({ maxWidth: n });
+const pair = (d: Design) => [d.row.maxWidth, d.row.refWidth];
 
 describe("applyCanvasPreset", () => {
   it("lanskap dari maxWidth 100 jadi 1920x1080 dan 40", () => {
@@ -19,13 +21,34 @@ describe("applyCanvasPreset", () => {
     expect(applyCanvasPreset(d, "square").row).toBe(d.row);
     expect(applyCanvasPreset(d, "landscape").row).not.toBe(d.row);
   });
-  it("kembali ke potret atau persegi dari 40 jadi 100", () => {
-    expect(applyCanvasPreset(withMax(40), "portrait").row.maxWidth).toBe(100);
-    expect(applyCanvasPreset(withMax(40), "square").row.maxWidth).toBe(100);
+  it("lanskap memakai lebar acuan 1000, potret dan persegi mengembalikan 100 dan 400", () => {
+    const wide = applyCanvasPreset(DEFAULT_DESIGN, "landscape");
+    expect(pair(wide)).toEqual([40, 1000]);
+    expect(pair(applyCanvasPreset(wide, "portrait"))).toEqual([100, 400]);
+    expect(pair(applyCanvasPreset(wide, "square"))).toEqual([100, 400]);
+    expect(pair(applyCanvasPreset(DEFAULT_DESIGN, "square"))).toEqual([100, 400]);
+  });
+  it("lebar acuan buatan user tidak disentuh, tiap nilai dinilai sendiri", () => {
+    expect(pair(applyCanvasPreset(withRow({ refWidth: 600 }), "landscape"))).toEqual([40, 600]);
+    expect(pair(applyCanvasPreset(withRow({ refWidth: 600 }, applyCanvasPreset(DEFAULT_DESIGN, "landscape")), "portrait"))).toEqual([100, 600]);
+  });
+  it("memasang ulang Lanskap tidak menimpa nilai yang diubah user, walau sama dengan bawaan potret", () => {
+    const d = withRow({ maxWidth: 100, refWidth: 400 }, applyCanvasPreset(DEFAULT_DESIGN, "landscape"));
+    expect(applyCanvasPreset(d, "landscape").row).toBe(d.row);
+    expect(applyCanvasPreset({ ...d, canvas: { ...d.canvas, preset: "custom" } }, "landscape").row).toBe(d.row);
   });
 });
 
 describe("setCanvasSize", () => {
+  it("mengetik 1920x1080 sama dengan memilih Lanskap, satu kolom demi satu kolom", () => {
+    const typed = setCanvasSize(setCanvasSize(DEFAULT_DESIGN, 1920, 1920), 1920, 1080);
+    expect(typed).toEqual(applyCanvasPreset(DEFAULT_DESIGN, "landscape"));
+    expect(pair(setCanvasSize(setCanvasSize(typed, 1080, 1000), 1080, 1920))).toEqual([100, 400]);
+    expect(setCanvasSize(withMax(70), 1920, 1080).row.maxWidth).toBe(70);
+  });
+  it("ukuran yang bukan preset tidak mengubah baris", () => {
+    expect(setCanvasSize(DEFAULT_DESIGN, 1600, 900).row).toBe(DEFAULT_DESIGN.row);
+  });
   it("cocok persis jadi nama preset, selain itu custom", () => {
     expect(setCanvasSize(DEFAULT_DESIGN, 1080, 1920).canvas.preset).toBe("portrait");
     expect(setCanvasSize(DEFAULT_DESIGN, 900, 900).canvas.preset).toBe("custom");

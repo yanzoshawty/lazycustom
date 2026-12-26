@@ -361,6 +361,24 @@ describe("canvas milik OBS user", () => {
     expect(snap().design).toEqual(before);
   });
 
+  it("menerapkan template tidak menimpa lebar baris dan lebar acuan yang diubah user", () => {
+    boot();
+    landscape();
+    designStore.applyTemplate("balon-krem");
+    expect(snap().design.row).toMatchObject({ maxWidth: 40, refWidth: 1000 });
+    designStore.update((d) => ({ ...d, row: { ...d.row, maxWidth: 100, refWidth: 700 } }));
+    designStore.applyTemplate("balon-arang");
+    expect(snap().design.row).toMatchObject({ maxWidth: 100, refWidth: 700 });
+  });
+
+  it("canvas kustom lebar yang berasal dari Lanskap tetap memakai pasangan nilainya", () => {
+    boot();
+    landscape();
+    designStore.update((d) => setCanvasSize(d, 1600, 900));
+    designStore.applyTemplate("balon-krem");
+    expect(snap().design).toMatchObject({ canvas: { preset: "custom", width: 1600 }, row: { maxWidth: 40, refWidth: 1000 } });
+  });
+
   it("ukuran kustom dipertahankan dan lebar baris template tidak disentuh", () => {
     boot();
     designStore.update((d) => setCanvasSize(d, 900, 700));

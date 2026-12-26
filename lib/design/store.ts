@@ -1,6 +1,6 @@
 import type { ErrorCode } from "../errors";
 import { report } from "../report";
-import { applyCanvasPreset } from "./canvas";
+import { keepCanvas } from "./canvas";
 import { designsEqual, newId, parseDesign, type Design, type TemplateId } from "./model";
 import { DEFAULT_DESIGN, DEFAULT_TEMPLATE_ID, designFromTemplate } from "./templates";
 
@@ -248,8 +248,7 @@ export const designStore = {
   /** Terapkan template ke desain aktif. Nama dan canvas dipertahankan: canvas adalah ukuran OBS user, bukan gaya template. */
   applyTemplate(id: TemplateId): void {
     const prev = current();
-    const styled = { ...designFromTemplate(id, prev.name), canvas: prev.canvas };
-    const next = prev.canvas.preset === "custom" ? styled : applyCanvasPreset(styled, prev.canvas.preset);
+    const next = keepCanvas(designFromTemplate(id, prev.name), prev);
     if (designsEqual(prev, next)) return;
     commit(next);
   },

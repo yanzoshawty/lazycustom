@@ -54,6 +54,18 @@ describe("LayerMenu", () => {
     expect(t.close).toHaveBeenCalledOnce();
   });
 
+  // Jari yang diangkat setelah tekan lama mengirim klik tiruan ke item yang kebetulan ada di bawahnya.
+  it("klik pointer tanpa pointerdown di menu diabaikan; keyboard tetap jalan", () => {
+    const t = setup();
+    fireEvent.click(item("Dua"), { detail: 1 });
+    expect(t.run).not.toHaveBeenCalled();
+    expect(t.close).not.toHaveBeenCalled();
+    fireEvent.pointerDown(item("Dua"));
+    fireEvent.click(item("Dua"), { detail: 1 });
+    fireEvent.click(item("Tiga"), { detail: 0 });
+    expect(t.run).toHaveBeenCalledTimes(2);
+  });
+
   // Setelah tekan lama dilepas, browser sentuh mengirim mousedown tiruan yang memindah fokus ke body.
   it("mousedown di menu atau latarnya tidak memindah fokus", () => {
     const t = setup();
@@ -100,6 +112,17 @@ describe("menu di editor", () => {
     expect(screen.queryByRole("menu")).toBeNull();
     act(() => designStore.undo());
     expect(ids()).toEqual(["aaa", "bbb"]);
+  });
+
+  it("saat gambar diatur, menu di atas kotaknya mengenai gambar itu, bukan yang teratas", () => {
+    render(<Editor />);
+    addImages("aaa", "bbb");
+    fireEvent.click(screen.getByRole("tab", { name: "Layers" }));
+    fireEvent.click(screen.getAllByRole("button", { name: /^Panel/ })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Atur di canvas" })[0]);
+    open();
+    fireEvent.click(item("Hapus"));
+    expect(ids()).toEqual(["bbb"]);
   });
 
   it("Duplikat memakai id yang lolos skema", () => {

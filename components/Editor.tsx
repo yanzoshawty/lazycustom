@@ -82,10 +82,12 @@ const IMAGE_OPS: Array<[string, StackOp]> = [
 
 const MENU_PARTS: Record<string, PartId> = { name: "name", badges: "badges", timestamp: "timestamp", text: "message" };
 
-/** Gambar panel di titik itu menang atas bagian pesan. */
-function menuTarget(design: Design, r: MenuRequest): MenuTarget | null {
+/** Gambar panel di titik itu menang atas bagian pesan; yang sedang diatur (gizmonya paling atas) menang atas gambar lain. */
+function menuTarget(design: Design, r: MenuRequest, editing: ImageRef | null): MenuTarget | null {
   const scale = design.row.autoScale ? design.canvas.width / design.row.refWidth : 1;
-  const image = hitPanelImage(design.panelImages, design.canvas, scale, r.canvasX, r.canvasY);
+  const hit = (images: Design["panelImages"]) => hitPanelImage(images, design.canvas, scale, r.canvasX, r.canvasY);
+  const edited = editing?.kind === "panel" ? design.panelImages.filter((i) => i.id === editing.id) : [];
+  const image = hit(edited) ?? hit(design.panelImages);
   if (image) return { image };
   return Object.hasOwn(MENU_PARTS, r.layer) ? { part: MENU_PARTS[r.layer] } : null;
 }
@@ -345,9 +347,9 @@ function EditorInner() {
   const [menu, setMenu] = useState<{ x: number; y: number; designId: string; target: MenuTarget } | null>(null);
   const openMenu = useCallback((r: MenuRequest) => {
     const { design, activeId } = designStore.getSnapshot();
-    const target = menuTarget(design, r);
+    const target = menuTarget(design, r, activeImageEdit);
     setMenu(target ? { x: r.x, y: r.y, designId: activeId, target } : null);
-  }, []);
+  }, [activeImageEdit]);
   const openRowMenu = useCallback((target: MenuTarget, x: number, y: number) => setMenu({ x, y, target, designId: designStore.getSnapshot().activeId }), []);
   const closeMenu = useCallback(() => setMenu(null), []);
   // Salinan desain memakai id gambar yang sama, jadi desain aktif ikut diperiksa.

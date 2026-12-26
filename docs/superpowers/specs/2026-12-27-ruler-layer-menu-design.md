@@ -10,7 +10,7 @@ Saat mendesain live chat, pengguna bisa mengukur dan meluruskan dengan penggaris
 ### Penggaris
 - Penggaris atas dan kiri berada di luar canvas (tidak menutupi chat), aktif sejak awal. Toggle "Penggaris dan koordinat" di panel Panduan tetap ada untuk mematikannya; pilihan itu diingat di browser.
 - Menarik dari penggaris membuat garis panduan. Garis bisa digeser, dan dihapus dengan menariknya kembali ke penggaris.
-- Gambar yang digeser atau diubah ukurannya menempel ke garis panduan (tepi kiri, tengah, tepi kanan; atas, tengah, bawah). Garis panduan menang atas snap grid.
+- Gambar yang digeser menempel ke garis panduan dengan keenam tepi dan tengahnya (tepi kiri, tengah, tepi kanan; atas, tengah, bawah); saat diubah ukurannya hanya tepi kanan yang menempel. Garis panduan menang atas snap grid.
 - Selama menggeser gambar, jarak px ke keempat tepi canvas tampil.
 - Keyboard: penggaris bisa difokus dan Enter membuat garis di tengah; garis bisa difokus, digeser dengan panah (Shift = 10 px), dihapus dengan Delete.
 

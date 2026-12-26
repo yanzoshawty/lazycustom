@@ -74,6 +74,17 @@ describe("garis panduan", () => {
     expect(lines()).toHaveLength(0);
     expect(top()).toHaveFocus();
   });
+  it("Delete dan panah saat garis sedang diseret diabaikan", () => {
+    localStorage.setItem("lc-guides", '{"x":[],"y":[130,329,528]}');
+    render(<Editor />);
+    const line = lines()[0];
+    pointer(line, "pointerdown", 0, 0);
+    pointer(line, "pointermove", 10, 200);
+    fireEvent.keyDown(line, { key: "Delete" });
+    fireEvent.keyDown(line, { key: "ArrowDown" });
+    pointer(line, "pointerup", 10, 200);
+    expect(stored().y).toEqual([200, 329, 528]);
+  });
   it("localStorage yang melempar tidak membuat crash dan garis tetap tampil", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new Error("penuh");

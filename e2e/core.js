@@ -196,7 +196,7 @@ function ok(name, cond, detail = "") {
   await p.mouse.up();
   await p.waitForTimeout(500);
   const dragged = await order();
-  ok("drag and drop memindahkan Timestamp ke bawah", dragged[0] !== "Timestamp" && dragged.indexOf("Timestamp") > 1, dragged.join("|"));
+  ok("drag and drop memindahkan Timestamp ke atas Message text", dragged.join("|") === "Name|Badges|Timestamp|Message text", dragged.join("|"));
   // toggle visibilitas
   await p.getByRole("button", { name: "Tampilkan Timestamp" }).click();
   await p.waitForTimeout(250);

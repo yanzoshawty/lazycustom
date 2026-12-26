@@ -257,14 +257,16 @@ function ok(name, cond, detail = "") {
   await props.getByRole("button", { name: "Selesai mengatur" }).click();
   await p.waitForTimeout(300);
 
-  const before = await code();
+  // Slot CSS pertama gambar belakang adalah renderer::before, gambar depan renderer::after.
+  const slot = async (s) => new RegExp(`renderer::${s}[^{]*\\{[^}]*position: fixed`).test(await code());
+  const wasFront = (await slot("after")) && !(await slot("before"));
   const v2 = await view(p);
   await p.mouse.click(at.x - v1.x + v2.x, at.y - v1.y + v2.y, { button: "right" });
   await p.waitForTimeout(300);
   ok("klik kanan gambar membuka menu layer", await menu.isVisible());
   await menu.getByRole("menuitem", { name: "Ke belakang panel" }).click();
   await p.waitForTimeout(300);
-  ok("Ke belakang panel mengubah CSS tersalin", (await code()) !== before);
+  ok("Ke belakang panel memindah gambar ke lapisan belakang", wasFront && (await slot("before")) && !(await slot("after")), JSON.stringify({ wasFront }));
 
   ok("tidak ada page error sepanjang uji", pageErrors.length === 0, pageErrors.join(" | "));
 

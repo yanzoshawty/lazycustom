@@ -58,7 +58,9 @@ kanan). Lihat docs/screenshot.png -->
   garis panduan (atau tekan Enter pada penggaris), lalu gambar yang digeser menempel ke garis itu dan jarak ke
   tepi canvas tampil selama menggeser. Klik kanan atau tekan lama pada gambar (keyboard: Shift+F10 saat gambar diatur atau pada barisnya di sidebar) membuka menu untuk
   memindah ke depan atau belakang pesan, menaikkan, menurunkan, menggandakan, atau menghapus; daftar "Gambar
-  panel" di tab Layers punya menu yang sama dan bisa diurutkan dengan diseret. Garis panduan hanya tersimpan di
+  panel" di tab Layers punya menu yang sama dan bisa diurutkan dengan diseret. Klik kanan atau tekan lama pada
+  bagian pesan (Nama, Badge, Waktu, Pesan) membuka menu Naik dan Turun, ditambah Sembunyikan atau Tampilkan untuk
+  Badge dan Waktu. Garis panduan hanya tersimpan di
   browser dan tidak ikut ke CSS OBS.
 - **Mode Fokus**: sembunyikan sementara jenis pesan lain di preview supaya yang sedang diedit gampang
   dilihat.

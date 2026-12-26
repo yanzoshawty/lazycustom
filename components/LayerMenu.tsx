@@ -7,6 +7,7 @@ export type MenuItem = { label: string; disabled?: boolean; run: () => void };
 /** Menu konteks di titik (x, y) layar. Fokus kembali ke elemen sebelumnya saat ditutup. */
 export function LayerMenu({ x, y, items, onClose }: { x: number; y: number; items: MenuItem[]; onClose: () => void }) {
   const menu = useRef<HTMLDivElement>(null);
+  const pressed = useRef(false);
   const buttons = () => Array.from(menu.current!.querySelectorAll("button"));
 
   // Layout effect, dan sebelum yang memindah fokus: pembuka harus dicatat lebih dulu.
@@ -19,6 +20,7 @@ export function LayerMenu({ x, y, items, onClose }: { x: number; y: number; item
 
   useLayoutEffect(() => {
     const el = menu.current!;
+    pressed.current = false;
     // Ditahan di dalam layar.
     el.style.left = `${Math.max(8, Math.min(x, window.innerWidth - el.offsetWidth - 8))}px`;
     el.style.top = `${Math.max(8, Math.min(y, window.innerHeight - el.offsetHeight - 8))}px`;
@@ -52,6 +54,7 @@ export function LayerMenu({ x, y, items, onClose }: { x: number; y: number; item
         aria-label="Menu layer"
         onKeyDown={onKeyDown}
         onMouseDown={keepFocus}
+        onPointerDown={() => (pressed.current = true)}
         onContextMenu={(e) => e.preventDefault()}
         className="fixed z-50 grid min-w-48 rounded-field border border-line-strong bg-surface p-1 shadow-lg"
       >
@@ -62,8 +65,9 @@ export function LayerMenu({ x, y, items, onClose }: { x: number; y: number; item
             role="menuitem"
             tabIndex={-1}
             aria-disabled={item.disabled || undefined}
-            onClick={() => {
-              if (item.disabled) return;
+            onClick={(e) => {
+              // detail 0: keyboard. Klik pointer tanpa pointerdown di menu adalah klik tiruan dari jari yang diangkat setelah tekan lama.
+              if (item.disabled || (e.detail !== 0 && !pressed.current)) return;
               item.run();
               onClose();
             }}

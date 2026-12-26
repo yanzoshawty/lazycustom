@@ -90,6 +90,8 @@ export function Rulers({ width, height, scale, guides, onChange, box }: RulerPro
   };
 
   function onLineKey(axis: Axis, index: number, e: KeyboardEvent) {
+    // Seretan memegang index garis; menghapus atau menggeser sekarang akan merusak garis lain saat dilepas.
+    if (drag) return e.preventDefault();
     if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
       set(axis, index, null);

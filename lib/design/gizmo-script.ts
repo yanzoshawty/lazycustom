@@ -75,16 +75,18 @@ var SCOPE_SEL={
   membership:KIND_SEL.membership+' #card',
   sticker:KIND_SEL.sticker+' #card'
 };
-var focusEl=document.getElementById('lc-focus');
-var focusKind=null;
-function setFocus(kind){
-  focusKind=(kind&&KIND_SEL[kind])?kind:null;
-  if(!focusKind){focusEl.textContent='';return;}
-  var hide=[];
-  for(var k in KIND_SEL){if(k!==focusKind)hide.push(KIND_SEL[k]);}
-  focusEl.textContent=hide.join(',')+'{display:none!important}';
-  if(!items.querySelector(KIND_SEL[focusKind]))add(focusKind);
+/* Tepat satu pesan jenis ini. Isi contoh diulang dari awal supaya "Ulangi masuk" menampilkan pesan yang sama. */
+function show(kind){
+  if(C.kinds.indexOf(kind)<0)return;
+  focusKind=kind;
+  items.innerHTML='';
+  cursors={};clock=CLOCK0;
+  add(kind);
+  /* Drag yang sedang jalan memakai ukuran pesan lama, jadi dibatalkan. */
+  gzDrag=null;
+  if(gz)imgsel(gz,gz.ref);
 }
+function setFocus(kind){show(C.kinds.indexOf(kind)<0?'viewer':kind);}
 function roleOf(t){
   var el=t&&t.nodeType===1?t:(t&&t.parentElement);
   if(!el||!el.closest)return null;

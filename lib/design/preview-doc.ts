@@ -9,11 +9,12 @@ import { LAYERS } from "./layers";
  * supaya elemen yang disembunyikan atau diganti terlihat bedanya. Tampilan asli di
  * OBS bisa sedikit berbeda, jadi tetap cek sekali di sana.
  *
- * Mode "live": simulator chat yang terus berjalan, bisa diklik untuk memilih layer.
+ * Mode "live": satu pesan diam yang bisa diklik dan diatur, dikendalikan induk lewat postMessage.
+ * Mode "sim": simulator chat yang terus berjalan tanpa alat edit, untuk Browser Source di OBS.
  * Mode "thumb": dua pesan statis tanpa animasi, dipakai untuk thumbnail template.
  */
 
-export type PreviewMode = "live" | "thumb";
+export type PreviewMode = "live" | "thumb" | "sim";
 
 export const SEND_KINDS = ["viewer", "member", "verified", "moderator", "owner", "superchat", "membership", "sticker"] as const;
 export type SendKind = (typeof SEND_KINDS)[number];
@@ -130,20 +131,16 @@ function hoverCss(): string {
   return `${sels.join(",")}{outline:1px dashed rgba(53,179,245,.85);outline-offset:2px;cursor:pointer}`;
 }
 
+/** Dipakai semua mode. __EDIT__ diisi EDIT_JS, kecuali di mode "sim". */
 const SCRIPT = `
 (function(){
 var C=__CFG__;
 var items=document.getElementById('items');
 var list=document.getElementById('list');
-var styleEl=document.getElementById('lc-style');
-var hlEl=document.getElementById('lc-hl');
-var freeEl=document.getElementById('lc-free');
-var freeOn=false;
-var motionEl=document.getElementById('lc-motion');
-var live=!C.thumb;
-var playing=live;
-var gap=1400;
+var playing=C.sim;
+var gap=C.gap;
 var timer=null;
+var focusKind='viewer';
 var cursors={};
 var cycle=0;
 var SEQ=['viewer','viewer','member','viewer','moderator','viewer','superchat','viewer','verified','viewer','owner','viewer','membership','viewer','sticker','viewer','member','viewer'];
@@ -159,7 +156,7 @@ function stickerSvg(){
   var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect x="6" y="6" width="84" height="84" rx="22" fill="#FFD54F"/><text x="48" y="60" font-family="Arial,sans-serif" font-size="36" font-weight="800" fill="#3E2723" text-anchor="middle">GG</text></svg>';
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 }
-var clock=8*60+12;
+var CLOCK0=8*60+12,clock=CLOCK0;
 function time(){clock+=1;var h=Math.floor(clock/60)%24,m=clock%60;return h+':'+(m<10?'0':'')+m;}
 // Belum dicocokkan dengan DOM YouTube asli: struktur dalam (yt-icon#image, img#image, 16px) hanya untuk ukuran pratinjau;
 // CSS keluaran tidak boleh bergantung padanya.
@@ -223,19 +220,33 @@ function add(kind){
 }
 function schedule(){
   clearTimeout(timer);
-  if(!playing||!live)return;
-  timer=setTimeout(function(){add(focusKind||SEQ[cycle++%SEQ.length]);schedule();},gap*(0.75+Math.random()*0.5));
+  if(!playing)return;
+  timer=setTimeout(function(){add(SEQ[cycle++%SEQ.length]);schedule();},gap*(0.75+Math.random()*0.5));
 }
-function play(){playing=true;schedule();}
+function play(){playing=C.sim;schedule();}
 function pause(){playing=false;clearTimeout(timer);}
 function seed(){
   items.innerHTML='';
-  if(!live){add('viewer');add('member');return;}
+  if(C.edit){show(focusKind);return;}
+  if(!C.sim){add('viewer');add('member');return;}
   var first=['viewer','member','viewer','superchat'];
   for(var i=0;i<first.length;i++){(function(k,n){setTimeout(function(){add(k);},n*260);})(first[i],i);}
   cycle=0;
   setTimeout(schedule,first.length*260);
 }
+window.__lc={add:add,count:function(){return items.children.length;},play:play,pause:pause,isPlaying:function(){return playing;},seed:seed};
+__EDIT__
+seed();
+})();
+`;
+
+/** Alat edit dan pesan dari induk. Tidak ikut dimuat di mode "sim". */
+const EDIT_JS = `
+var styleEl=document.getElementById('lc-style');
+var hlEl=document.getElementById('lc-hl');
+var freeEl=document.getElementById('lc-free');
+var freeOn=false;
+var motionEl=document.getElementById('lc-motion');
 function layerOf(t){
   var el=t&&t.nodeType===1?t:(t&&t.parentElement);
   if(!el||!el.closest)return 'panel';
@@ -293,13 +304,14 @@ window.addEventListener('message',function(e){
     case 'select':select(typeof d.layer==='string'?d.layer:null);break;
     case 'motion':motionEl.textContent=d.reduce?C.motionCss:'';break;
     case 'free':setFree(!!d.on);break;
-    case 'focus':setFocus(typeof d.kind==='string'?d.kind:null);break;
+    case 'focus':setFocus(d.kind);break;
+    case 'show':show(d.kind);break;
     case 'imgsel':imgsel(d.target,d.ref);break;
     case 'snap':SNAP=Math.max(0,Math.min(64,Number(d.px)||0));break;
     case 'pos':POSON=!!d.on;if(!POSON)try{window.parent.postMessage({type:'lc-pos',x:null,y:null},'*');}catch(e){}break;
   }
 });
-if(live){
+if(C.edit){
   // Tap dideteksi sendiri dari pointerdown dan pointerup, bukan lewat event click. Di iframe bersandbox
   // browser sentuh tidak selalu membuat click. Geser (scroll halaman) atau tekan lama tidak dihitung tap.
   var down=null;
@@ -337,17 +349,18 @@ if(live){
 }else{
   motionEl.textContent=C.motionCss;
 }
-window.__lc={setFocus:setFocus,imgsel:imgsel,geom:G,setFree:setFree,add:add,count:function(){return items.children.length;},layerOf:layerOf,select:select,play:play,pause:pause,isPlaying:function(){return playing;},seed:seed};
-seed();
+var tools={setFocus:setFocus,imgsel:imgsel,geom:G,setFree:setFree,layerOf:layerOf,select:select};
+for(var t in tools)window.__lc[t]=tools[t];
 ready();
-})();
 `;
 
-export function buildPreviewDoc(css: string, mode: PreviewMode = "live"): string {
+export function buildPreviewDoc(css: string, mode: PreviewMode = "live", opts: { speed?: SpeedId } = {}): string {
   const targets: Record<string, string[]> = {};
   for (const l of LAYERS) targets[l.id] = l.targets;
   const cfg = {
-    thumb: mode === "thumb",
+    edit: mode === "live",
+    sim: mode === "sim",
+    gap: SPEEDS[opts.speed ?? "normal"],
     targets,
     names: NAMES,
     texts: TEXTS,
@@ -376,16 +389,15 @@ export function buildPreviewDoc(css: string, mode: PreviewMode = "live"): string
     `<meta name="viewport" content="width=device-width, initial-scale=1">` +
     `<style id="lc-base">${BASE_CSS}</style>` +
     `<style id="lc-style">${safeCss}</style>` +
-    `<style id="lc-hover">${mode === "live" ? hoverCss() : ""}</style>` +
-    `<style id="lc-hl"></style>` +
-    `<style id="lc-free"></style>` +
-    `<style id="lc-focus"></style>` +
+    (mode === "sim"
+      ? ""
+      : `<style id="lc-hover">${mode === "live" ? hoverCss() : ""}</style><style id="lc-hl"></style><style id="lc-free"></style>`) +
     (mode === "live" ? `<style id="lc-gzcss">${GIZMO_CSS}</style>` : "") +
     `<style id="lc-motion"></style>` +
     `</head><body>` +
     `<yt-live-chat-app><yt-live-chat-renderer>${chrome}` +
     `<yt-live-chat-item-list-renderer id="list"><div id="items"></div></yt-live-chat-item-list-renderer>` +
     `${input}</yt-live-chat-renderer></yt-live-chat-app>` +
-    `<script>${SCRIPT.replace("__CFG__", () => cfgJson)}</script></body></html>`
+    `<script>${SCRIPT.replace("__CFG__", () => cfgJson).replace("__EDIT__", () => (mode === "sim" ? "" : EDIT_JS))}</script></body></html>`
   );
 }

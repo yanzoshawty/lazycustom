@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { ArrowsClockwise, ArrowsOut, FrameCorners, GridFour } from "@phosphor-icons/react";
 import type { ImageGeometry, ImagePatch } from "@/lib/design/image-target";
 import { LAYER_IDS } from "@/lib/design/layers";
+import { panelRect } from "@/lib/design/panel-stack";
 import type { Design, LayerId } from "@/lib/design/model";
 import { buildPreviewDoc, SEND_KINDS, type SendKind } from "@/lib/design/preview-doc";
 import { EMPTY_STORE, readGuides, saveGuides, subscribeGuides, type Guides } from "@/lib/guides-store";
@@ -40,6 +41,7 @@ type FrameMessage =
   | { type: "snap"; px: number }
   | ({ type: "guides" } & Guides)
   | { type: "pos"; on: boolean }
+  | { type: "hits"; rects: Array<{ x: number; y: number; w: number; h: number }> }
   | { type: "imgsel"; target: ImageGeometry | null; ref: number };
 
 /** Kirim pesan ke iframe. Gagal cukup dicatat: preview yang macet ditangani timeout siap di bawah. */
@@ -87,6 +89,15 @@ function cleanPatch(raw: unknown): ImagePatch | null {
   return Object.keys(out).length ? out : null;
 }
 
+/** Permintaan menu dari preview: x,y di layar (px CSS), canvasX,canvasY di canvas. */
+export interface MenuRequest {
+  x: number;
+  y: number;
+  canvasX: number;
+  canvasY: number;
+  layer: string;
+}
+
 interface Props {
   css: string;
   /** Ukuran Browser Source dan posisi vertikal chat. Iframe dirender pada ukuran ini lalu diperkecil. */
@@ -113,6 +124,8 @@ interface Props {
   /** Mode geser bagian pesan langsung di preview (layout Free). */
   freeDrag?: boolean;
   onMovePart?: (part: string, dx: number, dy: number) => void;
+  panelImages: Design["panelImages"];
+  onMenu: (request: MenuRequest) => void;
 }
 
 export function Stage({
@@ -133,6 +146,8 @@ export function Stage({
   imageTarget = null,
   onImageSet,
   onImageDone,
+  panelImages,
+  onMenu,
 }: Props) {
   const [scale, setScale] = useState(1);
   const [forceMotion, setForceMotion] = useState(false);
@@ -192,6 +207,14 @@ export function Stage({
         const layer = data.layer as LayerId;
         const role = typeof data.role === "string" && ROLE_KINDS.includes(data.role) ? data.role : null;
         if (LAYER_IDS.includes(layer) && layer !== "animation") onSelect(layer, role);
+      } else if (data?.type === "lc-menu") {
+        const m = data as { x?: unknown; y?: unknown; layer?: unknown };
+        const frame = frameRef.current;
+        if (frame && typeof m.layer === "string" && typeof m.x === "number" && typeof m.y === "number" && Number.isFinite(m.x) && Number.isFinite(m.y)) {
+          const r = frame.getBoundingClientRect();
+          const k = r.width / (frame.offsetWidth || r.width || 1);
+          onMenu({ x: r.left + m.x * k, y: r.top + m.y * k, canvasX: m.x, canvasY: m.y, layer: m.layer });
+        }
       } else if (data?.type === "lc-image-set") {
         const m = data as { kind?: unknown; scope?: unknown; id?: unknown; patch?: unknown };
         const patch = cleanPatch(m.patch);
@@ -216,7 +239,7 @@ export function Stage({
       clearTimeout(timer);
       window.removeEventListener("message", onMessage);
     };
-  }, [run, onSelect, onMovePart, onImageSet, onImageDone]);
+  }, [run, onSelect, onMovePart, onImageSet, onImageDone, onMenu]);
 
   useEffect(() => {
     if (status === "ready") postToFrame(frameRef.current, { type: "css", css });
@@ -245,6 +268,13 @@ export function Stage({
   useEffect(() => {
     if (status === "ready") postToFrame(frameRef.current, { type: "imgsel", target: imageTarget, ref: scaleRef });
   }, [imageTarget, scaleRef, status]);
+
+  useEffect(() => {
+    if (status !== "ready") return;
+    const s = scaleRef > 0 ? canvas.width / scaleRef : 1;
+    const rects = panelImages.filter((i) => i.url !== "").map((i) => panelRect(i, canvas, s));
+    postToFrame(frameRef.current, { type: "hits", rects });
+  }, [panelImages, canvas, scaleRef, status]);
 
   // Snap grid dan koordinat kursor dijalankan di dalam iframe; di sini hanya mengirim pengaturannya.
   // Grid digambar dalam piksel canvas, sedangkan gizmo membulatkan dalam piksel desain.

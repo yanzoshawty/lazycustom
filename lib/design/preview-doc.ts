@@ -294,6 +294,20 @@ ${GEOMETRY_JS}${GIZMO_JS}
 var POSON=false,posRaf=0;
 document.addEventListener('pointermove',function(e){if(!POSON||posRaf)return;posRaf=requestAnimationFrame(function(){posRaf=0;try{window.parent.postMessage({type:'lc-pos',x:e.clientX,y:e.clientY},'*');}catch(x){}});});
 document.addEventListener('pointerleave',function(){if(POSON)try{window.parent.postMessage({type:'lc-pos',x:null,y:null},'*');}catch(x){}});
+/* Kotak gambar panel (px canvas) dikirim induk. Di luar kotak dan bagian pesan, menu bawaan browser dibiarkan. */
+var HITS=[];
+function setHits(a){
+  HITS=Array.isArray(a)?a.filter(function(r){return r&&isFinite(r.x)&&isFinite(r.y)&&isFinite(r.w)&&isFinite(r.h);}):[];
+}
+function menuAt(e){
+  var layer=layerOf(e.target);
+  if(layer==='name'||layer==='badges'||layer==='timestamp'||layer==='text')return layer;
+  for(var i=0;i<HITS.length;i++){
+    var r=HITS[i];
+    if(e.clientX>=r.x&&e.clientX<=r.x+r.w&&e.clientY>=r.y&&e.clientY<=r.y+r.h)return layer;
+  }
+  return null;
+}
 function ready(){try{window.parent.postMessage({type:'lc-ready'},'*');}catch(e){}}
 
 window.addEventListener('message',function(e){
@@ -313,6 +327,7 @@ window.addEventListener('message',function(e){
     case 'imgsel':imgsel(d.target,d.ref);break;
     case 'guides':setGuides(d.x,d.y);break;
     case 'snap':SNAP=Math.max(0,Math.min(64,Number(d.px)||0));break;
+    case 'hits':setHits(d.rects);break;
     case 'pos':POSON=!!d.on;if(!POSON)try{window.parent.postMessage({type:'lc-pos',x:null,y:null},'*');}catch(e){}break;
   }
 });
@@ -336,6 +351,36 @@ if(C.edit){
     drag.el.style.setProperty('translate',dx+'px '+dy+'px','important');
   },true);
   document.addEventListener('pointercancel',function(){down=null;endDrag();},true);
+  /* Menu layer: klik kanan, atau tekan lama 500ms dengan sentuhan atau pena. */
+  var press=null,menued=false;
+  function endPress(){if(press){clearTimeout(press.timer);press=null;}}
+  function openMenu(x,y,layer){
+    endPress();down=null;endDrag();gzEndDrag();
+    try{window.parent.postMessage({type:'lc-menu',x:x,y:y,layer:layer},'*');}catch(e){}
+  }
+  document.addEventListener('pointerdown',function(e){
+    endPress();menued=false;
+    if(!e.pointerType||e.pointerType==='mouse'||e.button!==0)return;
+    var layer=menuAt(e);
+    if(layer===null)return;
+    var x=e.clientX,y=e.clientY;
+    press={id:e.pointerId,x:x,y:y,timer:setTimeout(function(){menued=true;openMenu(x,y,layer);},500)};
+  },true);
+  document.addEventListener('pointermove',function(e){
+    if(!press||press.id!==e.pointerId)return;
+    var dx=e.clientX-press.x,dy=e.clientY-press.y;
+    if(dx*dx+dy*dy>100*ZOOM*ZOOM)endPress();
+  },true);
+  document.addEventListener('pointerup',endPress,true);
+  document.addEventListener('pointercancel',endPress,true);
+  document.addEventListener('keydown',function(){menued=false;},true);
+  document.addEventListener('contextmenu',function(e){
+    var layer=menuAt(e);
+    if(layer===null)return;
+    e.preventDefault();
+    /* Browser sentuh juga mengirim contextmenu setelah tekan lama: jangan buka dua kali. */
+    if(!menued)openMenu(e.clientX,e.clientY,layer);
+  });
   document.addEventListener('pointerup',function(e){
     if(onGizmo(e))return;
     if(drag&&drag.id===e.pointerId&&drag.moved){

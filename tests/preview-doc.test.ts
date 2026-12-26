@@ -555,3 +555,84 @@ describe("keamanan dokumen", () => {
     expect(doc.getElementById("lc-style")!.textContent).toBe(css);
   });
 });
+
+describe("menu klik kanan dan tekan lama", () => {
+  type Menu = { type: string; x?: number; y?: number; layer?: string };
+  function setup() {
+    const { w, doc, lc } = open("live");
+    const got: Menu[] = [];
+    w.addEventListener("message", (e) => {
+      const d = (e as MessageEvent).data as Menu;
+      if (["lc-menu", "lc-select", "lc-image-set"].includes(d.type)) got.push(d);
+    });
+    post(w, { type: "hits", rects: [{ x: 100, y: 100, w: 50, h: 50 }, { x: "a" }] });
+    const fire = (type: string, el: Element, x: number, y: number, pointerType = "mouse", button = 0) => {
+      const ev = new (w as unknown as { MouseEvent: typeof MouseEvent }).MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button });
+      Object.assign(ev, { pointerId: 1, pointerType });
+      el.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    };
+    return { w, doc, lc, got, fire };
+  }
+  const tick = () => new Promise((r) => setImmediate(r));
+  const settle = async () => {
+    vi.useRealTimers();
+    await wait(30);
+  };
+
+  it("klik kanan di kotak gambar atau bagian pesan mengirim lc-menu; di ruang kosong menu browser dibiarkan", async () => {
+    const t = setup();
+    const name = t.lc.add("viewer").querySelector("#author-name")!;
+    expect(t.fire("contextmenu", t.doc.body, 10, 10)).toBe(false);
+    expect(t.fire("contextmenu", t.doc.body, 120, 130)).toBe(true);
+    expect(t.fire("contextmenu", name, 5, 5)).toBe(true);
+    await tick();
+    await wait(30);
+    expect(t.got).toEqual([
+      { type: "lc-menu", x: 120, y: 130, layer: "panel" },
+      { type: "lc-menu", x: 5, y: 5, layer: "name" },
+    ]);
+  });
+
+  it("tekan lama sentuh 500ms membuka sekali, tanpa memilih layer saat dilepas", async () => {
+    const t = setup();
+    vi.useFakeTimers();
+    t.fire("pointerdown", t.doc.body, 120, 120, "touch");
+    vi.advanceTimersByTime(600);
+    expect(t.fire("contextmenu", t.doc.body, 120, 120, "touch")).toBe(true);
+    t.fire("pointerup", t.doc.body, 120, 120, "touch");
+    await settle();
+    expect(t.got).toEqual([{ type: "lc-menu", x: 120, y: 120, layer: "panel" }]);
+  });
+
+  it("bergerak lebih dari 10px, dilepas lebih cepat, atau memakai mouse tidak membuka menu", async () => {
+    const t = setup();
+    vi.useFakeTimers();
+    t.fire("pointerdown", t.doc.body, 120, 120, "touch");
+    t.fire("pointermove", t.doc.body, 131, 120, "touch");
+    vi.advanceTimersByTime(600);
+    t.fire("pointerup", t.doc.body, 131, 120, "touch");
+    t.fire("pointerdown", t.doc.body, 120, 120, "touch");
+    t.fire("pointercancel", t.doc.body, 120, 120, "touch");
+    vi.advanceTimersByTime(600);
+    t.fire("pointerdown", t.doc.body, 120, 120, "mouse");
+    vi.advanceTimersByTime(600);
+    await settle();
+    expect(t.got.filter((m) => m.type === "lc-menu")).toEqual([]);
+  });
+
+  it("tekan lama di gizmo membatalkan seret tanpa mengirim patch, walau jari bergetar", async () => {
+    const t = setup();
+    post(t.w, { type: "imgsel", ref: 0, target: { kind: "panel", scope: "default", id: "a", url: "", anchor: "top-left", width: 50, height: 50, offsetX: 100, offsetY: 100 } });
+    await wait(30);
+    vi.useFakeTimers();
+    const gz = t.doc.getElementById("lc-gz")!;
+    t.fire("pointerdown", gz, 120, 120, "touch");
+    t.fire("pointermove", gz, 124, 123, "touch");
+    vi.advanceTimersByTime(600);
+    t.fire("pointermove", gz, 160, 160, "touch");
+    t.fire("pointerup", gz, 160, 160, "touch");
+    await settle();
+    expect(t.got.map((m) => m.type)).toEqual(["lc-menu"]);
+  });
+});

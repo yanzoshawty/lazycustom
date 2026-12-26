@@ -21,7 +21,8 @@ import { copyText } from "@/lib/clipboard";
 import { generateCss } from "@/lib/design/css";
 import { findImage, patchImage, type ImagePatch, type ImageRef, type ImageScope } from "@/lib/design/image-target";
 import type { SendKind } from "@/lib/design/preview-doc";
-import { designsEqual, type GridPart, remoteImageHosts, remoteImageUrls, stripRemoteImages, type Design, type LayerId, type TemplateId } from "@/lib/design/model";
+import { applyOp, canApply, hitPanelImage, type StackOp } from "@/lib/design/panel-stack";
+import { designsEqual, newId, type GridPart, type PartId, remoteImageHosts, remoteImageUrls, stripRemoteImages, type Design, type LayerId, type TemplateId } from "@/lib/design/model";
 import { decodeDesign, readShareHash } from "@/lib/design/share";
 import { designStore } from "@/lib/design/store";
 import { templateById, templateForLink } from "@/lib/design/templates";
@@ -34,10 +35,11 @@ import { EditorTour, TOUR_KEY } from "./EditorTour";
 import { ErrorNotice } from "./ErrorNotice";
 import { CopyButton, ExportPanel, type CopyState } from "./ExportPanel";
 import { Inspector, type Edit } from "./Inspector";
+import { LayerMenu, type MenuItem } from "./LayerMenu";
 import { LayersPanel } from "./LayersPanel";
 import { Logo } from "./Logo";
 import { RemoteImagesPrompt } from "./RemoteImagesPrompt";
-import { Stage } from "./Stage";
+import { Stage, type MenuRequest } from "./Stage";
 import { TemplatesPanel } from "./TemplatesPanel";
 import { ThemeToggle } from "./ThemeToggle";
 import { ToastProvider, useToast } from "./Toaster";
@@ -68,6 +70,61 @@ const iconButton =
 
 /** Jenis pesan yang memuat gambar milik satu bubble. */
 const pinKind = (scope: ImageScope): SendKind => (scope === "default" ? "viewer" : scope);
+
+const IMAGE_OPS: Array<[string, StackOp]> = [
+  ["Ke depan panel", "front"],
+  ["Ke belakang panel", "back"],
+  ["Naik", "up"],
+  ["Turun", "down"],
+  ["Duplikat", "duplicate"],
+  ["Hapus", "remove"],
+];
+
+type MenuTarget = { image: string } | { part: PartId };
+const MENU_PARTS: Record<string, PartId> = { name: "name", badges: "badges", timestamp: "timestamp", text: "message" };
+
+/** Gambar panel di titik itu menang atas bagian pesan. */
+function menuTarget(design: Design, r: MenuRequest): MenuTarget | null {
+  const scale = design.row.autoScale ? design.canvas.width / design.row.refWidth : 1;
+  const image = hitPanelImage(design.panelImages, design.canvas, scale, r.canvasX, r.canvasY);
+  if (image) return { image };
+  return Object.hasOwn(MENU_PARTS, r.layer) ? { part: MENU_PARTS[r.layer] } : null;
+}
+
+/** Item menu dari desain saat ini, atau null bila sasarannya sudah tidak ada. */
+function menuItems(design: Design, target: MenuTarget, edit: Edit): MenuItem[] | null {
+  if ("image" in target) {
+    const id = target.image;
+    if (!design.panelImages.some((i) => i.id === id)) return null;
+    return IMAGE_OPS.map(([label, op]) => ({
+      label,
+      disabled: !canApply(design, id, op),
+      run: () => edit((d) => applyOp(d, id, op, () => newId("img"))),
+    }));
+  }
+  const { part } = target;
+  const at = design.message.order.indexOf(part);
+  // Grid dan Free menempatkan bagian lewat posisi, jadi urutan tidak berpengaruh.
+  const ordered = design.message.layout === "inline" || design.message.layout === "stacked";
+  const move = (label: string, to: number): MenuItem => ({
+    label,
+    disabled: !ordered || to < 0 || to >= design.message.order.length,
+    run: () =>
+      edit((d) => {
+        const order = [...d.message.order];
+        [order[at], order[to]] = [order[to], order[at]];
+        return { ...d, message: { ...d.message, order: order as Design["message"]["order"] } };
+      }),
+  });
+  const items = [move("Naik", at - 1), move("Turun", at + 1)];
+  if (part === "timestamp" || part === "badges") {
+    items.push({
+      label: design[part].show ? "Sembunyikan" : "Tampilkan",
+      run: () => edit((d) => ({ ...d, [part]: { ...d[part], show: !d[part].show } })),
+    });
+  }
+  return items;
+}
 
 /** Nama desain: boleh kosong sementara saat mengetik, nilai valid terakhir dipertahankan. */
 function NameField({ name }: { name: string }) {
@@ -285,6 +342,17 @@ function EditorInner() {
     [edit],
   );
 
+  const [menu, setMenu] = useState<{ x: number; y: number; designId: string; target: MenuTarget } | null>(null);
+  const openMenu = useCallback((r: MenuRequest) => {
+    const { design, activeId } = designStore.getSnapshot();
+    const target = menuTarget(design, r);
+    setMenu(target ? { x: r.x, y: r.y, designId: activeId, target } : null);
+  }, []);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  // Salinan desain memakai id gambar yang sama, jadi desain aktif ikut diperiksa.
+  const items = menu && menu.designId === snap.activeId ? menuItems(design, menu.target, edit) : null;
+  if (menu && !items) setMenu(null);
+
   function pickTab(tab: MobileTab) {
     setPanel(tab);
     if (tab !== "properties") setLeftTab(tab);
@@ -384,6 +452,8 @@ function EditorInner() {
             onImageDone={canvas.stopImageEdit}
             freeDrag={freeDrag}
             onMovePart={movePart}
+            panelImages={design.panelImages}
+            onMenu={openMenu}
           />
         </div>
 
@@ -429,6 +499,8 @@ function EditorInner() {
         </aside>
       </div>
       </CanvasContext.Provider>
+
+      {menu && items ? <LayerMenu x={menu.x} y={menu.y} items={items} onClose={closeMenu} /> : null}
 
       <div className="panel mt-10 p-4 sm:p-7">
         <ExportPanel css={css} codeRef={codeRef} copyState={copyState} onCopy={copyCss} canvas={design.canvas} />

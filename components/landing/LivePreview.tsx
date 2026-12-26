@@ -26,7 +26,7 @@ export function LivePreview({ design, focus = null, title, className = "", lazy 
   const [near, setNear] = useState(!lazy);
   // undefined: font masih dibaca. Iframe menunggu supaya tidak dimuat dua kali.
   const [face, setFace] = useState<string | null | undefined>(undefined);
-  const doc = useMemo(() => (face === undefined ? "" : buildPreviewDoc(landingPreviewCss(generateCss(design), design.font, face), "live")), [design, face]);
+  const doc = useMemo(() => (face === undefined ? "" : buildPreviewDoc(landingPreviewCss(generateCss(design), design.font, face), "live", { simulate: true })), [design, face]);
 
   useEffect(() => {
     if (!near) return;

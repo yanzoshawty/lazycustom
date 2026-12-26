@@ -28,6 +28,7 @@ import { templateById, templateForLink } from "@/lib/design/templates";
 import { report } from "@/lib/report";
 import { BubbleField } from "./BubbleField";
 import { CanvasContext, type BubbleScope, type CanvasApi } from "./canvas-context";
+import type { CanvasEdit } from "./CanvasPanel";
 import { DesignsPanel } from "./DesignsPanel";
 import { EditorTour, TOUR_KEY } from "./EditorTour";
 import { ErrorNotice } from "./ErrorNotice";
@@ -64,6 +65,9 @@ const TABS: Array<{ id: MobileTab; label: string; Icon: Icon }> = [
 
 const iconButton =
   "inline-flex size-11 shrink-0 items-center justify-center rounded-field border border-line-strong bg-surface text-ink-2 transition hover:border-accent hover:text-accent active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line-strong disabled:hover:text-ink-2";
+
+/** Jenis pesan yang memuat gambar milik satu bubble. */
+const pinKind = (scope: ImageScope): SendKind => (scope === "default" ? "viewer" : scope);
 
 /** Nama desain: boleh kosong sementara saat mengetik, nilai valid terakhir dipertahankan. */
 function NameField({ name }: { name: string }) {
@@ -169,9 +173,18 @@ function EditorInner() {
     }, key);
   }, []);
 
+  // Ukuran canvas bukan gaya, jadi template tetap dianggap aktif kecuali lebar baris ikut berubah.
+  const editCanvas = useCallback<CanvasEdit>((fn) => {
+    designStore.update((d) => {
+      const next = fn(d);
+      return next.row === d.row ? next : { ...next, templateId: "custom" };
+    });
+  }, []);
+
   // Bubble yang sedang diedit (utama atau satu peran), mode fokus, dan gambar yang diatur di canvas.
   const [scope, setScope] = useState<BubbleScope>("default");
-  const [focusOn, setFocusOn] = useState(false);
+  // Segmen yang diedit: canvas hanya menampilkan jenis pesan ini. Mengikuti layer yang dipilih bila itu bagian pesan.
+  const [pickedSegment, setPickedSegment] = useState<SendKind>("viewer");
   const [imageEdit, setImageEdit] = useState<ImageRef | null>(null);
 
   // Mengklik bagian chat di preview atau layer di daftar memilih layer. Klik di pesan juga memilih
@@ -220,10 +233,22 @@ function EditorInner() {
           ? "viewer"
           : scope
         : null;
-  const imageKind: SendKind | null = imageEdit?.kind === "pin" ? (imageEdit.scope === "default" ? "viewer" : imageEdit.scope) : null;
-  const focusKind = imageKind ?? (focusOn ? layerKind : null);
-  const FOCUS_NAME: Record<SendKind, string> = { viewer: "Message", member: "Member", verified: "Verified", moderator: "Moderator", owner: "Owner", superchat: "Super Chat", membership: "Membership", sticker: "Sticker" };
-  const focusLabel = layerKind ? `Fokus ${FOCUS_NAME[layerKind]}` : "Fokus bubble";
+  const imageKind: SendKind | null = activeImageEdit?.kind === "pin" ? pinKind(activeImageEdit.scope) : null;
+  // Layer pesan yang dipilih (di Layers, Roles, atau Elements) menggeser segmen; layer non-pesan menahan segmen terakhir.
+  const segment: SendKind = layerKind ?? pickedSegment;
+  if (layerKind && layerKind !== pickedSegment) setPickedSegment(layerKind);
+  const focusKind: SendKind = imageKind ?? segment;
+  const pickSegment = useCallback((kind: SendKind) => {
+    setPickedSegment(kind);
+    // Gambar di bubble hanya ada di pesan jenisnya, jadi pindah segmen mengakhiri pengaturannya.
+    setImageEdit((cur) => (cur?.kind === "pin" && pinKind(cur.scope) !== kind ? null : cur));
+    if (kind === "superchat" || kind === "membership" || kind === "sticker") setSelected(kind);
+    else {
+      setScope(kind === "viewer" ? "default" : kind);
+      // Layer global (mis. Animation) tidak ikut berpindah; hanya layer kartu khusus yang kembali ke bubble.
+      setSelected((cur) => (cur === "superchat" || cur === "membership" || cur === "sticker" ? "bubble" : cur));
+    }
+  }, []);
 
   // Mode geser bagian langsung di preview. Hanya berlaku untuk layout Free.
   const [dragMode, setDragMode] = useState(false);
@@ -251,7 +276,9 @@ function EditorInner() {
         const key = part as GridPart;
         const cur = d.message.free.parts[key];
         if (!cur) return d;
-        const next = { ...cur, x: clamp(cur.x + dx, -60, 600), y: clamp(cur.y + dy, -40, 300) };
+        // Geseran datang dalam piksel canvas, koordinat bagian dalam piksel desain.
+        const k = d.row.autoScale ? d.row.refWidth / d.canvas.width : 1;
+        const next = { ...cur, x: clamp(cur.x + dx * k, -60, 600), y: clamp(cur.y + dy * k, -40, 300) };
         return { ...d, message: { ...d.message, free: { ...d.message.free, parts: { ...d.message.free.parts, [key]: next } } } };
       }, `free.${part}.drag`);
     },
@@ -293,7 +320,7 @@ function EditorInner() {
       {tourOpen ? <EditorTour onClose={() => setTourOpen(false)} /> : null}
       <header className="flex flex-wrap items-center gap-2 py-3">
         <div className="flex items-center gap-1">
-          <Link href="/" aria-label="Lazycustom Livechat, ke halaman utama" className="inline-flex h-11 items-center rounded-field">
+          <Link href="/" aria-label="CSS LAZY, ke halaman utama" className="inline-flex h-11 items-center rounded-field">
             <Logo compact />
           </Link>
           <a href="#export" className="hidden h-11 items-center rounded-field px-3 text-sm font-semibold text-ink-2 transition hover:text-accent md:inline-flex">
@@ -341,19 +368,22 @@ function EditorInner() {
         <div data-tour="preview" className="order-1 sticky top-0 z-20 -mx-3 border-b border-line bg-bg px-3 pb-2.5 pt-2 sm:-mx-5 sm:px-5 xl:order-2 xl:top-4 xl:mx-0 xl:self-start xl:border-0 xl:bg-transparent xl:p-0">
           <Stage
             css={css}
+            canvas={design.canvas}
+            align={design.row.align}
+            textPx={((design.fontSize * design.text.size) / 100) * (design.row.autoScale ? design.canvas.width / design.row.refWidth : 1)}
+            onCanvas={editCanvas}
+            onPosition={edit}
             selected={selected}
             onSelect={selectLayer}
             scaleRef={design.row.autoScale ? design.row.refWidth : 0}
             focusKind={focusKind}
-            focusOn={focusOn}
-            onFocusToggle={layerKind ? () => setFocusOn((v) => !v) : undefined}
-            focusLabel={focusLabel}
+            segment={segment}
+            onSegment={pickSegment}
             imageTarget={imageTarget}
             onImageSet={onImageSet}
             onImageDone={canvas.stopImageEdit}
             freeDrag={freeDrag}
             onMovePart={movePart}
-            frameClassName="h-[22dvh] min-h-[150px] sm:h-[32dvh] xl:h-[min(66dvh,620px)]"
           />
         </div>
 
@@ -401,7 +431,7 @@ function EditorInner() {
       </CanvasContext.Provider>
 
       <div className="panel mt-10 p-4 sm:p-7">
-        <ExportPanel css={css} codeRef={codeRef} copyState={copyState} onCopy={copyCss} />
+        <ExportPanel css={css} codeRef={codeRef} copyState={copyState} onCopy={copyCss} canvas={design.canvas} />
       </div>
     </div>
   );

@@ -233,6 +233,7 @@ function LayerFields({ design: d, layer, edit, dragMode, onDragMode }: Required<
               value={d.row.align}
               options={[
                 { value: "left", label: "Left" },
+                { value: "center", label: "Center" },
                 { value: "right", label: "Right" },
               ]}
               onChange={(align) => edit((x) => ({ ...x, row: { ...x.row, align } }))}
@@ -240,7 +241,7 @@ function LayerFields({ design: d, layer, edit, dragMode, onDragMode }: Required<
           </Section>
           <Section title="Spacing and width">
             <SliderField label="Message gap" value={d.row.gap} min={0} max={48} unit="px" onChange={(gap) => edit((x) => ({ ...x, row: { ...x.row, gap } }), "row.gap")} />
-            <SliderField label="Max bubble width" value={d.row.maxWidth} min={50} max={100} unit="%" onChange={(maxWidth) => edit((x) => ({ ...x, row: { ...x.row, maxWidth } }), "row.maxWidth")} />
+            <SliderField label="Max bubble width" value={d.row.maxWidth} min={40} max={100} unit="%" onChange={(maxWidth) => edit((x) => ({ ...x, row: { ...x.row, maxWidth } }), "row.maxWidth")} />
             <ToggleField
               label="Auto scale with panel width"
               hint="Teks, avatar, dan bubble ikut membesar atau mengecil saat lebar Browser Source di OBS diubah."
@@ -255,10 +256,12 @@ function LayerFields({ design: d, layer, edit, dragMode, onDragMode }: Required<
                 max={1200}
                 step={10}
                 unit="px"
-                hint="Isi lebar Browser Source di OBS dengan angka ini agar ukurannya persis seperti preview. Lebih lebar atau lebih sempit akan diskalakan."
+                hint="Angka px di desain dihitung pada lebar ini. Chat ikut membesar atau mengecil mengikuti lebar Browser Source."
                 onChange={(refWidth) => edit((x) => ({ ...x, row: { ...x.row, refWidth } }), "row.refWidth")}
               />
-            ) : null}
+            ) : (
+              <p className="text-sm text-ink-2">autoScale mati: ukuran px tidak ikut canvas</p>
+            )}
           </Section>
           {d.message.layout === "grid" || d.message.layout === "free" ? (
             <BubbleLayoutEditor design={d} edit={edit} dragMode={dragMode} onDragMode={onDragMode} />

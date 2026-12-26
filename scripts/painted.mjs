@@ -29,6 +29,9 @@ for (const slot of ["hero", "templates", "roles", "obs", "closing"]) {
 // Tiga tokoh bertransparansi: margin transparan dipangkas (sisakan ~2%), lalu lebar 640; alpha dijaga tinggi supaya tepi tidak berhalo.
 // Ukuran hasilnya dicatat di lib/painted.ts (CHAR_SIZE) dan dijaga tests/landing-painted.test.tsx.
 fs.mkdirSync(path.join(out, "chars"), { recursive: true });
+// Pecahan tinggi tokoh yang dipertahankan dari atas: Yeet badan penuh, moderator setengah badan, owner bust (kepala sampai dada).
+// Potongan memudar di ~16% terbawah supaya tidak ada garis potong keras.
+const KEEP = { yeet: 1, moderator: 0.62, owner: 0.4 };
 for (const who of ["yeet", "moderator", "owner"]) {
   const from = path.join(src, `${who}.png`);
   if (!fs.existsSync(from)) continue;
@@ -38,9 +41,16 @@ for (const who of ["yeet", "moderator", "owner"]) {
   const pad = Math.round(0.02 * Math.max(x1 - x0, y1 - y0));
   const left = Math.max(0, x0 - pad), top = Math.max(0, y0 - pad);
   const box = { left, top, width: Math.min(info.width, x1 + pad + 1) - left, height: Math.min(info.height, y1 + pad + 1) - top };
+  box.height = Math.round(box.height * KEEP[who]);
+  let cut = sharp(from).extract(box);
+  if (KEEP[who] < 1) {
+    const fade = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${box.width}" height="${box.height}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0.84" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`);
+    cut = sharp(await cut.png().toBuffer()).composite([{ input: fade, blend: "dest-in" }]);
+  }
+  const cutPng = await cut.png().toBuffer();
   let buf, meta;
   for (let q = 82; ; q -= 4) {
-    buf = await sharp(from).extract(box).resize({ width: 640, withoutEnlargement: true }).webp({ quality: q, alphaQuality: 100, smartSubsample: true }).toBuffer();
+    buf = await sharp(cutPng).resize({ width: 640, withoutEnlargement: true }).webp({ quality: q, alphaQuality: 100, smartSubsample: true }).toBuffer();
     if (buf.length <= 100 * 1024 || q <= 60) break;
   }
   meta = await sharp(buf).metadata();

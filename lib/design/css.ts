@@ -28,6 +28,7 @@ export const SEL = {
   ticker: "yt-live-chat-ticker-renderer",
   chip: "yt-live-chat-author-chip",
   badge: "yt-live-chat-author-badge-renderer",
+  list: "yt-live-chat-item-list-renderer",
 } as const;
 
 /**
@@ -517,14 +518,15 @@ function panelImageRules(images: PanelImage[]): string[] {
 
 function rowDirection(d: Design): { direction: string; justify: string; alignItems: string } {
   const right = d.row.align === "right";
+  const center = d.row.align === "center";
   const pos = d.row.avatarPosition;
   if (pos === "top") {
-    return { direction: "column", justify: "flex-start", alignItems: right ? "flex-end" : "flex-start" };
+    return { direction: "column", justify: "flex-start", alignItems: center ? "center" : right ? "flex-end" : "flex-start" };
   }
   if (pos === "right") {
-    return { direction: "row-reverse", justify: right ? "flex-start" : "flex-end", alignItems: "flex-start" };
+    return { direction: "row-reverse", justify: center ? "center" : right ? "flex-start" : "flex-end", alignItems: "flex-start" };
   }
-  return { direction: "row", justify: right ? "flex-end" : "flex-start", alignItems: "flex-start" };
+  return { direction: "row", justify: center ? "center" : right ? "flex-end" : "flex-start", alignItems: "flex-start" };
 }
 
 function avatarMargin(pos: Design["row"]["avatarPosition"]): string {
@@ -600,6 +602,12 @@ function cardCss(kind: CardKind, root: string, c: Card, d: Design): string[] {
     ]),
   );
 
+  // Desain potret bawah kiri/kanan yang sudah beredar tetap memakai kartu selebar canvas, supaya CSS-nya tidak berubah.
+  const inColumn = d.canvas.preset !== "portrait" || d.canvas.vertical !== "bottom" || d.row.align === "center";
+  const column: Decl[] = inColumn
+    ? [["margin", d.row.align === "center" ? "0 auto" : d.row.align === "right" ? "0 0 0 auto" : "0 auto 0 0"], ["max-width", `${d.row.maxWidth}%`]]
+    : [["margin", "0"]];
+
   const pad = `${Math.max(2, Math.round(s.padding * 0.6))}px ${s.padding}px`;
   out.push(
     rule(`${root} #card`, [
@@ -607,7 +615,7 @@ function cardCss(kind: CardKind, root: string, c: Card, d: Design): string[] {
       ["isolation", "isolate"],
       ["overflow", "hidden"],
       ["box-sizing", "border-box"],
-      ["margin", "0"],
+      ...column,
       ...surfaceDecls(s, { fillImageOverride: bodyOverride }).filter(([prop]) => prop !== "padding"),
       // Header dan isi kartu membawa padding sendiri. Sticker tidak punya keduanya, jadi kartunya yang berpadding.
       ["padding", kind === "sticker" ? pad : "0"],
@@ -719,7 +727,7 @@ export function generateCss(d: Design): string {
   const imp = fontImport(d.font);
   const M = SEL.text;
 
-  out.push("/* Lazycustom Livechat: tempel di OBS, Browser Source, kolom Custom CSS */");
+  out.push("/* CSS LAZY: tempel di OBS, Browser Source, kolom Custom CSS */");
   // @import harus jadi aturan pertama di stylesheet.
   if (imp) out.push(imp);
 
@@ -792,7 +800,7 @@ export function generateCss(d: Design): string {
     ["flex-direction", "row"],
     ["flex-wrap", "wrap"],
     ["align-items", "baseline"],
-    ["justify-content", d.row.align === "right" ? "flex-end" : "flex-start"],
+    ["justify-content", d.row.align === "center" ? "center" : d.row.align === "right" ? "flex-end" : "flex-start"],
     ["column-gap", "0"],
     ["row-gap", "0.1em"],
     ["min-width", "0"],
@@ -803,7 +811,7 @@ export function generateCss(d: Design): string {
     ["margin", "0"],
     ["position", "relative"],
     ["isolation", "isolate"],
-    ["text-align", d.row.align === "right" ? "right" : "left"],
+    ["text-align", d.row.align],
   ];
   const visibleSurface: Surface = b.show
     ? b
@@ -1015,6 +1023,12 @@ export function generateCss(d: Design): string {
   // Setelah fx: aturan ini harus menang atas padding bubble per peran dan kerangka grid.
   out.push(...bubbleTiltCss(d), ...nameTabCss(d));
 
+  // shortcut: belum diverifikasi terhadap DOM YouTube asli, jika tidak jalan di OBS buang kontrol vertikal
+  if (d.canvas.vertical !== "bottom") {
+    const jc = d.canvas.vertical === "top" ? "flex-start" : "center";
+    out.push("/* Posisi vertikal */\n" + rule(SEL.list, [["justify-content", jc]]));
+  }
+
   const css = out.join("\n\n") + "\n";
   return d.row.autoScale ? scaleLengths(css, d.row.refWidth) : css;
 }
@@ -1161,6 +1175,13 @@ function nameBarCss(d: Design): string[] {
       ["line-height", "1.6"],
       ["border-radius", `${outer}px 0 0 0`],
     ]),
+    // line-height menengahkan kotak font, bukan hurufnya. Di sini tinggi huruf besar yang ditengahkan, tinggi bar tetap 1.6em.
+    // shortcut: Chromium di bawah 133 (mungkin CEF di OBS) melewati blok ini dan memakai line-height saja, meleset sekitar 0.6px.
+    `@supports (text-box: trim-both cap alphabetic) {\n${rule(`${M} #author-name`, [
+      ["text-box", "trim-both cap alphabetic"],
+      ["padding-top", "calc(0.8em - 0.5cap)"],
+      ["padding-bottom", "calc(0.8em - 0.5cap)"],
+    ])}\n}`,
   ];
   for (const role of roles) {
     parts.push(
@@ -1185,9 +1206,20 @@ function nameBarCss(d: Design): string[] {
         ["border-radius", `0 ${outer}px 0 0`],
         ["overflow", "hidden"],
       ]),
-      rule(`${M} #before-content-buttons > *`, [["margin", "0"], ["align-self", "center"], ["flex", "none"]]),
+      // flex di kedua pembungkus: tanpa itu tombol duduk di garis dasar baris teks, turun dari tengah bar.
+      rule([`${M} #before-content-buttons > *`, `${M} #before-content-buttons button-view-model`], [["display", "flex"], ["margin", "0"], ["align-self", "center"], ["flex", "none"]]),
       // Tombol #1: isi putih, teks hitam/putih terbaca di atasnya (kontras tidak bergantung warna ungu bawaan).
-      rule([`${M} #before-content-buttons button`, `${M} #before-content-buttons .yt-spec-button-shape-next`], [["background", chipFill], ["color", chipText], ["border-radius", "0.2em"], ["font-weight", "700"]]),
+      rule([`${M} #before-content-buttons button`, `${M} #before-content-buttons .yt-spec-button-shape-next`], [
+        ["background", chipFill],
+        ["color", chipText],
+        ["border-radius", "0.2em"],
+        ["font-weight", "700"],
+        // Ukuran bawaan tombol berupa px tetap: diganti em supaya ikut skala seperti nama dan lencana lain.
+        ["height", "auto"],
+        ["padding", "0 0.55em"],
+        ["font-size", em((0.65 * d.nameStyle.size) / 100)],
+        ["line-height", "1.6"],
+      ]),
     );
   } else {
     parts.push(rule(`${M} #before-content-buttons`, [["display", "none"]]));

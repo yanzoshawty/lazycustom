@@ -1,6 +1,6 @@
 // Uji browser: gambar dan GIF (pin, bingkai avatar, panel), upload, jarak nominal, dan CSP.
 const { chromium } = require("playwright-core");
-const { T } = require("./templates");
+const { T, DEFAULT } = require("./templates");
 const path = require("path");
 const zlib = require("zlib");
 
@@ -49,18 +49,17 @@ function ok(name, cond, detail = "") {
   const layerBtn = (re) => p.locator('aside[aria-label^="Templates"]').getByRole("button", { name: re }).first();
   const code = () => p.locator("pre code").first().textContent();
   const pseudo = (sel, pe, prop) => fr.evaluate(([s, q, pr]) => { const el = document.querySelector(s); return el ? getComputedStyle(el, q)[pr] : "TIDAK ADA ELEMEN"; }, [sel, pe, prop]);
-  const pause = async () => { const b = p.getByRole("button", { name: "Pause", exact: true }); if (await b.isVisible()) await b.click(); };
-  await pause();
+  // Piksel canvas per piksel desain (lebar acuan 400).
+  const k = await fr.evaluate(() => innerWidth / 400);
 
   // ---------- bawaan ----------
   ok("bar Super Chat tersembunyi secara bawaan di preview", (await fr.evaluate(() => getComputedStyle(document.querySelector("yt-live-chat-ticker-renderer")).display)) === "none");
   ok("chip Rp20.000 tidak terlihat", !(await fr.locator("yt-live-chat-ticker-renderer span").isVisible()));
 
   // ---------- jarak nama dan nominal (Sticker) ----------
-  await p.getByRole("button", { name: "Kosongkan chat" }).click();
   await p.getByRole("button", { name: "Sticker", exact: true }).click();
   await p.waitForTimeout(300);
-  const gapOf = () => fr.evaluate(() => { const n = document.querySelector("yt-live-chat-paid-sticker-renderer #author-name").getBoundingClientRect(); const c = document.querySelector("yt-live-chat-paid-sticker-renderer #purchase-amount-chip").getBoundingClientRect(); return Math.round(c.left - n.right); });
+  const gapOf = () => fr.evaluate(() => { const n = document.querySelector("yt-live-chat-paid-sticker-renderer #author-name").getBoundingClientRect(); const c = document.querySelector("yt-live-chat-paid-sticker-renderer #purchase-amount-chip").getBoundingClientRect(); return Math.round((c.left - n.right) / (innerWidth / 400)); });
   const g8 = await gapOf();
   ok("nama dan chip nominal Sticker tidak lagi menempel (jarak bawaan >= 6px)", g8 >= 6, g8);
   await p.getByRole("tab", { name: "Layers" }).click();
@@ -99,14 +98,15 @@ function ok(name, cond, detail = "") {
   await layerBtn(/^Avatar/).click();
   await props.locator('input[type="file"]').first().setInputFiles(FX("frame.png"));
   await p.waitForTimeout(500);
-  await p.getByRole("button", { name: "Kosongkan chat" }).click();
-  await p.getByRole("button", { name: "Message", exact: true }).click();
+  // Canvas hanya memuat satu pesan: periksa Super Chat dulu, lalu pesan biasa.
   await p.getByRole("button", { name: "Super Chat", exact: true }).click();
+  await p.waitForTimeout(400);
+  const afc = await pseudo("yt-live-chat-paid-message-renderer #author-photo", "::after", "backgroundImage");
+  ok("bingkai avatar dirender di avatar kartu Super Chat", /data:image\/png/.test(afc), afc.slice(0, 60));
+  await p.getByRole("button", { name: "Message", exact: true }).click();
   await p.waitForTimeout(400);
   const af = await pseudo("yt-live-chat-text-message-renderer #author-photo", "::after", "backgroundImage");
   ok("bingkai avatar dirender di ::after avatar pesan", /data:image\/png/.test(af), af.slice(0, 60));
-  const afc = await pseudo("yt-live-chat-paid-message-renderer #author-photo", "::after", "backgroundImage");
-  ok("bingkai avatar juga dirender di avatar kartu Super Chat", /data:image\/png/.test(afc), afc.slice(0, 60));
   const box = await fr.evaluate(() => { const h = document.querySelector("yt-live-chat-text-message-renderer #author-photo"); const w = h.getBoundingClientRect().width; const a = getComputedStyle(h, "::after"); return { host: Math.round(w), frame: Math.round(parseFloat(a.width)) }; });
   ok("bingkai 130% lebih besar dari foto dan tidak terpotong (overflow visible)", box.frame > box.host && (await fr.evaluate(() => getComputedStyle(document.querySelector("yt-live-chat-text-message-renderer #author-photo")).overflow)) === "visible", JSON.stringify(box));
 
@@ -124,7 +124,8 @@ function ok(name, cond, detail = "") {
   ok("dua image pin bertumpuk sebagai lapisan background bubble", (bubbleBg.match(/url\("data:image/g) || []).length === 2, bubbleBg.slice(0, 120));
   const bubbleSize = await fr.evaluate(() => getComputedStyle(document.querySelector("yt-live-chat-text-message-renderer #content")).backgroundSize);
   // Chrome lama menyerialkan "32px auto" sebagai "32px", Chrome baru apa adanya: dua pin selebar 32px lalu satu lapisan fill.
-  ok("ukuran dua pin diterapkan (lebar 32px, tinggi mengikuti proporsi)", /^32px( auto)?, 32px( auto)?, auto$/.test(bubbleSize), bubbleSize);
+  const pinW = [...bubbleSize.matchAll(/([\d.]+)px/g)].map((m) => Math.round(Number(m[1]) / k));
+  ok("ukuran dua pin diterapkan (lebar 32px desain, tinggi mengikuti proporsi)", /^[\d.]+px( auto)?, [\d.]+px( auto)?, auto$/.test(bubbleSize) && pinW.join() === "32,32", bubbleSize);
 
   // ---------- keamanan upload ----------
   const badInput = props.locator('input[type="file"]').first();
@@ -179,14 +180,15 @@ function ok(name, cond, detail = "") {
 
   // ---------- desain baru dari template ----------
   await p.getByRole("tab", { name: "Templates" }).click();
-  await p.getByRole("button", { name: `Buat desain baru dari template ${T.terminal.name}` }).click();
+  await p.getByRole("button", { name: `Buat desain baru dari template ${T["balon-hutan"].name}` }).click();
   await p.waitForTimeout(400);
-  ok("Buat desain baru dari template: desain baru aktif tanpa gambar unggahan", (await p.inputValue("#design-name")) === "New design" && !/disingkat/.test(await p.locator("pre code").first().textContent()) && (await p.locator("pre code").first().textContent()).includes("family=JetBrains+Mono"));
+  ok("Buat desain baru dari template: desain baru aktif tanpa gambar unggahan", (await p.inputValue("#design-name")) === "New design" && !/disingkat/.test(await p.locator("pre code").first().textContent()) && (await p.locator("pre code").first().textContent()).includes("family=Nunito"));
   await p.getByRole("tab", { name: "Designs" }).click();
   await p.getByRole("button", { name: "New", exact: true }).click();
   await p.waitForTimeout(300);
   await p.getByRole("tab", { name: "Templates" }).click();
-  ok(`New membuat desain kosong (${T.plain.name}, tanpa bubble)`, !/box-shadow: 0 0 18px/.test(await p.locator("pre code").first().textContent()) && (await p.getByRole("button", { name: `Pakai template ${T.plain.name}` }).getAttribute("aria-pressed")) === "true");
+  // New membuat desain kosong (template lama Polos, tersembunyi dari galeri): tidak ada kartu galeri yang aktif.
+  ok("New membuat desain kosong: tidak ada template galeri yang aktif", (await p.locator('button[aria-label^="Pakai template"][aria-pressed="true"]').count()) === 0 && (await p.inputValue("#design-name")).startsWith("New design"));
   ok("tidak ada pelanggaran CSP sepanjang sesi", csp.length === 0, csp.join(" | "));
 
   await p.screenshot({ path: "/home/claude/lazycustom/shots/img-final.png" }).catch(() => {});

@@ -32,12 +32,12 @@ export function Closing() {
   return (
     <section ref={root} aria-labelledby="closing-title" className="relative isolate border-t border-line">
       <Painted slot="closing" />
-      <PaintedCharacter who="owner" className="bottom-0 right-4 h-[50vw] sm:right-[8%] sm:h-[340px] lg:h-[min(62vh,600px)]" />
+      <PaintedCharacter who="owner" className="bottom-0 right-4 h-[44vw] sm:right-[8%] sm:h-[250px] lg:h-[min(46vh,420px)]" />
       <div className="mx-auto max-w-7xl px-4 py-24 sm:px-6 md:py-36">
         <div className="grid justify-items-start gap-10">
           <h2
             id="closing-title"
-            className="relative z-10 max-w-[14ch] font-head text-display font-semibold text-balance text-ink"
+            className="relative z-10 max-w-[14ch] font-title text-display font-semibold text-balance text-ink"
           >
             <span className="closing-line block pb-[0.08em]">Mulai dari template,</span>{" "}
             <span className="closing-line block pb-[0.08em]">

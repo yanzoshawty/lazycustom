@@ -19,10 +19,10 @@ describe("preview landing tanpa Google Fonts", () => {
     expect(css).toMatch(/^@font-face \{\n  font-family: "DM Sans";\n  src: url\("data:font\/woff2;base64,AAAA"\)/);
   });
 
-  it("landingFace mencari @font-face /hanken/i: nama const next/font di app/page.tsx (asal nama keluarga) tetap memuat 'hanken'", () => {
-    const page = readFileSync(resolve(__dirname, "../app/page.tsx"), "utf8");
+  it("landingFace mencari @font-face /hanken/i: nama const next/font di app/layout.tsx (asal nama keluarga) tetap memuat 'hanken'", () => {
+    const page = readFileSync(resolve(__dirname, "../app/layout.tsx"), "utf8");
     const m = page.match(/const\s+(\w+)\s*=\s*localFont\(\{\s*src:\s*"[^"]*hanken-grotesk[^"]*"/);
-    expect(m, "Hanken dimuat lewat localFont di app/page.tsx").not.toBeNull();
+    expect(m, "Hanken dimuat lewat localFont di app/layout.tsx").not.toBeNull();
     // next/font memberi nama keluarga dari nama variabel; ganti nama const = preview landing diam-diam kembali ke font cadangan.
     expect(m![1]).toMatch(/hanken/i);
   });
@@ -32,6 +32,7 @@ describe("preview landing tanpa Google Fonts", () => {
     await waitFor(() => expect(container.querySelector("iframe")).not.toBeNull());
     const doc = container.querySelector("iframe")!.getAttribute("srcdoc")!;
     expect(doc).toContain("yt-live-chat");
+    expect(doc, "chat di landing tetap mengalir, bukan satu pesan seperti di editor").toContain('"sim":true');
     expect(doc).not.toMatch(/fonts\.googleapis\.com|fonts\.gstatic\.com/);
   });
 });

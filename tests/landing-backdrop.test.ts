@@ -48,7 +48,7 @@ describe("papan catur transparan", () => {
 
   it("dipakai panggung editor dan bingkai OBS landing lewat kelas obs-grid", () => {
     expect(read("app/globals.css")).toMatch(/\.obs-grid \{[^}]*url\("\/checker-tile\.png"\)[^}]*background-repeat: repeat/);
-    expect(read("components/Stage.tsx")).toContain("obs-grid");
+    expect(read("components/CanvasFrame.tsx")).toContain("obs-grid");
     expect(read("components/landing/ObsFrame.tsx")).toContain("obs-grid");
     expect(read("components/landing/ObsFrame.tsx")).not.toMatch(/linear-gradient/);
     expect(read("components/landing/LivePreview.tsx")).not.toMatch(/backgroundColor|BACKDROP/);

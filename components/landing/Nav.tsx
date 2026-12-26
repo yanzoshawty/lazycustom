@@ -36,8 +36,8 @@ export function Nav() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-bg">
       <nav ref={root} aria-label="Navigasi utama" className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6">
-        <Link href="/" aria-label="Lazycustom Livechat, halaman utama" className="mr-auto inline-flex h-11 items-center rounded-field">
-          <Logo short />
+        <Link href="/" aria-label="CSS LAZY, halaman utama" className="mr-auto inline-flex h-11 items-center rounded-field">
+          <Logo />
         </Link>
         {CHAPTERS.map((c) => (
           <a

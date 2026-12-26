@@ -51,7 +51,7 @@ export function Hero() {
           jadi tidak ada satu kata yatim di baris terakhir. */}
       <h1
         id="hero-title"
-        className="relative z-10 font-head text-display font-semibold text-balance text-ink"
+        className="relative z-10 font-title text-display font-semibold text-balance text-ink"
       >
         <span className={W}>Chat</span> <span className={W}>live</span> <span className={W}>YouTube</span>{" "}
         <span className={W}>yang</span> <span className={W}>terasa</span>{" "}
@@ -84,21 +84,22 @@ export function Hero() {
 
         {/* Asimetris: kolom teks sempit (4 dari 12), bingkai lebar yang menembus tepi kanan kontainer sampai tepi layar,
             jadi produk memotong grid dan bukan kolom kembar di sebelah teks. */}
-        <figure className="hero-frame relative grid gap-3 lg:col-span-8 lg:self-start lg:-mr-[max(1.5rem,calc((100vw-80rem)/2+1.5rem))]">
+        <figure className="hero-frame relative mx-auto grid w-[min(100%,calc(var(--frame-h)*9/16))] gap-3 [--frame-h:min(66dvh,640px)] lg:col-span-8 lg:mx-0 lg:justify-self-end lg:self-start">
           <ObsFrame label="Browser Source: chat YouTube">
-            <div className="aspect-[4/5] sm:aspect-[16/10]">
+            <div className="absolute inset-0">
               <ProductShot
                 name="hero"
                 priority
-                // Lebar nyata: 90% bingkai di ponsel, 52% bingkai (sekitar 36vw di lg) di layar lebar.
-                sizes="(min-width: 1024px) 36vw, (min-width: 640px) 52vw, 90vw"
+                // Lebar nyata: 92% bingkai potret (maksimal sekitar 360 px).
+                sizes="(min-width: 1024px) 380px, 90vw"
                 alt="Simulasi chat live YouTube dengan template Tab Nama: nama tiap pengirim tampil sebagai tab biru di atas bubble biru gelap. Tab viewer biru muda, tab member lebih pucat, tab moderator biru lebih tua, lalu kartu Super Chat Rp50.000 berheader biru muda"
-                className="hero-shot absolute bottom-[3%] right-[5%] h-auto w-[90%] sm:w-[52%]"
+                className="hero-shot absolute bottom-[3%] left-[4%] h-auto w-[92%]"
               />
             </div>
           </ObsFrame>
-          {/* lg ke atas: berdiri di tepi atas jendela OBS, di kanan judul, jadi terlihat utuh di layar pertama dan tidak di atas kotak-kotak. */}
-          <PaintedCharacter who="yeet" className="max-lg:hidden bottom-[calc(100%-4px)] right-[5%] h-[min(32vh,330px)]" />
+          {/* lg ke atas: berdiri di kiri bingkai OBS, di area lukisan yang kosong. Di atas bingkai ia kini menimpa judul
+              (bingkai potret lebih sempit, jadi karakter naik ke baris judul). */}
+          <PaintedCharacter who="yeet" className="max-lg:hidden bottom-[6%] right-[calc(100%+16px)] h-[min(44vh,430px)]" />
           <figcaption className="text-sm text-ink-3">Template Tab Nama: warna tab berganti per peran. Ditangkap dari simulator chat yang sama dengan editor.</figcaption>
         </figure>
       </div>

@@ -1,5 +1,6 @@
 const { chromium } = require("playwright-core");
 const { T, DEFAULT } = require("./templates");
+const { view, screenRect, screenCenter } = require("./preview");
 const fs = require("fs");
 const BASE = process.env.BASE_URL || "http://localhost:3100/";
 const results = [];
@@ -26,65 +27,96 @@ function ok(name, cond, detail = "") {
   const props = (p) => p.locator('aside[aria-label="Properties"]');
   const heading = async (p) => (await props(p).locator("h2").first().textContent()).trim();
   const cssText = (p) => p.locator("pre code").first().textContent();
-  // Jeda hanya bila sedang berjalan (Restart tidak mengubah status jeda).
-  const pause = async (p) => {
-    const b = p.getByRole("button", { name: "Pause", exact: true });
-    if (await b.isVisible()) await b.click();
-  };
 
-  // ---------- 1. Muat halaman dan simulasi berjalan ----------
-  let { ctx, p } = await newPage();
+  // ---------- 1. Muat halaman: satu pesan diam, tanpa simulasi ----------
+  let { ctx, p } = await newPage({ permissions: ["clipboard-read", "clipboard-write"] });
   await p.goto(BASE, { waitUntil: "load" });
   await p.waitForTimeout(600);
   let fr = await frameOf(p);
-  ok(`halaman tampil dengan judul dan template default ${DEFAULT.name}`, (await p.title()).includes("Lazycustom Livechat") && (await p.inputValue("#design-name")) === DEFAULT.name);
+  ok(`halaman tampil dengan judul dan template default ${DEFAULT.name}`, (await p.title()).includes("CSS LAZY") && (await p.inputValue("#design-name")) === DEFAULT.name);
   const count = () => fr.evaluate(() => window.__lc.count());
+  const lastText = () => fr.evaluate(() => document.getElementById("items").lastElementChild.textContent);
+  ok("canvas memuat tepat satu pesan", (await count()) === 1, await count());
+  ok("pesan awal dari segmen Message", (await fr.locator("yt-live-chat-text-message-renderer:not([author-type])").count()) === 1);
+  const textBefore = await lastText();
   await p.waitForTimeout(3500);
-  const c1 = await count();
-  ok("simulator memuat pesan otomatis", c1 >= 2, c1);
-  const kinds = new Set();
-  for (let i = 0; i < 14; i++) {
-    kinds.add(await fr.evaluate(() => document.getElementById("items").lastElementChild.tagName.toLowerCase()));
-    await p.waitForTimeout(700);
-  }
-  ok("simulator menampilkan beberapa jenis pesan seiring waktu", kinds.size >= 2, [...kinds].join(","));
+  ok("pesan diam: tidak ada pesan baru yang datang sendiri", (await count()) === 1 && (await lastText()) === textBefore, `${await count()} pesan`);
+  await fr.evaluate(() => { document.getElementById("items").lastElementChild.dataset.lama = "1"; });
+  await p.getByRole("button", { name: "Ulangi masuk", exact: true }).click();
+  await p.waitForTimeout(300);
+  ok("Ulangi masuk mengganti pesan dengan yang baru, tetap satu", (await count()) === 1 && (await fr.locator("[data-lama]").count()) === 0);
 
-  await pause(p);
-  const lastBefore = await fr.evaluate(() => document.getElementById("items").lastElementChild.textContent);
-  await p.waitForTimeout(2200);
-  const lastAfter = await fr.evaluate(() => document.getElementById("items").lastElementChild.textContent);
-  ok("Pause menghentikan pesan baru", lastBefore === lastAfter);
-  ok("tombol jadi Play saat dijeda", await p.getByRole("button", { name: "Play", exact: true }).isVisible());
-  await p.getByRole("button", { name: "Play", exact: true }).click();
-  await p.waitForTimeout(2600);
-  const lastResumed = await fr.evaluate(() => document.getElementById("items").lastElementChild.textContent);
-  ok("Play melanjutkan pesan baru", lastResumed !== lastAfter);
-
-  await pause(p);
-  for (const [label, sel] of [["Super Chat", "yt-live-chat-paid-message-renderer"], ["Membership", "yt-live-chat-membership-item-renderer"], ["Sticker", "yt-live-chat-paid-sticker-renderer"]]) {
+  for (const [label, sel] of [["Super Chat", "yt-live-chat-paid-message-renderer"], ["Membership", "yt-live-chat-membership-item-renderer"], ["Sticker", "yt-live-chat-paid-sticker-renderer"], ["Owner", 'yt-live-chat-text-message-renderer[author-type="owner"]']]) {
     await p.getByRole("button", { name: label, exact: true }).click();
     await p.waitForTimeout(250);
-    ok(`tombol Send ${label} menambah kartu`, (await fr.locator(sel).count()) >= 1);
+    ok(`segmen ${label} menampilkan satu pesan jenisnya`, (await fr.locator(sel).count()) === 1 && (await count()) === 1, await count());
   }
-  await p.getByRole("button", { name: "Message", exact: true }).click();
-  await p.getByRole("button", { name: "Owner", exact: true }).click();
-  await p.waitForTimeout(250);
-  ok("Send Owner memakai author-type owner", (await fr.locator('yt-live-chat-text-message-renderer[author-type="owner"]').count()) >= 1);
-  await p.getByRole("button", { name: "Mulai ulang simulasi" }).click();
-  await p.waitForTimeout(1500);
-  ok("Restart mengosongkan lalu memulai ulang", (await count()) <= 5);
-  await p.getByRole("button", { name: "Kosongkan chat" }).click();
-  await p.waitForTimeout(200);
-  ok("Clear mengosongkan chat", (await count()) === 0);
+
+  // ---------- Ukuran canvas: Lanskap ----------
+  const frameSize = () => p.locator('iframe[title^="Preview chat"]').evaluate((f) => `${f.offsetWidth}x${f.offsetHeight}`); // ukuran tata letak, tidak terpengaruh skala
+  const canvasBtn = p.getByRole("button", { name: "Canvas", exact: true });
+  ok("canvas bawaan Potret 1080x1920", (await frameSize()) === "1080x1920", await frameSize());
+  await canvasBtn.click();
+  try {
+    await p.getByRole("radio", { name: "Lanskap", exact: true }).check({ force: true });
+    await p.waitForTimeout(300);
+    ok("Lanskap: iframe preview berukuran 1920x1080", (await frameSize()) === "1920x1080", await frameSize());
+    await p.getByRole("button", { name: /Copy CSS/ }).first().click();
+    await p.waitForTimeout(250);
+    ok("Lanskap: CSS tersalin memuat max-width: 40%", (await p.evaluate(() => navigator.clipboard.readText())).includes("max-width: 40%"));
+    const fontPx = await fr.evaluate(() => parseFloat(getComputedStyle(document.querySelector("#message")).fontSize));
+    ok("Lanskap: huruf pesan paling besar 48 px canvas", fontPx <= 48, fontPx);
+
+    // Kartu mengikuti kolom bubble. Pesan dibuat panjang supaya bubble selebar kolomnya, lalu rect dihitung dalam px canvas.
+    await p.getByRole("button", { name: "Kanan bawah", exact: true }).click();
+    const v = await view(p);
+    const inCanvas = async (sel) => { const r = await screenRect(p, sel); return { x: (r.x - v.x) / v.s, w: r.w / v.s, h: r.h / v.s, b: (r.y + r.h - v.y) / v.s }; };
+    await fr.evaluate(() => { document.querySelector("#message").textContent = "pesan panjang ".repeat(30); });
+    await p.waitForTimeout(700);
+    const bubble = await inCanvas("yt-live-chat-text-message-renderer #content");
+    await p.getByRole("button", { name: "Super Chat", exact: true }).click();
+    await p.waitForTimeout(900);
+    const card = await inCanvas("yt-live-chat-paid-message-renderer #card");
+    ok("Lanskap kanan: x dan lebar kartu Super Chat sama dengan kolom bubble", Math.abs(card.x - bubble.x) <= 4 && Math.abs(card.w - bubble.w) <= 4, JSON.stringify({ bubble, card }));
+    console.log("     ukuran Lanskap:", JSON.stringify({ fontPx, bubble, card }));
+    await p.getByRole("button", { name: "Message", exact: true }).click();
+
+    // Posisi atas di /simulasi: pesan terbaru tetap utuh setelah daftar penuh.
+    for (const [cell, name] of [["Kanan atas", "Atas"], ["Kanan tengah", "Tengah"]]) {
+      await p.getByRole("button", { name: cell, exact: true }).click();
+      await p.getByRole("button", { name: /Copy CSS/ }).first().click();
+      await p.waitForTimeout(250);
+      const sim = await ctx.newPage();
+      await sim.setViewportSize({ width: 1920, height: 1080 });
+      await sim.goto(new URL("/simulasi?speed=fast", BASE).href);
+      await sim.addStyleTag({ content: await p.evaluate(() => navigator.clipboard.readText()) });
+      await sim.evaluate(() => {
+        window.__masuk = 0;
+        new MutationObserver((ms) => ms.forEach((m) => (window.__masuk += m.addedNodes.length))).observe(document.getElementById("items"), { childList: true });
+      });
+      await sim.waitForFunction(() => window.__masuk >= 20, null, { timeout: 40000 });
+      await sim.evaluate(() => window.__lc.pause());
+      await sim.waitForTimeout(900);
+      const r = await sim.evaluate(() => ({ bottom: document.getElementById("items").lastElementChild.getBoundingClientRect().bottom, top: document.getElementById("items").firstElementChild.getBoundingClientRect().top, tinggi: innerHeight, pesan: window.__lc.count() }));
+      ok(`/simulasi vertikal ${name}: pesan terbaru utuh setelah 20 pesan`, r.bottom <= r.tinggi && r.top >= 0, JSON.stringify(r));
+      console.log(`     /simulasi ${name}:`, JSON.stringify(r));
+      await sim.close();
+    }
+    await p.getByRole("button", { name: "Kiri bawah", exact: true }).click();
+  } finally {
+    await p.getByRole("radio", { name: "Potret", exact: true }).check({ force: true });
+    await canvasBtn.click();
+    await p.waitForTimeout(300);
+  }
+  ok("kembali ke Potret: iframe 1080x1920", (await frameSize()) === "1080x1920", await frameSize());
 
   // ---------- 2. Klik elemen di preview memilih layer ----------
-  await p.getByRole("button", { name: "Mulai ulang simulasi" }).click();
-  await p.waitForTimeout(1600);
-  await pause(p);
-  for (const kind of ["Member", "Super Chat", "Membership", "Sticker"]) await p.getByRole("button", { name: kind, exact: true }).click();
-  await p.waitForTimeout(300);
+  // Canvas hanya menampilkan segmen terpilih, jadi pindah ke segmen yang memuat elemennya dulu.
+  const segOf = { "Message text": "Member", Name: "Member", Avatar: "Member" };
   const pick = async (sel, expected, label) => {
-    await fr.locator(sel).last().click({ force: true, timeout: 5000 });
+    await p.getByRole("button", { name: segOf[expected] || expected, exact: true }).click();
+    await p.waitForTimeout(300);
+    await p.mouse.click(...(await screenCenter(p, sel)));
     await p.waitForTimeout(150);
     const h = await heading(p);
     ok(`klik ${label} memilih layer ${expected}`, h === expected, h);
@@ -96,9 +128,10 @@ function ok(name, cond, detail = "") {
   await pick("yt-live-chat-membership-item-renderer #header-subtext", "Membership", "kartu Membership");
   await pick("yt-live-chat-paid-sticker-renderer #sticker", "Sticker", "kartu Sticker");
   // area bubble: klik di tepi kiri dalam bubble (padding), bukan pada teks
-  const bub = fr.locator('yt-live-chat-text-message-renderer[author-type="member"] #content').last();
-  const bb = await bub.boundingBox();
-  await p.mouse.click(bb.x + 3, bb.y + bb.height / 2);
+  await p.getByRole("button", { name: "Member", exact: true }).click();
+  await p.waitForTimeout(300);
+  const bb = await screenRect(p, 'yt-live-chat-text-message-renderer[author-type="member"] #content');
+  await p.mouse.click(bb.x + 3, bb.y + bb.h / 2);
   await p.waitForTimeout(150);
   ok("klik padding bubble memilih layer Bubble", (await heading(p)) === "Bubble", await heading(p));
   // sorotan layer terpilih
@@ -130,26 +163,26 @@ function ok(name, cond, detail = "") {
 
   // ---------- 4. Template ----------
   await p.getByRole("tab", { name: "Templates" }).click();
-  await p.getByRole("button", { name: `Pakai template ${T.clock.name}` }).click();
+  await p.getByRole("button", { name: `Pakai template ${T["balon-krem"].name}` }).click();
   await p.waitForTimeout(400);
-  ok(`template ${T.clock.name} diterapkan (font Chakra+Petch)`, (await cssText(p)).includes("family=Chakra+Petch"));
+  ok(`template ${T["balon-krem"].name} diterapkan (font Fraunces)`, (await cssText(p)).includes("family=Fraunces"));
   ok("nama desain dipertahankan saat ganti template", (await p.inputValue("#design-name")) === DEFAULT.name);
-  ok("template aktif ditandai", await p.getByRole("button", { name: `Pakai template ${T.clock.name}` }).getAttribute("aria-pressed") === "true");
+  ok("template aktif ditandai", await p.getByRole("button", { name: `Pakai template ${T["balon-krem"].name}` }).getAttribute("aria-pressed") === "true");
   ok("perubahan warna teks hilang setelah template", !(await cssText(p)).includes("color: #FF0000"));
   await p.getByRole("button", { name: "Undo", exact: true }).click();
   await p.waitForTimeout(250);
   ok("Undo membatalkan pergantian template", (await cssText(p)).includes("color: #FF0000"));
 
   // ---------- 5. Layers: urutan bagian pesan ----------
-  await p.getByRole("button", { name: `Pakai template ${T.plain.name}` }).click();
+  await p.getByRole("button", { name: `Pakai template ${T["balon-arang"].name}` }).click();
   await p.getByRole("tab", { name: "Layers" }).click();
   const order = async () => p.locator('[aria-labelledby="parts-title"] ul > li').evaluateAll((els) => els.map((e) => e.textContent.replace(/^\s*\d+/, "").trim()));
   const before = await order();
-  ok("urutan awal: Timestamp, Name, Badges, Message text", before.join("|") === "Timestamp|Name|Badges|Message text", before.join("|"));
+  ok("urutan awal: Name, Badges, Timestamp, Message text", before.join("|") === "Name|Badges|Timestamp|Message text", before.join("|"));
   await p.getByRole("button", { name: "Pindahkan Message text ke atas" }).click();
   await p.waitForTimeout(300);
   const after = await order();
-  ok("tombol panah memindahkan bagian", after.join("|") === "Timestamp|Name|Message text|Badges", after.join("|"));
+  ok("tombol panah memindahkan bagian", after.join("|") === "Name|Badges|Message text|Timestamp", after.join("|"));
   ok("urutan baru masuk ke CSS (message order: 2)", /#message-container,[^{]*\{[^}]*order: 2 !important/.test(await cssText(p)));
   // drag & drop dengan mouse
   const handle = p.getByRole("button", { name: "Seret Timestamp untuk mengubah urutan" });
@@ -198,25 +231,52 @@ function ok(name, cond, detail = "") {
   // ---------- 3. Jendela: lencana dan #1 satu baris dengan nama, di dalam title bar ----------
   {
     const { ctx: c2, p: p2 } = await newPage();
-    await p2.goto(BASE + "?template=" + T.window.id, { waitUntil: "load" });
+    await p2.goto(BASE + "?template=" + "window", { waitUntil: "load" });
     await p2.waitForTimeout(600);
-    await pause(p2);
-    await p2.getByRole("button", { name: "Kosongkan chat" }).click();
-    for (const k of ["Moderator", "Owner"]) await p2.getByRole("button", { name: k, exact: true }).click();
+    // Jarak huruf besar nama ke tepi atas dan bawah title bar, dalam piksel desain (lebar canvas / 400).
+    for (const k of ["Message", "Member", "Moderator", "Owner"]) {
+      await p2.getByRole("button", { name: k, exact: true }).click();
+      await p2.waitForTimeout(400);
+      const m = await (await frameOf(p2)).evaluate(() => {
+        const k = innerWidth / 400;
+        const name = document.querySelector("#author-name"), bar = name.getBoundingClientRect(), cs = getComputedStyle(name);
+        const range = document.createRange();
+        range.selectNodeContents(name.firstChild);
+        const pen = document.createElement("canvas").getContext("2d");
+        pen.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const h = pen.measureText("H");
+        const baseline = range.getBoundingClientRect().top + h.fontBoundingBoxAscent;
+        const badge = document.querySelector("#before-content-buttons button, #chat-badges yt-live-chat-author-badge-renderer");
+        const b = badge && badge.getBoundingClientRect();
+        return {
+          width: innerWidth, top: (baseline - h.actualBoundingBoxAscent - bar.top) / k, bottom: (bar.bottom - baseline) / k,
+          badge: b && { off: ((b.top + b.bottom) / 2 - (bar.top + bar.bottom) / 2) / k, h: (b.bottom - b.top) / k },
+        };
+      });
+      ok(`Jendela ${k}: huruf nama di tengah title bar (selisih <= 1), jarak atas tidak lebih besar`, m.width === 1080 && Math.abs(m.top - m.bottom) <= 1 && m.top <= m.bottom, JSON.stringify(m));
+      if (k !== "Message") ok(`Jendela ${k}: lencana di sumbu tengah title bar dan ikut skala canvas`, m.badge && Math.abs(m.badge.off) <= 1 && m.badge.h >= 14, JSON.stringify(m));
+    }
+    for (const k of ["Moderator", "Owner"]) {
+    // Canvas hanya menampilkan segmen terpilih: ukur tiap peran bergantian.
+    await p2.getByRole("button", { name: k, exact: true }).click();
+    await p2.waitForTimeout(400);
     const f2 = await frameOf(p2);
     await f2.evaluate(() => document.querySelectorAll("yt-live-chat-text-message-renderer #author-name").forEach((n) => { n.firstChild.textContent = "NamaPanjangSekali_".repeat(6); }));
     await p2.waitForTimeout(300);
-    const rows = await f2.evaluate(() => [...document.querySelectorAll("yt-live-chat-text-message-renderer")].map((r) => {
-      const box = (q) => { const e = r.querySelector(q); const b = e && e.getBoundingClientRect(); return b && b.width > 0 ? { x: b.x, r: b.right, y: b.y, cy: b.y + b.height / 2, b: b.bottom } : null; };
-      const content = r.querySelector("#content").getBoundingClientRect();
-      const msg = r.querySelector("#message-container").getBoundingClientRect();
-      return { type: r.getAttribute("author-type"), name: box("#author-name"), badge: box("#chat-badges") || box("#before-content-buttons button"), content: { x: content.x, r: content.right, y: content.y }, msgTop: msg.y };
+    const rows = await f2.evaluate(() => [...document.querySelectorAll("yt-live-chat-text-message-renderer")].filter((r) => getComputedStyle(r).display !== "none").map((r) => {
+      const k = innerWidth / 400; // hasil dalam piksel desain, supaya batas di bawah tidak bergantung lebar canvas
+      const rect = (e) => { const b = e.getBoundingClientRect(); return { x: b.x / k, r: b.right / k, y: b.y / k, cy: (b.y + b.height / 2) / k, b: b.bottom / k, w: b.width }; };
+      const box = (q) => { const e = r.querySelector(q); const b = e && rect(e); return b && b.w > 0 ? b : null; };
+      const content = rect(r.querySelector("#content"));
+      const msg = rect(r.querySelector("#message-container"));
+      return { type: r.getAttribute("author-type"), name: box("#author-name"), badge: box("#chat-badges") || box("#before-content-buttons button"), content, msgTop: msg.y };
     }));
     for (const r of rows) {
       const lab = "Jendela " + r.type + ": ";
       ok(lab + "lencana satu baris dengan nama", r.name && r.badge && Math.abs(r.name.cy - r.badge.cy) < 4, JSON.stringify(r));
       ok(lab + "lencana tepat setelah nama (kanan nama), di dalam bubble", r.badge && r.badge.x >= r.name.r - 1 && r.badge.r <= r.content.r + 1, JSON.stringify(r));
       ok(lab + "nama dan lencana di title bar, di atas pesan", r.name && r.badge && r.name.b <= r.msgTop && r.badge.b <= r.msgTop && r.name.y <= r.content.y + 4, JSON.stringify(r));
+    }
     }
     await c2.close();
   }

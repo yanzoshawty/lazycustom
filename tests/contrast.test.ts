@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { demoDesign } from "@/components/landing/demo-design";
 import { contrastRatio, hexToRgb } from "@/lib/color";
 import { type Design, type Fill, type Surface } from "@/lib/design/model";
-import { TEMPLATES } from "@/lib/design/templates";
+import { LEGACY_TEMPLATES, TEMPLATES } from "@/lib/design/templates";
 
 const stops = (f: Fill) => (f.mode === "gradient" ? [f.color, f.color2] : [f.color]);
 const blend = (fg: string, bg: string, pct: number) => {
@@ -18,7 +18,7 @@ describe("kontras template chat", () => {
   const solid = TEMPLATES.filter(({ design: d }) => d.bubble.show && d.bubble.fill.mode !== "none" && d.bubble.fill.opacity >= 80);
 
   it("ada template dengan bubble pekat yang diuji", () => {
-    expect(solid.length).toBeGreaterThanOrEqual(8);
+    expect(solid.length).toBeGreaterThanOrEqual(5);
   });
 
   it.each(solid)("$id: teks pesan minimal 4.5 terhadap seluruh warna bubble", ({ design: d }) => {
@@ -114,7 +114,7 @@ function designColors(d: Design): string[] {
 
 describe("palet template", () => {
   const anchorsOf = (p: (typeof TEMPLATES)[number]["palette"]) =>
-    [p.bg, p.text, p.brand, p.accent].flatMap((c) => (c ? [hue(c)] : [])).filter((h): h is number => h !== null);
+    [p.bg, p.text, p.brand, p.accent, ...(p.roles ?? [])].flatMap((c) => (c ? [hue(c)] : [])).filter((h): h is number => h !== null);
   const offPalette = (colors: string[], anchors: number[]) =>
     colors.filter((c) => {
       const h = hue(c);
@@ -209,7 +209,7 @@ describe("peran terbedakan", () => {
   });
 
   it("Polos: nama tiap peran minimal 7:1 di atas latar palet", () => {
-    const t = TEMPLATES.find((x) => x.id === "plain")!;
+    const t = LEGACY_TEMPLATES.find((x) => x.id === "plain")!;
     for (const [role, c] of Object.entries(t.design.nameStyle.colors)) expect(contrastRatio(c!, t.palette.bg), role).toBeGreaterThanOrEqual(7);
   });
 });

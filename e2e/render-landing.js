@@ -8,8 +8,9 @@ const path = require("path");
 const BASE = process.env.BASE_URL || "http://localhost:3100/";
 const ROOT = path.join(__dirname, "..");
 const OUT = path.join(ROOT, "public", "landing");
-const MAX_W = 1280;
-const MAX_BYTES = 120 * 1024;
+// Lebar penuh hasil render 2x (840 css px jadi 1680): dikecilkan ke 1280 dan dikompres sampai kualitas 50 membuat teks chat pecah.
+const MAX_W = 1680;
+const MAX_BYTES = 220 * 1024;
 const SCALE = Number(process.env.SHOT_SCALE || 2);
 // Tanpa ini, iframe sandbox (origin buram) tergambar 1x di pojok saat deviceScaleFactor 2.
 const ISOLATION_OFF = ["--disable-features=IsolateSandboxedIframes,site-per-process", "--disable-site-isolation-trials"];
@@ -29,10 +30,10 @@ const pending = new Map();
 
 async function toWebp(png, name) {
   const base = sharp(png).resize({ width: MAX_W, withoutEnlargement: true });
-  for (const q of [80, 70, 60, 50]) {
+  for (const q of [88, 82, 76, 70]) {
     // smartSubsample: tanpa ini warna pucat (kertas krem) muncul pita vertikal tipis di tepi teks.
     const buf = await base.clone().webp({ quality: q, smartSubsample: true }).toBuffer();
-    if (buf.length < MAX_BYTES || q === 50) {
+    if (buf.length < MAX_BYTES || q === 70) {
       pending.set(name, buf);
       const m = await sharp(buf).metadata();
       return { src: `/landing/${name}.webp`, width: m.width, height: m.height, bytes: buf.length, q };
@@ -41,9 +42,6 @@ async function toWebp(png, name) {
 }
 
 const frameOf = async (loc) => (await loc.elementHandle()).contentFrame();
-// Penanda isi daftar pesan: berubah bila ada pesan baru (jumlah bisa dibatasi preview).
-const sig = async (loc) => (await frameOf(loc)).evaluate(() => { const i = document.getElementById("items"); return i ? i.children.length + "|" + (i.lastElementChild ? i.lastElementChild.textContent : "") : ""; });
-const waitChange = async (loc, before, step) => (await frameOf(loc)).waitForFunction((b) => { const i = document.getElementById("items"); return i && i.children.length + "|" + (i.lastElementChild ? i.lastElementChild.textContent : "") !== b; }, before, { timeout: 20000 }).catch((e) => { throw new Error(`tidak ada pesan baru (${step}): ${e.message.split("\n")[0]}`); });
 const waitMessages = async (loc, n, step = "") => (await frameOf(loc)).waitForFunction((min) => document.getElementById("items") && document.getElementById("items").children.length >= min, n, { timeout: 20000 }).catch((e) => { throw new Error(`menunggu ${n} pesan gagal (${step}): ${e.message.split("\n")[0]}`); });
 
 async function main() {
@@ -94,8 +92,8 @@ async function main() {
       while (items.children.length > 1 && items.getBoundingClientRect().height > list.clientHeight) items.removeChild(items.firstElementChild);
       return items.firstElementChild.getBoundingClientRect().top;
     });
-    // Semua latar halaman dilepas; omitBackground membuat sisa kanvas transparan.
-    await h.addStyleTag({ content: "*,html,body{background:transparent!important;box-shadow:none!important}" });
+    // Semua latar halaman dilepas, termasuk lukisan latar bab (kelas -z-10); omitBackground membuat sisa kanvas transparan.
+    await h.addStyleTag({ content: "*,html,body{background:transparent!important;box-shadow:none!important} .-z-10{display:none!important}" });
     await h.waitForTimeout(200);
     const fb = await hf.boundingBox();
     const cut = Math.max(0, top - 12);
@@ -104,7 +102,7 @@ async function main() {
     const bottoms = await (await frameOf(hf)).evaluate(() => [...document.getElementById("items").children].map((el) => el.getBoundingClientRect().bottom));
     const rows = bottoms.map((b) => +Math.min(1, (b - cut) / (fb.height - cut)).toFixed(3));
     // Penjaga: hero harus memuat keempat pesan dan wajar tingginya; kalau tidak, gagal keras dan berkas lama dibiarkan.
-    if (bottoms.length < 4 || rows.some((r) => !(r > 0)) || fb.height - cut < 400) throw new Error(`tangkapan hero tidak wajar (pesan ${bottoms.length}, tinggi ${Math.round(fb.height - cut)}px): berkas lama tidak diubah`);
+    if (bottoms.length < 4 || rows.some((r) => !(r > 0)) || fb.height - cut < 300) throw new Error(`tangkapan hero tidak wajar (pesan ${bottoms.length}, tinggi ${Math.round(fb.height - cut)}px): berkas lama tidak diubah`);
     log("hero", { ...(await toWebp(png, "hero")), rows });
     await h.close();
 
@@ -114,25 +112,16 @@ async function main() {
       const frame = p.locator('iframe[title^="Preview chat"]');
       await frame.waitFor();
       await waitMessages(frame, 1, "awal " + id);
-      await p.getByRole("button", { name: "Mulai ulang simulasi" }).click();
-      await p.getByRole("button", { name: "Kosongkan chat" }).click();
-      const pause = p.getByRole("button", { name: "Pause", exact: true });
-      await pause.waitFor({ state: "visible" });
-      await pause.click();
-      await p.getByRole("button", { name: "Play", exact: true }).waitFor();
-      // Pesan pembuka dari "Mulai ulang" dijadwalkan bertahap: tunggu semuanya keluar, lalu kosongkan lagi.
-      await p.waitForTimeout(1400);
-      await p.getByRole("button", { name: "Kosongkan chat" }).click();
-      // Kontrol "Send": jenis pesan memakai pesan contoh bawaan preview.
-      const kinds = ["Message", "Member", "Moderator", "Super Chat", "Message", "Owner"];
-      for (const k of kinds) {
-        const before = await sig(frame);
-        await p.getByRole("button", { name: k, exact: true }).click();
-        await waitChange(frame, before, id + " kirim " + k);
-      }
+      await p.waitForTimeout(600); // pesan awal dari Stage (focus) mengosongkan daftar: tunggu lewat dulu
+      // Canvas editor hanya menampilkan satu pesan; galeri landing menampilkan semua peran bersama.
+      await (await frameOf(frame)).evaluate(() => {
+        document.getElementById("items").innerHTML = "";
+        for (const k of ["viewer", "member", "moderator", "superchat", "viewer", "owner"]) window.__lc.add(k);
+      });
       await p.waitForTimeout(500); // jeda singkat: animasi masuk pesan terakhir selesai
       // Garis sorotan layer terpilih milik editor bukan bagian desain.
       await (await frameOf(frame)).evaluate(() => window.__lc.select(null));
+      await waitMessages(frame, 2, "galeri " + id); // satu pesan = daftar direset Stage, jangan ditangkap
       log("tpl-" + id, await toWebp(await snap(p, frame), "tpl-" + id));
       await p.close();
     }

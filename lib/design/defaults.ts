@@ -1,7 +1,7 @@
 import type { ElementAnim, FreeLayout, GridCell, GridLayout, TemplateId } from "./model";
 
 /** Konstanta desain tanpa zod: dipakai template dan CSS di landing tanpa memuat skema. model.ts mengekspor ulang. */
-export const TEMPLATE_IDS = ["crystal", "window", "terminal", "clock", "mascot", "sticky", "ticket", "comic", "plain", "custom"] as const;
+export const TEMPLATE_IDS = ["crystal", "window", "terminal", "clock", "mascot", "sticky", "ticket", "comic", "plain", "balon-krem", "balon-arang", "balon-hutan", "balon-senja", "balon-salju","manga", "custom"] as const;
 
 /**
  * Id template lama (sebelum desain ulang) dan padanan terdekatnya. Dipakai untuk `?template=` dari tautan

@@ -152,8 +152,6 @@ interface SegmentedProps<T extends string | number> {
   value: T;
   onChange: (value: T) => void;
   small?: boolean;
-  /** Sembunyikan label secara visual tapi tetap terbaca oleh pembaca layar. */
-  hideLabel?: boolean;
 }
 
 export function Segmented<T extends string | number>({
@@ -162,12 +160,11 @@ export function Segmented<T extends string | number>({
   value,
   onChange,
   small = false,
-  hideLabel = false,
 }: SegmentedProps<T>) {
   const name = useId();
   return (
     <fieldset className="grid min-w-0 gap-1.5">
-      <legend className={hideLabel ? "sr-only" : "mb-1.5 text-sm font-medium text-ink"}>{label}</legend>
+      <legend className="mb-1.5 text-sm font-medium text-ink">{label}</legend>
       <div className="inline-flex max-w-full flex-wrap gap-1 rounded-field bg-surface-2 p-1">
         {options.map((o) => (
           <label key={String(o.value)} className="relative">
@@ -350,7 +347,7 @@ export function FillField({ label, value, onChange, allowNone = true }: FillProp
   );
 }
 
-const ANCHOR_LABEL: Record<Anchor, string> = {
+export const ANCHOR_LABEL: Record<Anchor, string> = {
   "top-left": "Kiri atas",
   "top-center": "Tengah atas",
   "top-right": "Kanan atas",

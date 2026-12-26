@@ -8,7 +8,7 @@
 }
 
 /*
- * Token desain Lazycustom Livechat. Arah: editorial gading.
+ * Token desain CSS LAZY. Arah: editorial gading.
  * Palet: gading hangat sebagai dasar, tinta zaitun gelap untuk teks, satu aksen biru (crystal untuk isian dekoratif).
  * Warna-warni lain datang dari tema chat di area preview, bukan dari UI editor.
  * Bentuk: panel 20px, kolom isian dan tombol 12px, chip kecil pil. Motif identitas: sudut
@@ -76,12 +76,13 @@
   --color-danger-soft: var(--danger-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
-  /* Outfit: geometri bulat yang serumpun dengan bentuk bubble chat dan stiker, tetap jelas di ukuran kecil. */
-  --font-sans: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+  /* Hanken Grotesk untuk antarmuka dan isi; Fraunces (serif berkarakter, hanya di landing) untuk judul dan aksen miring. */
+  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
   --font-head: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
-  --font-serif-accent: var(--font-accent), ui-serif, Georgia, serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-title: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-serif-accent: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
   --radius-field: 12px;
   --radius-panel: 20px;
   /* Skala tipe landing: satu ukuran display (hero, penutup), satu pernyataan (Why), dua tingkat judul, angka langkah. */
@@ -157,6 +158,41 @@ input[type="range"] {
 }
 .bubble-tail-sm {
   border-radius: var(--radius-field) var(--radius-field) var(--radius-field) 4px;
+}
+
+/* Tombol aksi utama: segel tebal. Bayangan keras sebawah tombol "tenggelam" saat ditekan, jadi terasa fisik. */
+.seal {
+  --seal: #07425f;
+  box-shadow: 0 3px 0 0 var(--seal);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+.dark .seal {
+  --seal: #2f7fa6;
+}
+.seal:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 0 var(--seal);
+}
+.seal:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 0 var(--seal);
+}
+@media (prefers-reduced-motion: reduce) {
+  .seal,
+  .seal:hover,
+  .seal:active {
+    transform: none;
+  }
+}
+
+/* Pergantian tema memakai View Transitions: lukisan baru melebar dari tombol tema (lihat ThemeToggle). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  z-index: 2;
 }
 
 /* Elevasi: hanya untuk lapisan yang benar-benar di atas konten (preview yang menempel, toast). */

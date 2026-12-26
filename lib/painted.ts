@@ -4,16 +4,18 @@ export type PaintedSlot = (typeof PAINTED_SLOTS)[number];
 /** Tiga tokoh bertransparansi: public/landing/painted/chars/<nama>.webp. Tanpa berkas, tokoh tidak dirender. */
 export const PAINTED_CHARS = ["yeet", "moderator", "owner"] as const;
 export type PaintedChar = (typeof PAINTED_CHARS)[number];
+/** Hanya tokoh badan penuh yang berdiri di tanah dan diberi bayangan kontak; potongan setengah badan dan bust memudar di bawah. */
+export const GROUNDED: Record<PaintedChar, boolean> = { yeet: true, moderator: false, owner: false };
 export type PaintedKey = PaintedSlot | PaintedChar;
 export const paintedPath = (key: PaintedKey) => (key in CHAR_SET ? `/landing/painted/chars/${key}.webp` : `/landing/painted/${key}.webp`);
 const CHAR_SET: Record<string, true> = Object.fromEntries(PAINTED_CHARS.map((c) => [c, true]));
 /** Lukisan latar 16:9 dan sumbernya 1344 lebar (scripts/painted.mjs tidak memperbesar), jadi ukuran tetap dan layout tidak bergeser. */
 export const PAINTED_SIZE = { width: 1344, height: 756 } as const;
-/** Ukuran berkas tokoh setelah margin transparan dipangkas (scripts/painted.mjs); dijaga tests/landing-painted.test.tsx. */
+/** Ukuran berkas tokoh setelah margin dipangkas dan dipotong (scripts/painted.mjs: Yeet penuh, moderator setengah badan, owner bust); dijaga tests/landing-painted.test.tsx. */
 export const CHAR_SIZE: Record<PaintedChar, { width: number; height: number }> = {
   yeet: { width: 472, height: 1174 },
-  moderator: { width: 507, height: 1185 },
-  owner: { width: 586, height: 1145 },
+  moderator: { width: 507, height: 735 },
+  owner: { width: 586, height: 458 },
 };
 
 /** Titik gradien scrim: [posisi dalam persen, kepekatan persen warna latar halaman]. */

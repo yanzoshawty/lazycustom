@@ -190,7 +190,7 @@ export function EditorTour({ onClose }: { onClose: () => void }) {
             ref={primary}
             type="button"
             onClick={() => (last ? close() : setIndex((i) => i + 1))}
-            className="bubble-tail-sm inline-flex h-11 items-center bg-accent px-5 text-sm font-semibold text-on-accent transition hover:brightness-110 active:scale-95"
+            className="bubble-tail-sm seal inline-flex h-11 items-center bg-accent px-5 text-sm font-semibold text-on-accent"
           >
             {last ? "Mulai mendesain" : "Lanjut"}
           </button>

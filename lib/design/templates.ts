@@ -1,4 +1,5 @@
 import { DEFAULT_AFFIXES, DEFAULT_ELEMENTS, DEFAULT_FREE, DEFAULT_GRID, DEFAULT_ROLE_BUBBLES, LEGACY_TEMPLATE_IDS } from "./defaults";
+import type { FontId } from "../fonts";
 import type { Card, Decoration, Design, ElementAnim, Fill, GridCell, RoleOverride, Surface, TemplateId } from "./model";
 
 /** Konstruktor kecil supaya definisi template tetap ringkas dan seragam. */
@@ -103,6 +104,7 @@ const BASE: Design = {
   panel: { color: "#0F1115", opacity: 0 },
   hideChrome: true,
   hideTicker: true,
+  canvas: { preset: "portrait", width: 1080, height: 1920, vertical: "bottom" },
   edge: "soft",
   animation: { style: "slide-up", duration: 360, easing: "smooth" },
   row: { gap: 8, align: "left", maxWidth: 100, autoScale: true, refWidth: 400, avatarPosition: "left" },
@@ -161,46 +163,6 @@ function make(id: TemplateId, name: string, patch: Patch): Design {
  * banyak satu aksen dari keluarga hue yang sama. Peran dibedakan oleh struktur dan bobot (tebal strip, garis tepi,
  * bentuk balon, karakter, kertas), bukan oleh hue baru per peran. tests/contrast.test.ts menjaga jumlah hue.
  */
-
-/** Tab Nama: nama duduk di atas bubble sebagai tab biru es; peran bergeser terang gelapnya, owner bertepi. Template bawaan. */
-function crystal(): Design {
-  const ice = "#8EC9F5";
-  const bubble = surface({ fill: solid("#0E1A2B", 94), radius: 12, padding: 12 });
-  return make("crystal", "Tab Nama", {
-    font: "dm-sans",
-    edge: "none",
-    animation: { style: "slide-up", duration: 340, easing: "smooth" },
-    row: { ...BASE.row, gap: 10 },
-    // Nama keluar dari alur sebagai tab, jadi lencana diletakkan di ujung pesan, bukan sendirian di baris pertama.
-    message: { ...BASE.message, order: ["timestamp", "name", "message", "badges"] },
-    bubble: { ...bubble, show: true, roleTint: false, tilt: 0 },
-    nameStyle: {
-      ...BASE.nameStyle,
-      size: 85,
-      tab: { mode: "tab", text: "#0B1726", radius: 7 },
-      // Satu hue: viewer biru es, member lebih terang, moderator lebih dalam, owner hampir putih.
-      colors: { viewer: ice, member: "#B8DDF8", moderator: "#62A9DE", owner: "#E3F2FD" },
-    },
-    text: { ...BASE.text, color: "#EAF2FB" },
-    avatar: { ...BASE.avatar, size: 30 },
-    elements: { ...DEFAULT_ELEMENTS, name: anim("drop", 300, 80) },
-    roleBubbles: {
-      ...DEFAULT_ROLE_BUBBLES,
-      // Owner: badan bubble bertepi biru es, jadi tab dan badan terbaca satu blok yang lebih berat.
-      owner: role(surface({ ...bubble, borderWidth: 2, borderColor: ice })),
-    },
-    // Super Chat memakai header biru es seperti tab, dengan huruf gelap dan nominal besar.
-    ...cards(bubble, {
-      header: solid(ice),
-      memberHeader: solid("#B8DDF8"),
-      name: "#0B1726",
-      amount: "#0B1726",
-      text: "#EAF2FB",
-      memberText: "#0B1726",
-      amountSize: 140,
-    }),
-  });
-}
 
 /** Jendela: tiap pesan satu jendela sistem lawas, title bar teal yang sama untuk semua; peran lewat bingkai dan lencana. */
 function windowTpl(): Design {
@@ -534,17 +496,188 @@ function plain(): Design {
   });
 }
 
+
+/* ---------- Arah Balon ----------
+ * Avatar bulat, balon bicara berekor ke avatar, nama kecil di baris atas balon, balon berwarna per peran.
+ * Satu pembangun untuk enam template; yang membedakan tiap template bukan hanya palet: font, bentuk tepi, sisi
+ * avatar, dan cara owner dibalik (terbalik terang-gelap, tepi tebal, atau balon berwarna merek).
+ */
+interface BalonRole {
+  fill: string;
+  /** Warna nama di dalam balon ini. */
+  name: string;
+  /** Warna teks pesan bila berbeda dari teks dasar. */
+  text?: string;
+  border?: [number, string];
+}
+interface BalonDef {
+  id: TemplateId;
+  name: string;
+  font: FontId;
+  radius: number;
+  side?: "left" | "right";
+  text: string;
+  viewer: BalonRole;
+  member: BalonRole;
+  moderator: BalonRole;
+  owner: BalonRole;
+  /** Border balon dasar (peran yang tidak menyebut border sendiri ikut ini). */
+  border?: [number, string];
+  header: { viewer: string; member: string; name: string; amount: string; memberText: string };
+}
+
+function balon(b: BalonDef): Design {
+  const side = b.side ?? "left";
+  const mk = (r: BalonRole): Surface => {
+    const [bw, bc] = r.border ?? b.border ?? [0, r.fill];
+    return surface({ fill: solid(r.fill, 96), radius: b.radius, padding: 10, borderWidth: bw, borderColor: bc, decorations: [tail("balon-tail", side, 9, 10)] });
+  };
+  const bubble = mk(b.viewer);
+  return make(b.id, b.name, {
+    font: b.font,
+    edge: "none",
+    animation: { style: "slide-up", duration: 320, easing: "smooth" },
+    row: { ...BASE.row, gap: 9, align: side, avatarPosition: side },
+    // Nama dan lencana satu baris kecil di atas pesan, di dalam balon.
+    message: { ...BASE.message, layout: "stacked", order: ["name", "badges", "timestamp", "message"] },
+    bubble: { ...bubble, show: true, roleTint: false, tilt: 0 },
+    nameStyle: {
+      ...BASE.nameStyle,
+      size: 82,
+      weight: 700,
+      colors: { viewer: b.viewer.name, member: b.member.name, moderator: b.moderator.name, owner: b.owner.name },
+    },
+    text: { ...BASE.text, color: b.text, weight: 500 },
+    avatar: { ...BASE.avatar, size: 32 },
+    roleBubbles: {
+      ...DEFAULT_ROLE_BUBBLES,
+      member: role(mk(b.member), b.member.text ?? null),
+      moderator: role(mk(b.moderator), b.moderator.text ?? null),
+      owner: role(mk(b.owner), b.owner.text ?? null),
+    },
+    ...cards(bubble, {
+      header: solid(b.header.viewer),
+      memberHeader: solid(b.header.member),
+      name: b.header.name,
+      amount: b.header.amount,
+      text: b.text,
+      memberText: b.header.memberText,
+      amountSize: 140,
+    }),
+  });
+}
+
+/** Balon Kristal (bawaan): balon tinta biru, peran lewat warna balon; owner berbalon biru kristal. */
+const crystal = (): Design =>
+  balon({
+    id: "crystal", name: "Balon Kristal", font: "dm-sans", radius: 16, text: "#F4F6F8",
+    viewer: { fill: "#1C2733", name: "#C5D2E0" },
+    member: { fill: "#173A24", name: "#7BE3A0" },
+    moderator: { fill: "#1E2F66", name: "#A9C0FF" },
+    owner: { fill: "#57C1F0", name: "#0B1726", text: "#0B1726" },
+    header: { viewer: "#57C1F0", member: "#57C1F0", name: "#0B1726", amount: "#0B1726", memberText: "#0B1726" },
+  });
+
+/** Balon Krem: kertas krem bertinta, serif; owner dibalik jadi balon terakota. */
+const balonKrem = (): Design =>
+  balon({
+    id: "balon-krem", name: "Balon Krem", font: "fraunces", radius: 14, text: "#2A2118", border: [2, "#2A2118"],
+    viewer: { fill: "#FBF3E4", name: "#5A4A38" },
+    member: { fill: "#E6EFCB", name: "#3E6B1F" },
+    moderator: { fill: "#DDE6FA", name: "#2B4A9E" },
+    owner: { fill: "#B5452B", name: "#FFFFFF", text: "#FFFFFF" },
+    header: { viewer: "#B5452B", member: "#B5452B", name: "#FFFFFF", amount: "#FFFFFF", memberText: "#FFFFFF" },
+  });
+
+/** Balon Arang: tanpa hue; peran lewat tebal garis tepi, owner dibalik terang. */
+const balonArang = (): Design =>
+  balon({
+    id: "balon-arang", name: "Balon Arang", font: "space-grotesk", radius: 12, text: "#F5F5F5",
+    viewer: { fill: "#1B1B1B", name: "#BDBDBD", border: [0, "#1B1B1B"] },
+    member: { fill: "#1B1B1B", name: "#D9D9D9", border: [1, "#BDBDBD"] },
+    moderator: { fill: "#1B1B1B", name: "#EEEEEE", border: [3, "#EEEEEE"] },
+    owner: { fill: "#F5F5F5", name: "#1B1B1B", text: "#1B1B1B", border: [0, "#F5F5F5"] },
+    header: { viewer: "#F5F5F5", member: "#BDBDBD", name: "#1B1B1B", amount: "#1B1B1B", memberText: "#1B1B1B" },
+  });
+
+/** Balon Hutan: hijau tua membulat penuh; owner berbalon hijau muda. */
+const balonHutan = (): Design =>
+  balon({
+    id: "balon-hutan", name: "Balon Hutan", font: "nunito", radius: 22, text: "#F1F5E9",
+    viewer: { fill: "#16301F", name: "#B9D1BF" },
+    member: { fill: "#1E4A2C", name: "#A5E8B4" },
+    moderator: { fill: "#1F4559", name: "#A8DAF2" },
+    owner: { fill: "#CDEBB0", name: "#14301F", text: "#14301F" },
+    header: { viewer: "#CDEBB0", member: "#CDEBB0", name: "#14301F", amount: "#14301F", memberText: "#14301F" },
+  });
+
+/** Balon Senja: ungu anggur hangat; owner berbalon jingga. */
+const balonSenja = (): Design =>
+  balon({
+    id: "balon-senja", name: "Balon Senja", font: "baloo-2", radius: 18, text: "#FFF1E6",
+    viewer: { fill: "#3A1F3D", name: "#E3C2E6" },
+    member: { fill: "#5A2A44", name: "#FFB3C7" },
+    moderator: { fill: "#3C2A6B", name: "#CBBFFF" },
+    owner: { fill: "#F4A259", name: "#2A1330", text: "#2A1330" },
+    header: { viewer: "#F4A259", member: "#F4A259", name: "#2A1330", amount: "#2A1330", memberText: "#2A1330" },
+  });
+
+/** Balon Salju: putih bertepi tipis untuk latar gelap; avatar dan ekor di kanan, owner berbalon indigo. */
+const balonSalju = (): Design =>
+  balon({
+    id: "balon-salju", name: "Balon Salju", font: "dm-sans", radius: 16, side: "right", text: "#14181F", border: [1, "#CBD2DC"],
+    viewer: { fill: "#FFFFFF", name: "#4A5565" },
+    member: { fill: "#E3F4EA", name: "#1F7A46" },
+    moderator: { fill: "#E4EAFF", name: "#2F4FBF" },
+    owner: { fill: "#3B3FD9", name: "#FFFFFF", text: "#FFFFFF", border: [1, "#3B3FD9"] },
+    header: { viewer: "#3B3FD9", member: "#3B3FD9", name: "#FFFFFF", amount: "#FFFFFF", memberText: "#FFFFFF" },
+  });
+
+/**
+ * Panel Manga: balon kotak bergaris tinta tebal, screentone titik di sudut, nama di label miring; peran lewat
+ * tebal garis dan screentone, owner berbalon merah muda. Slot GIF dipakai lewat pin gambar dan gambar panel milik
+ * user (template tidak membawa GIF berhak cipta).
+ */
+const manga = (): Design => {
+  const ink = "#111111";
+  const pink = "#F25C8A";
+  const panel = (fill: string, o: Partial<Surface> = {}) =>
+    surface({ fill: solid(fill, 100), radius: 2, padding: 10, borderWidth: 3, borderColor: ink, shadow: "hard", shadowColor: ink, decorations: [tail("manga-tail", "left", 9, 10), halftone("manga-dots", ink, 6, 12)], ...o });
+  const d = balon({
+    id: "manga", name: "Panel Manga", font: "bebas-neue", radius: 2, text: ink, border: [3, ink],
+    viewer: { fill: "#FFFFFF", name: ink },
+    member: { fill: "#FFFFFF", name: "#1F7A46" },
+    moderator: { fill: "#E4EAFF", name: "#2F4FBF" },
+    owner: { fill: pink, name: ink, text: ink, border: [4, ink] },
+    header: { viewer: ink, member: ink, name: "#FFFFFF", amount: "#FFFFFF", memberText: "#FFFFFF" },
+  });
+  const bubble = panel("#FFFFFF");
+  return {
+    ...d,
+    bubble: { ...bubble, show: true, roleTint: false, tilt: 0 },
+    nameStyle: { ...d.nameStyle, uppercase: true, spacing: 1, size: 90, tab: { mode: "tab", text: "#FFFFFF", radius: 0 }, colors: { viewer: ink, member: "#1F7A46", moderator: "#2F4FBF", owner: ink } },
+    text: { ...d.text, weight: 600 },
+    avatar: { ...d.avatar, ringWidth: 3, ringColor: ink },
+    roleBubbles: {
+      ...d.roleBubbles,
+      member: role(panel("#FFFFFF", { borderWidth: 4 })),
+      moderator: role(panel("#E4EAFF", { borderWidth: 4, decorations: [tail("manga-tail", "left", 9, 10)] })),
+      owner: role(panel(pink, { borderWidth: 5, decorations: [tail("manga-owner-tail", "left", 12, 10), halftone("manga-owner-dots", ink, 7, 22)] }), ink),
+    },
+  };
+};
+
 export interface Template {
   id: Exclude<TemplateId, "custom">;
   name: string;
   tagline: string;
   /** Palet tertulis: netral latar, netral teks, warna merek, dan aksen opsional dari keluarga hue yang sama. */
-  palette: { bg: string; text: string; brand: string | null; accent?: string };
+  palette: { bg: string; text: string; brand: string | null; accent?: string; /** Hue peran (member, moderator) yang sah selain merek, khusus keluarga Balon. */ roles?: string[] };
   design: Design;
 }
 
-export const TEMPLATES: Template[] = [
-  { id: "crystal", name: "Tab Nama", tagline: "Nama jadi tab biru es di atas bubble, owner bertepi", palette: { bg: "#0E1A2B", text: "#EAF2FB", brand: "#8EC9F5" }, design: crystal() },
+/** Template lama: tidak tampil di galeri, tetap dibaca lewat `?template=` dan desain tersimpan. */
+export const LEGACY_TEMPLATES: Template[] = [
   { id: "window", name: "Jendela", tagline: "Tiap pesan satu jendela lawas: nama di title bar teal, tepi timbul", palette: { bg: "#C3C6C9", text: "#141414", brand: "#1D6A72" }, design: windowTpl() },
   { id: "terminal", name: "Terminal Log", tagline: "Kolom jam, <nama>, pesan; peran lewat tebal strip kiri", palette: { bg: "#1A1814", text: "#E6E1D6", brand: "#7FD69A" }, design: terminal() },
   { id: "clock", name: "Jam Besar", tagline: "Jam kirim besar di kolom kiri, baris menyambung bergaris", palette: { bg: "#151619", text: "#F1EFEA", brand: "#EE7B30" }, design: clock() },
@@ -554,17 +687,27 @@ export const TEMPLATES: Template[] = [
   { id: "comic", name: "Komik", tagline: "Balon ucapan berekor ke avatar, Super Chat jadi kotak narasi", palette: { bg: "#FFFFFF", text: "#111111", brand: "#C8281F" }, design: comic() },
   { id: "plain", name: "Polos", tagline: "Tanpa bubble: teks bersih bertepi lembut", palette: { bg: "#000000", text: "#FFFFFF", brand: null, accent: "#A8AFBA" }, design: plain() },
 ];
+export const TEMPLATES: Template[] = [
+  { id: "crystal", name: "Balon Kristal", tagline: "Balon tinta berekor ke avatar, peran lewat warna balon, owner biru kristal", palette: { bg: "#1C2733", text: "#F4F6F8", brand: "#57C1F0", roles: ["#2BA640", "#5E84F1"] }, design: crystal() },
+  { id: "balon-krem", name: "Balon Krem", tagline: "Kertas krem bertepi tinta, huruf serif, owner balon terakota", palette: { bg: "#FBF3E4", text: "#2A2118", brand: "#B5452B", roles: ["#6E8F3F", "#4A6BC4"] }, design: balonKrem() },
+  { id: "balon-arang", name: "Balon Arang", tagline: "Tanpa warna: peran lewat tebal garis, owner dibalik terang", palette: { bg: "#1B1B1B", text: "#F5F5F5", brand: null, accent: "#BDBDBD" }, design: balonArang() },
+  { id: "balon-hutan", name: "Balon Hutan", tagline: "Hijau tua membulat penuh, owner hijau muda", palette: { bg: "#16301F", text: "#F1F5E9", brand: "#CDEBB0", roles: ["#3A7CA5"] }, design: balonHutan() },
+  { id: "balon-senja", name: "Balon Senja", tagline: "Ungu anggur hangat, owner jingga", palette: { bg: "#3A1F3D", text: "#FFF1E6", brand: "#F4A259", roles: ["#7A3D5A", "#5A4AA8"] }, design: balonSenja() },
+  { id: "manga", name: "Panel Manga", tagline: "Balon kotak bertinta tebal, screentone, label nama miring, slot GIF milikmu", palette: { bg: "#FFFFFF", text: "#111111", brand: "#F25C8A", roles: ["#1F7A46", "#2F4FBF"] }, design: manga() },
+  { id: "balon-salju", name: "Balon Salju", tagline: "Putih bertepi tipis, avatar dan ekor di kanan, owner indigo", palette: { bg: "#FFFFFF", text: "#14181F", brand: "#3B3FD9", roles: ["#1F7A46", "#2F4FBF"] }, design: balonSalju() },
+];
+
 
 export const DEFAULT_TEMPLATE_ID = "crystal" as const;
 
 export function templateById(id: TemplateId): Template {
-  return TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0];
+  return TEMPLATES.find((t) => t.id === id) ?? LEGACY_TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[0];
 }
 
 /** Template untuk `?template=` dari tautan: id sekarang, atau padanan terdekat untuk id template lama. */
 export function templateForLink(id: string): Template | null {
   const target = Object.hasOwn(LEGACY_TEMPLATE_IDS, id) ? LEGACY_TEMPLATE_IDS[id] : id;
-  return TEMPLATES.find((t) => t.id === target) ?? null;
+  return TEMPLATES.find((t) => t.id === target) ?? LEGACY_TEMPLATES.find((t) => t.id === target) ?? null;
 }
 
 /** Salinan dalam supaya template asli tidak pernah berubah saat desain diedit. */

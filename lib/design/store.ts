@@ -1,5 +1,6 @@
 import type { ErrorCode } from "../errors";
 import { report } from "../report";
+import { keepCanvas } from "./canvas";
 import { designsEqual, newId, parseDesign, type Design, type TemplateId } from "./model";
 import { DEFAULT_DESIGN, DEFAULT_TEMPLATE_ID, designFromTemplate } from "./templates";
 
@@ -244,10 +245,10 @@ export const designStore = {
     if (designsEqual(prev, next)) return;
     commit(next, key);
   },
-  /** Terapkan template ke desain aktif, nama desain dipertahankan. */
+  /** Terapkan template ke desain aktif. Nama dan canvas dipertahankan: canvas adalah ukuran OBS user, bukan gaya template. */
   applyTemplate(id: TemplateId): void {
     const prev = current();
-    const next = designFromTemplate(id, prev.name);
+    const next = keepCanvas(designFromTemplate(id, prev.name), prev);
     if (designsEqual(prev, next)) return;
     commit(next);
   },

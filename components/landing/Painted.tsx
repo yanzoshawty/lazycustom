@@ -5,7 +5,7 @@ import { createContext, useContext, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { CHAR_SIZE, PAINTED_SIZE, SCRIM_FLAT, paintedPath, scrimLayers, type PaintedChar, type PaintedKey, type PaintedSlot } from "@/lib/painted";
+import { CHAR_SIZE, GROUNDED, PAINTED_SIZE, SCRIM_FLAT, paintedPath, scrimLayers, type PaintedChar, type PaintedKey, type PaintedSlot } from "@/lib/painted";
 import { MOTION_OK } from "./motion";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -15,6 +15,33 @@ const Slots = createContext<ReadonlySet<PaintedKey>>(new Set());
 export const PaintedProvider = ({ slots, children }: { slots: readonly PaintedKey[]; children: React.ReactNode }) => (
   <Slots.Provider value={new Set(slots)}>{children}</Slots.Provider>
 );
+
+/** Filter riak: dipasang ke lukisan hanya selama riak berjalan (lihat Painted), tidak permanen. */
+export const RippleDefs = () => (
+  <svg width="0" height="0" aria-hidden="true" focusable="false" className="absolute">
+    <filter id="lc-ripple" x="-5%" y="-5%" width="110%" height="110%" colorInterpolationFilters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.006 0.018" numOctaves="2" seed="7" result="n" />
+      <feDisplacementMap id="lc-ripple-map" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </svg>
+);
+
+/** Satu riak pendek: lukisan bergelombang seperti permukaan air yang disentuh, dengan sedikit pergeseran warna di puncak. */
+function ripple(el: HTMLElement) {
+  const map = document.getElementById("lc-ripple-map");
+  if (!map) return;
+  const s = { k: 0 };
+  gsap.killTweensOf(s);
+  gsap.to(s, {
+    k: 1, duration: 0.7, ease: "sine.out", yoyo: true, repeat: 1,
+    onStart: () => { el.style.willChange = "filter"; },
+    onUpdate: () => {
+      map.setAttribute("scale", String(s.k * 34));
+      el.style.filter = `url(#lc-ripple) hue-rotate(${s.k * 26}deg) saturate(${1 + s.k * 0.25})`;
+    },
+    onComplete: () => { el.style.filter = ""; el.style.willChange = ""; map.setAttribute("scale", "0"); },
+  });
+}
 
 /**
  * Lukisan di belakang isi bab, lalu scrim warna latar halaman yang menjaga teks tetap terbaca di tema terang dan gelap.
@@ -30,6 +57,8 @@ export function Painted({ slot, priority = false }: { slot: PaintedSlot; priorit
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
         gsap.fromTo(img.current, { yPercent: -4 }, { yPercent: 4, ease: "none", scrollTrigger: { trigger: plate.current!.parentElement, start: "top bottom", end: "bottom top", scrub: true } });
+        // Pergantian bab: lukisan beriak sekali saat bab masuk dari bawah atau kembali dari atas.
+        ScrollTrigger.create({ trigger: plate.current!.parentElement, start: "top 65%", onEnter: () => ripple(img.current!), onEnterBack: () => ripple(img.current!) });
       });
     },
     { scope: plate, dependencies: [has] },
@@ -90,10 +119,12 @@ export function PaintedCharacter({ who, className = "", priority = false }: { wh
     <div ref={root} aria-hidden="true" style={{ aspectRatio: `${CHAR_SIZE[who].width} / ${CHAR_SIZE[who].height}` }}
       className={`pointer-events-none absolute z-0 ${className}`}
     >
-      <div
-        className="absolute inset-x-[2%] -bottom-[0.6%] h-[4%] rounded-[50%]"
-        style={{ background: "radial-gradient(closest-side, rgb(20 20 13 / 0.38), transparent)" }}
-      />
+      {GROUNDED[who] ? (
+        <div
+          className="absolute inset-x-[2%] -bottom-[0.6%] h-[4%] rounded-[50%]"
+          style={{ background: "radial-gradient(closest-side, rgb(20 20 13 / 0.38), transparent)" }}
+        />
+      ) : null}
       <Image
         ref={body}
         src={paintedPath(who)}

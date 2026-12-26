@@ -1,4 +1,6 @@
 const { chromium } = require("playwright-core");
+const { view, screenRect, screenCenter } = require("./preview");
+const path = require("path");
 const BASE = process.env.BASE_URL || "http://localhost:3100/";
 const results = [];
 function ok(name, cond, detail = "") {
@@ -93,12 +95,10 @@ const overflowProbe = () => {
   await p.getByRole("button", { name: /^Panel/ }).first().click();
   await p.waitForTimeout(200);
   // klik langsung di preview (sentuh)
-  await p.getByRole("button", { name: "Pause", exact: true }).or(p.getByRole("button", { name: "Play", exact: true })).first().click();
   await p.getByRole("tab", { name: "Templates" }).click();
-  // Frame sempit hanya memuat sedikit pesan, jadi kirim pesan biasa dulu supaya pasti ada teks untuk disentuh.
   await p.getByRole("button", { name: "Message", exact: true }).click();
   await p.waitForTimeout(300);
-  await fr.locator("yt-live-chat-text-message-renderer #message").last().tap({ force: true });
+  await p.touchscreen.tap(...(await screenCenter(p, "yt-live-chat-text-message-renderer #message")));
   await p.waitForTimeout(300);
   ok("tap pada teks di preview membuka Properties untuk Message text", (await p.getByRole("tab", { name: "Properties" }).getAttribute("aria-selected")) === "true" && (await p.locator('aside[aria-label="Properties"] h2').textContent()).trim() === "Message text");
 
@@ -166,7 +166,7 @@ const overflowProbe = () => {
   await p.goto(BASE, { waitUntil: "load" });
   await p.waitForTimeout(700);
   const sticky320 = await p.locator("div.sticky").first().boundingBox();
-  ok("320px: area preview menempel <=50% tinggi layar", sticky320.height / 640 <= 0.5, Math.round((sticky320.height / 640) * 100) + "%");
+  ok("320px: area preview menempel <=45% tinggi layar", sticky320.height / 640 <= 0.45, Math.round((sticky320.height / 640) * 100) + "%");
   const headerRows = await p.evaluate(() => {
     // Kelompokkan berdasarkan titik tengah vertikal (toleransi 16px) supaya elemen berbeda tinggi di baris yang sama dihitung satu.
     const mids = [...document.querySelector("header").children].map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }).sort((a, b) => a - b);
@@ -176,6 +176,112 @@ const overflowProbe = () => {
   });
   ok("320px: header maksimal dua baris (ikon dan nama)", headerRows <= 2, headerRows);
   await ctx.close();
+
+  // ---------- HP: zoom ke pesan, geser dengan jari, Lihat semua, atur gambar ----------
+  for (const [w, h] of [[375, 812], [320, 640]]) {
+    const lab = `${w}x${h}: `;
+    ({ ctx, p } = await newPage(w, h));
+    await p.goto(BASE, { waitUntil: "load" });
+    await p.waitForTimeout(800);
+    const cdp = await ctx.newCDPSession(p);
+    const swipe = async (x, y, dx, dy) => {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      for (let i = 1; i <= 8; i++) {
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + (dx * i) / 8, y: y + (dy * i) / 8 }] });
+        await p.waitForTimeout(16);
+      }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await p.waitForTimeout(400);
+    };
+    const stage = p.getByRole("region", { name: /^Canvas/ });
+    const frame = await (await p.locator('iframe[title^="Preview chat"]').elementHandle()).contentFrame();
+    const fontPx = async () => (await frame.evaluate(() => parseFloat(getComputedStyle(document.querySelector("#message")).fontSize))) * (await view(p)).s;
+    const inside = (r, b) => r.x >= b.x - 1 && r.y >= b.y - 1 && r.x + r.w <= b.x + b.width + 1 && r.y + r.h <= b.y + b.height + 1;
+    const block = async () => (await p.locator("div.sticky").first().boundingBox()).height / h;
+    const setPreset = async (name) => {
+      await p.getByRole("button", { name: "Canvas", exact: true }).click();
+      await p.getByRole("radio", { name, exact: true }).check({ force: true });
+      await p.getByRole("button", { name: "Canvas", exact: true }).click();
+      await p.waitForTimeout(700);
+    };
+
+    for (const preset of ["Potret", "Persegi", "Lanskap"]) {
+      if (preset !== "Potret") await setPreset(preset);
+      const font = await fontPx();
+      const b = await stage.boundingBox();
+      ok(lab + preset + ": huruf pesan >=12 px di layar", font >= 11.95, font);
+      ok(lab + preset + ": seluruh pesan terlihat di area zoom", inside(await screenRect(p, "#content"), b), JSON.stringify({ b, r: await screenRect(p, "#content") }));
+      ok(lab + preset + ": area menempel <=45% tinggi layar", (await block()) <= 0.45, await block());
+      console.log(`     ${lab}${preset}: huruf ${font.toFixed(1)} px, area ${Math.round(b.width)}x${Math.round(b.height)}, menempel ${((await block()) * 100).toFixed(1)}%`);
+    }
+    await setPreset("Potret");
+
+    const b = await stage.boundingBox();
+    const y0 = (await view(p)).y;
+    await swipe(b.x + b.width / 2, b.y + 40, 0, 80);
+    const y1 = (await view(p)).y;
+    ok(lab + "geser jari menggulir canvas, bukan halaman", y1 - y0 > 30 && (await p.evaluate(() => scrollY)) === 0, `${y0} -> ${y1}`);
+
+    const all = p.getByRole("button", { name: "Lihat semua", exact: true });
+    await all.click();
+    await p.waitForTimeout(300);
+    const whole = await p.locator('iframe[title^="Preview chat"]').evaluate((f) => {
+      const r = f.getBoundingClientRect(), o = f.closest(".obs-grid").parentElement.getBoundingClientRect();
+      return { layout: `${f.offsetWidth}x${f.offsetHeight}`, fits: r.top >= o.top - 1 && r.bottom <= o.bottom + 1 && r.left >= o.left - 1 && r.right <= o.right + 1 };
+    });
+    ok(lab + "Lihat semua menampilkan seluruh canvas tanpa mengubah ukurannya", whole.fits && whole.layout === "1080x1920", JSON.stringify(whole));
+    ok(lab + "area menempel tetap <=45% saat Lihat semua", (await block()) <= 0.45, await block());
+    await all.click();
+    await p.waitForTimeout(300);
+    ok(lab + "Lihat semua lagi kembali ke pesan", (await fontPx()) >= 11.95 && inside(await screenRect(p, "#content"), await stage.boundingBox()));
+
+    // Gizmo di canvas yang di-zoom: geseran jari harus sama dengan geseran dalam piksel desain.
+    await p.getByRole("tab", { name: "Layers" }).click();
+    await p.getByRole("button", { name: /^Bubble/ }).first().click();
+    const pr = p.locator('aside[aria-label="Properties"]');
+    await pr.getByRole("button", { name: "Image pin", exact: true }).click();
+    await pr.locator('input[type="file"]').first().setInputFiles(path.join(__dirname, "fixtures", "pin.png"));
+    await p.waitForTimeout(600);
+    await pr.getByRole("radio", { name: "Kiri atas" }).check({ force: true });
+    await pr.getByRole("button", { name: "Atur di canvas" }).click();
+    await p.waitForTimeout(500);
+    const banner = await p.locator('[role="status"]', { hasText: "Mengatur gambar" }).boundingBox();
+    ok(lab + "area menempel <=45% saat mengatur gambar", (await block()) <= 0.45, await block());
+    console.log(`     ${lab}banner Mengatur gambar ${Math.round(banner.width)}x${Math.round(banner.height)}, menempel ${((await block()) * 100).toFixed(1)}%`);
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await p.waitForTimeout(200);
+    const g0 = await screenRect(p, "#lc-gz");
+    const v = await view(p);
+    await swipe(g0.x + g0.w / 2, g0.y + g0.h / 2, 24, 0);
+    const g1 = await screenRect(p, "#lc-gz");
+    const offX = Number(await pr.getByLabel("Offset X").inputValue());
+    ok(lab + "gizmo mengikuti jari dan canvas tidak ikut bergulir", Math.abs(g1.x - g0.x - 24) <= 2 && Math.abs((await view(p)).y - v.y) < 1, JSON.stringify({ g0, g1, offX, k: v.k }));
+    if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/hp-${w}-gizmo.png` });
+    await p.getByRole("button", { name: "Selesai", exact: true }).click();
+
+    // Gambar panel menempel di pojok canvas, jauh dari pesan: selama diatur seluruh canvas harus terlihat.
+    await p.getByRole("tab", { name: "Layers" }).click();
+    await p.getByRole("button", { name: /^Panel/ }).first().click();
+    await pr.getByRole("button", { name: "Gambar di depan pesan" }).click();
+    await pr.locator('input[type="file"]').first().setInputFiles(path.join(__dirname, "fixtures", "logo.png"));
+    await p.waitForTimeout(600);
+    await pr.getByRole("button", { name: "Atur di canvas" }).click();
+    await p.waitForTimeout(500);
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await p.waitForTimeout(200);
+    const view0 = await p.locator("div:has(> .obs-grid)").boundingBox();
+    const pg = await screenRect(p, "#lc-gz");
+    ok(lab + "gizmo gambar panel berada di dalam stage", pg.w > 0 && inside(pg, view0), JSON.stringify({ view0, pg }));
+    await p.getByRole("button", { name: "Selesai", exact: true }).click();
+    if (process.env.SHOTS) {
+      await p.waitForTimeout(300);
+      await p.screenshot({ path: `${process.env.SHOTS}/hp-${w}-zoom.png` });
+      await all.click();
+      await p.waitForTimeout(300);
+      await p.screenshot({ path: `${process.env.SHOTS}/hp-${w}-semua.png` });
+    }
+    await ctx.close();
+  }
 
   // ---------- Layar sedang 768 (tablet) ----------
   ({ ctx, p } = await newPage(768, 1024, "dark", false));

@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { designFromTemplate, DEFAULT_DESIGN, TEMPLATES } from "@/lib/design/templates";
+import { designFromTemplate, DEFAULT_DESIGN, LEGACY_TEMPLATES, TEMPLATES } from "@/lib/design/templates";
 import { designsEqual, isSafeImageUrl, newId, parseDesign, TEMPLATE_IDS } from "@/lib/design/model";
 
 describe("template", () => {
-  it("menyediakan sembilan template dengan id unik, semua id selain custom terpakai", () => {
-    expect(TEMPLATES).toHaveLength(9);
-    expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(9);
-    expect(new Set(TEMPLATES.map((t) => t.id))).toEqual(new Set(TEMPLATE_IDS.filter((id) => id !== "custom")));
+  it("galeri menampilkan tujuh template (enam Balon dan Panel Manga); template lama disembunyikan tetapi id-nya tetap terpakai", () => {
+    expect(TEMPLATES).toHaveLength(7);
+    const all = [...TEMPLATES, ...LEGACY_TEMPLATES];
+    expect(new Set(all.map((t) => t.id)).size).toBe(all.length);
+    expect(new Set(all.map((t) => t.id))).toEqual(new Set(TEMPLATE_IDS.filter((id) => id !== "custom")));
+  });
+
+  it.each(LEGACY_TEMPLATES)("template lama $id tetap lolos validasi skema", ({ id, name, design }) => {
+    expect(parseDesign(JSON.parse(JSON.stringify(design))).ok).toBe(true);
+    expect(design.templateId).toBe(id);
+    expect(design.name).toBe(name);
   });
 
   it.each(TEMPLATES)("$id lolos validasi skema dan konsisten dengan id-nya", ({ id, name, design }) => {
@@ -23,7 +30,7 @@ describe("template", () => {
     a.message.order.reverse();
     const b = designFromTemplate("crystal");
     expect(b.bubble.decorations.some((d) => d.id === "x-1")).toBe(false);
-    expect(b.message.order[0]).toBe("timestamp");
+    expect(b.message.order[0]).toBe("name");
     expect(designsEqual(a, b)).toBe(false);
   });
 
@@ -156,5 +163,25 @@ describe("zod tanpa JIT", () => {
   // CSP tanpa unsafe-eval memblokir uji eval zod (Function("")) dan memunculkan error konsol di editor.
   it("model desain memasang jitless sebelum skema dibuat", () => {
     expect(z.config().jitless).toBe(true);
+  });
+});
+
+describe("canvas", () => {
+  const plain = () => JSON.parse(JSON.stringify(designFromTemplate("crystal")));
+  it("desain tanpa canvas mendapat bawaan potret", () => {
+    const raw = plain();
+    delete raw.canvas;
+    const r = parseDesign(raw);
+    expect(r.ok && r.design.canvas).toEqual({ preset: "portrait", width: 1080, height: 1920, vertical: "bottom" });
+  });
+  it("lebar 199 ditolak", () => {
+    const raw = plain();
+    raw.canvas.width = 199;
+    expect(parseDesign(raw).ok).toBe(false);
+  });
+  it("row.align center diterima", () => {
+    const raw = plain();
+    raw.row.align = "center";
+    expect(parseDesign(raw).ok).toBe(true);
   });
 });

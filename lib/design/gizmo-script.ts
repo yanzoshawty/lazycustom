@@ -52,7 +52,7 @@ var G=(function(){
 })();
 `;
 
-export const GIZMO_CSS = `#lc-gz{position:fixed;z-index:2147483600;box-sizing:border-box;border:2px solid #35B3F5;background:rgba(53,179,245,.14);cursor:move;touch-action:none;outline:none;display:none}#lc-gz:focus-visible{box-shadow:0 0 0 3px rgba(255,255,255,.9)}#lc-gz i{position:absolute;right:-9px;bottom:-9px;width:16px;height:16px;box-sizing:border-box;background:#fff;border:2px solid #35B3F5;border-radius:50%;cursor:nwse-resize;touch-action:none}`;
+export const GIZMO_CSS = `#lc-gz{position:fixed;z-index:2147483600;box-sizing:border-box;border:calc(2px*var(--lc-k,1)) solid #35B3F5;background:rgba(53,179,245,.14);cursor:move;touch-action:none;outline:none;display:none}#lc-gz:focus-visible{box-shadow:0 0 0 calc(3px*var(--lc-k,1)) rgba(255,255,255,.9)}#lc-gz i{position:absolute;right:calc(-9px*var(--lc-k,1));bottom:calc(-9px*var(--lc-k,1));width:calc(16px*var(--lc-k,1));height:calc(16px*var(--lc-k,1));box-sizing:border-box;background:#fff;border:calc(2px*var(--lc-k,1)) solid #35B3F5;border-radius:50%;cursor:nwse-resize;touch-action:none}`;
 
 export const GIZMO_JS = String.raw`
 var KIND_SEL={
@@ -75,15 +75,26 @@ var SCOPE_SEL={
   membership:KIND_SEL.membership+' #card',
   sticker:KIND_SEL.sticker+' #card'
 };
-var focusEl=document.getElementById('lc-focus');
-var focusKind=null;
+/* Tepat satu pesan jenis ini. Isi contoh diulang dari awal supaya "Ulangi masuk" menampilkan pesan yang sama. */
+function show(kind){
+  if(C.kinds.indexOf(kind)<0)return;
+  focusKind=kind;
+  items.innerHTML='';
+  cursors={};clock=CLOCK0;
+  add(kind);
+  /* Drag yang sedang jalan memakai ukuran pesan lama, jadi dibatalkan. */
+  gzDrag=null;
+  if(gz)imgsel(gz,gz.ref);
+}
+/* Di editor: ganti pesannya. Saat simulasi berjalan: sembunyikan jenis lain, aliran chat tetap jalan. */
 function setFocus(kind){
-  focusKind=(kind&&KIND_SEL[kind])?kind:null;
-  if(!focusKind){focusEl.textContent='';return;}
+  if(C.kinds.indexOf(kind)<0)kind=null;
+  if(!C.sim){show(kind||'viewer');return;}
+  focusKind=kind;
   var hide=[];
-  for(var k in KIND_SEL){if(k!==focusKind)hide.push(KIND_SEL[k]);}
-  focusEl.textContent=hide.join(',')+'{display:none!important}';
-  if(!items.querySelector(KIND_SEL[focusKind]))add(focusKind);
+  for(var k in KIND_SEL){if(kind&&k!==kind)hide.push(KIND_SEL[k]);}
+  document.getElementById('lc-focus').textContent=kind?hide.join(',')+'{display:none!important}':'';
+  if(kind&&!items.querySelector(KIND_SEL[kind]))add(kind);
 }
 function roleOf(t){
   var el=t&&t.nodeType===1?t:(t&&t.parentElement);
@@ -144,6 +155,9 @@ function gzApply(patch){
     if(send&&gz)try{window.parent.postMessage({type:'lc-image-set',kind:gz.kind,scope:gz.scope,id:gz.id,patch:send},'*');}catch(e){}
   });
 }
+/* Snap grid (design px, 0 = mati): offset dan lebar dibulatkan ke kelipatannya. Diatur lewat pesan 'snap'. */
+var SNAP=0;
+function snapTo(v){return SNAP>0?Math.round(v/SNAP)*SNAP:v;}
 function gzStart(mode,e){
   var c=gzContainer();
   if(!c)return null;
@@ -154,13 +168,14 @@ function gzMovePatch(d,dx,dy,reanchor){
   var b=G.clampBox(d.bx+dx,d.by+dy,d.w,d.h,d.c.w,d.c.h);
   var a=reanchor?G.pickAnchor(b.x,b.y,d.w,d.h,d.c.w,d.c.h):d.anchor;
   var o=G.fromBox(a,b.x,b.y,d.w,d.h,d.c.w,d.c.h,d.s);
-  return {anchor:a,offsetX:o.offsetX,offsetY:o.offsetY};
+  return {anchor:a,offsetX:snapTo(o.offsetX),offsetY:snapTo(o.offsetY)};
 }
 function gzResizePatch(d,dx,reanchor){
   var lim=gzLimits(),ratio=d.h/d.w;
   var w=d.w+dx;
   w=Math.min(w,d.c.w-d.bx,(d.c.h-d.by)/ratio,lim.wmax*d.s);
   w=Math.max(w,lim.wmin*d.s);
+  if(SNAP>0)w=Math.max(lim.wmin*d.s,Math.round(w/d.s/SNAP)*SNAP*d.s);
   var h=w*ratio;
   var a=reanchor?G.pickAnchor(d.bx,d.by,w,h,d.c.w,d.c.h):d.anchor;
   var o=G.fromBox(a,d.bx,d.by,w,h,d.c.w,d.c.h,d.s);

@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowsClockwise, Crosshair, Pause, Play, Trash } from "@phosphor-icons/react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ArrowsClockwise, ArrowsOut, FrameCorners, GridFour } from "@phosphor-icons/react";
 import type { ImageGeometry, ImagePatch } from "@/lib/design/image-target";
 import { LAYER_IDS } from "@/lib/design/layers";
-import type { LayerId } from "@/lib/design/model";
-import { buildPreviewDoc, SEND_KINDS, SPEEDS, type SendKind, type SpeedId } from "@/lib/design/preview-doc";
+import type { Design, LayerId } from "@/lib/design/model";
+import { buildPreviewDoc, SEND_KINDS, type SendKind } from "@/lib/design/preview-doc";
 import { report } from "@/lib/report";
 import { ErrorNotice } from "./ErrorNotice";
-import { Segmented, ToggleField } from "./controls";
-
-type Width = 320 | 400 | 520;
+import { CanvasFrame } from "./CanvasFrame";
+import { GuideControls, GuideOverlay, NO_GUIDES, type GuideOpts } from "./CanvasGuides";
+import { CanvasPanel, type CanvasEdit } from "./CanvasPanel";
+import { ToggleField } from "./controls";
 
 const SEND_LABEL: Record<SendKind, string> = {
   viewer: "Message",
@@ -28,16 +29,14 @@ const READY_TIMEOUT_MS = 4000;
 type FrameMessage =
   | { type: "css"; css: string }
   | { type: "ping" }
-  | { type: "play" }
-  | { type: "pause" }
-  | { type: "speed"; ms: number }
-  | { type: "send"; kind: SendKind }
-  | { type: "clear" }
-  | { type: "restart" }
+  | { type: "show"; kind: SendKind }
+  | { type: "zoom"; k: number }
   | { type: "select"; layer: LayerId | null }
   | { type: "motion"; reduce: boolean }
   | { type: "free"; on: boolean }
   | { type: "focus"; kind: SendKind | null }
+  | { type: "snap"; px: number }
+  | { type: "pos"; on: boolean }
   | { type: "imgsel"; target: ImageGeometry | null; ref: number };
 
 /** Kirim pesan ke iframe. Gagal cukup dicatat: preview yang macet ditangani timeout siap di bawah. */
@@ -82,6 +81,13 @@ function cleanPatch(raw: unknown): ImagePatch | null {
 
 interface Props {
   css: string;
+  /** Ukuran Browser Source dan posisi vertikal chat. Iframe dirender pada ukuran ini lalu diperkecil. */
+  canvas: Design["canvas"];
+  align: Design["row"]["align"];
+  /** Ukuran huruf pesan dalam piksel canvas, untuk menentukan zoom di layar sempit. */
+  textPx: number;
+  onCanvas: CanvasEdit;
+  onPosition: CanvasEdit;
   selected: LayerId | null;
   /** role: peran pesan yang diklik di preview (viewer, member, ...), bila ada. */
   onSelect: (layer: LayerId, role?: string | null) => void;
@@ -89,15 +95,13 @@ interface Props {
   scaleRef?: number;
   /** Hanya tampilkan satu jenis pesan di preview. Null berarti semua. */
   focusKind?: SendKind | null;
-  focusOn?: boolean;
-  onFocusToggle?: () => void;
-  focusLabel?: string;
-  /** Gambar yang sedang diatur di canvas. Simulasi chat dijeda selama itu. */
+  /** Segmen yang sedang diedit. Canvas hanya menampilkan pesan jenis ini. */
+  segment: SendKind;
+  onSegment: (kind: SendKind) => void;
+  /** Gambar yang sedang diatur di canvas. */
   imageTarget?: ImageGeometry | null;
   onImageSet?: (ref: { kind: "pin" | "panel"; scope: string; id: string }, patch: ImagePatch) => void;
   onImageDone?: () => void;
-  /** Kelas tinggi untuk area preview, diatur oleh layout induk. */
-  frameClassName: string;
   /** Mode geser bagian pesan langsung di preview (layout Free). */
   freeDrag?: boolean;
   onMovePart?: (part: string, dx: number, dy: number) => void;
@@ -105,27 +109,44 @@ interface Props {
 
 export function Stage({
   css,
+  canvas,
+  align,
+  textPx,
+  onCanvas,
+  onPosition,
   selected,
   onSelect,
-  frameClassName,
   freeDrag = false,
   onMovePart,
   scaleRef = 0,
   focusKind = null,
-  focusOn = false,
-  onFocusToggle,
-  focusLabel = "Fokus bubble",
+  segment,
+  onSegment,
   imageTarget = null,
   onImageSet,
   onImageDone,
 }: Props) {
-  const [width, setWidth] = useState<Width>(400);
-  const [speed, setSpeed] = useState<SpeedId>("normal");
-  const [playing, setPlaying] = useState(true);
+  const [scale, setScale] = useState(1);
   const [forceMotion, setForceMotion] = useState(false);
   const [run, setRun] = useState(0);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [failRef, setFailRef] = useState<string | null>(null);
+  const [guides, setGuides] = useState<GuideOpts>(NO_GUIDES);
+  const [guidesOpen, setGuidesOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const [canvasOpen, setCanvasOpen] = useState(false);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const [panelsHeight, setPanelsHeight] = useState(0);
+  const measurePanels = useCallback((el: HTMLDivElement | null) => {
+    if (!el || typeof ResizeObserver === "undefined") return;
+    // 10px: jarak antar baris di kolom ini.
+    const ro = new ResizeObserver(() => setPanelsHeight(el.offsetHeight + 10));
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      setPanelsHeight(0);
+    };
+  }, []);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const readyRef = useRef(false);
   const reduced = useSyncExternalStore(subscribeReduced, getReduced, () => false);
@@ -160,6 +181,10 @@ export function Stage({
         if ((m.kind === "pin" || m.kind === "panel") && typeof m.scope === "string" && typeof m.id === "string" && patch) onImageSet?.({ kind: m.kind, scope: m.scope, id: m.id }, patch);
       } else if (data?.type === "lc-image-done") {
         onImageDone?.();
+      } else if (data?.type === "lc-pos") {
+        const m = data as { x?: unknown; y?: unknown };
+        if (typeof m.x === "number" && typeof m.y === "number" && Number.isFinite(m.x) && Number.isFinite(m.y)) setPos({ x: Math.round(m.x), y: Math.round(m.y) });
+        else setPos(null);
       }
     }
     const timer = setTimeout(() => {
@@ -189,8 +214,8 @@ export function Stage({
   }, [reduceInFrame, status]);
 
   useEffect(() => {
-    if (status === "ready") postToFrame(frameRef.current, { type: "speed", ms: SPEEDS[speed] });
-  }, [speed, status]);
+    if (status === "ready") postToFrame(frameRef.current, { type: "zoom", k: 1 / scale });
+  }, [scale, status]);
 
   useEffect(() => {
     if (status === "ready") postToFrame(frameRef.current, { type: "free", on: freeDrag });
@@ -204,16 +229,23 @@ export function Stage({
     if (status === "ready") postToFrame(frameRef.current, { type: "imgsel", target: imageTarget, ref: scaleRef });
   }, [imageTarget, scaleRef, status]);
 
-  // Selama gambar diatur di canvas, pesan baru berhenti masuk supaya gambarnya tidak bergeser dari bawah kursor.
-  const running = playing && imageTarget === null;
+  // Snap grid dan koordinat kursor dijalankan di dalam iframe; di sini hanya mengirim pengaturannya.
+  // Grid digambar dalam piksel canvas, sedangkan gizmo membulatkan dalam piksel desain.
+  const snapPx = guides.snap ? guides.grid * (scaleRef > 0 ? scaleRef / canvas.width : 1) : 0;
   useEffect(() => {
-    if (status === "ready") postToFrame(frameRef.current, { type: running ? "play" : "pause" });
-  }, [running, status]);
+    if (status === "ready") postToFrame(frameRef.current, { type: "snap", px: snapPx });
+  }, [snapPx, status]);
+  useEffect(() => {
+    if (status === "ready") postToFrame(frameRef.current, { type: "pos", on: guides.rulers });
+  }, [guides.rulers, status]);
+
+  /** Pesan yang sedang tampil. Berbeda dari segmen saat gambar di bubble lain sedang diatur. */
+  const shownKind = focusKind ?? segment;
+  const replay = () => postToFrame(frameRef.current, { type: "show", kind: shownKind });
 
   function retry() {
     setStatus("loading");
     setFailRef(null);
-    setPlaying(true);
     setRun((r) => r + 1);
   }
 
@@ -222,100 +254,81 @@ export function Stage({
       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
         <button
           type="button"
-          onClick={() => setPlaying((p) => !p)}
-          aria-pressed={playing}
-          className={`${toolButton} max-sm:w-9 max-sm:px-0`}
-        >
-          {playing ? <Pause size={16} weight="fill" aria-hidden="true" /> : <Play size={16} weight="fill" aria-hidden="true" />}
-          <span className="max-sm:sr-only">{playing ? "Pause" : "Play"}</span>
-        </button>
-        <Segmented<SpeedId>
-          small
-          hideLabel
-          label="Kecepatan chat"
-          value={speed}
-          onChange={setSpeed}
-          options={[
-            { value: "slow", label: "Slow" },
-            { value: "normal", label: "Normal" },
-            { value: "fast", label: "Fast" },
-          ]}
-        />
-        <button
-          type="button"
-          onClick={() => (status === "failed" ? retry() : postToFrame(frameRef.current, { type: "restart" }))}
-          aria-label="Mulai ulang simulasi"
+          onClick={() => (status === "failed" ? retry() : replay())}
           className={`${toolButton} px-2.5`}
         >
           <ArrowsClockwise size={16} weight="bold" aria-hidden="true" />
-          <span className="max-sm:sr-only">Restart</span>
+          <span className="max-sm:sr-only">Ulangi masuk</span>
         </button>
         <button
           type="button"
-          onClick={() => postToFrame(frameRef.current, { type: "clear" })}
-          aria-label="Kosongkan chat"
-          className={`${toolButton} px-2.5 max-sm:hidden`}
+          onClick={() => setCanvasOpen((o) => !o)}
+          aria-expanded={canvasOpen}
+          aria-controls="canvas-panel"
+          className={`${toolButton} px-2.5 aria-expanded:border-accent aria-expanded:text-accent`}
         >
-          <Trash size={16} weight="bold" aria-hidden="true" />
-          <span className="max-sm:sr-only">Clear</span>
+          <FrameCorners size={16} weight="bold" aria-hidden="true" />
+          <span className="max-sm:sr-only">Canvas</span>
         </button>
-        {onFocusToggle ? (
-          <button
-            type="button"
-            onClick={onFocusToggle}
-            aria-pressed={focusOn}
-            title="Tampilkan hanya jenis pesan yang sedang kamu edit, supaya gampang dilihat"
-            className={`${toolButton} px-2.5 aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent`}
-          >
-            <Crosshair size={16} weight="bold" aria-hidden="true" />
-            <span className="max-sm:sr-only">{focusLabel}</span>
-          </button>
-        ) : null}
-        <div className="hidden lg:block ml-auto">
-          <Segmented<Width>
-            small
-            hideLabel
-            label="Lebar chat di preview"
-            value={width}
-            onChange={setWidth}
-            options={[
-              { value: 320, label: "S" },
-              { value: 400, label: "M" },
-              { value: 520, label: "L" },
-            ]}
-          />
-        </div>
+        <button
+          type="button"
+          onClick={() => setGuidesOpen((o) => !o)}
+          aria-expanded={guidesOpen}
+          aria-controls="canvas-guides"
+          className={`${toolButton} px-2.5 aria-expanded:border-accent aria-expanded:text-accent`}
+        >
+          <GridFour size={16} weight="bold" aria-hidden="true" />
+          <span className="max-sm:sr-only">Panduan</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowAll((s) => !s)}
+          aria-pressed={showAll}
+          className={`${toolButton} px-2.5 aria-pressed:border-accent aria-pressed:text-accent xl:hidden`}
+        >
+          <ArrowsOut size={16} weight="bold" aria-hidden="true" />
+          Lihat semua
+        </button>
       </div>
 
-      <div
-        role="group"
-        aria-label="Kirim pesan contoh"
-        className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1"
-      >
-        <span className="flex shrink-0 items-center pr-1 text-xs font-medium text-ink-3">Send</span>
+      {/* Satu segmen per jenis pesan: canvas hanya menampilkan pesan segmen ini, dan panel kanan mengedit segmen ini. */}
+      <div role="group" aria-label="Segmen pesan yang diedit" className={`-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 ${imageTarget ? "max-xl:hidden" : ""}`}>
         {SEND_KINDS.map((kind) => (
           <button
             key={kind}
             type="button"
-            onClick={() => postToFrame(frameRef.current, { type: "send", kind })}
-            className="h-9 shrink-0 whitespace-nowrap rounded-field border border-line bg-surface px-2.5 text-xs font-semibold text-ink-2 transition hover:border-accent hover:text-accent active:scale-95"
+            aria-pressed={segment === kind}
+            onClick={() => {
+              onSegment(kind);
+              // Pindah segmen sudah dikirim lewat pesan focus di atas; di sini hanya mengulang segmen yang sama.
+              if (kind === shownKind) replay();
+            }}
+            className="h-9 shrink-0 whitespace-nowrap rounded-field border border-line bg-surface px-2.5 text-xs font-semibold text-ink-2 transition hover:border-accent hover:text-accent active:scale-95 aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent"
           >
             {SEND_LABEL[kind]}
           </button>
         ))}
       </div>
 
+      {/* Layar sempit: banner satu baris menggantikan baris segmen, supaya area yang menempel tidak meninggi. */}
       {imageTarget ? (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-field border border-accent bg-accent-soft px-3 py-2 text-sm text-ink">
-          <span>Mengatur gambar di canvas. Geser untuk memindah, tarik titik di sudutnya untuk mengubah ukuran.</span>
+        <div role="status" className="flex items-center justify-between gap-2 rounded-field border border-accent bg-accent-soft px-3 text-sm text-ink max-xl:pr-0 xl:flex-wrap xl:py-2">
+          <span className="text-xs xl:hidden">Geser gambar atau tarik titiknya.</span>
+          <span className="max-xl:hidden">Mengatur gambar di canvas. Geser untuk memindah, tarik titik di sudutnya untuk mengubah ukuran.</span>
           <button type="button" onClick={onImageDone} className="h-9 rounded-field bg-accent px-4 text-sm font-semibold text-on-accent transition active:scale-95">
             Selesai
           </button>
         </div>
       ) : null}
 
-      <div
-        className={`obs-grid relative overflow-hidden rounded-panel border border-line ${frameClassName}`}
+      <CanvasFrame
+        width={canvas.width}
+        height={canvas.height}
+        reserved={panelsHeight}
+        /* Gambar panel menempel ke canvas, bukan ke pesan, jadi bisa di luar area zoom selama diatur. */
+        focus={showAll || imageTarget?.kind === "panel" ? null : { textPx, vertical: canvas.vertical, align }}
+        onScale={setScale}
+        overlay={<GuideOverlay opts={guides} width={canvas.width} pos={guides.rulers ? pos : null} />}
       >
         <iframe
           key={run}
@@ -325,10 +338,33 @@ export function Stage({
           onLoad={() => postToFrame(frameRef.current, { type: "ping" })}
           sandbox="allow-scripts"
           tabIndex={-1}
-          style={{ width, colorScheme: "normal" }}
-          className="mx-auto block h-full max-w-full border-0 bg-transparent"
+          width={canvas.width}
+          height={canvas.height}
+          style={{ colorScheme: "normal" }}
+          className="block border-0 bg-transparent"
         />
-      </div>
+      </CanvasFrame>
+
+      {/* Desktop: di bawah canvas, yang mengecil sebesar panel. Layar sempit: mengambang di bawah area yang menempel,
+          supaya area itu tidak ikut meninggi dan canvas tetap terlihat saat diatur. */}
+      {canvasOpen || guidesOpen ? (
+        <div
+          ref={measurePanels}
+          data-testid="stage-panels"
+          className="grid gap-2.5 overflow-y-auto overscroll-contain max-xl:absolute max-xl:inset-x-0 max-xl:top-full max-xl:max-h-[calc(100dvh-100%)] max-xl:border-b max-xl:border-line max-xl:bg-bg max-xl:px-3 max-xl:py-2.5 sm:max-xl:px-5 xl:max-h-[max(180px,calc(100dvh-550px))]"
+        >
+          {canvasOpen ? (
+            <div id="canvas-panel">
+              <CanvasPanel design={{ canvas, row: { align } }} onSize={onCanvas} onPosition={onPosition} />
+            </div>
+          ) : null}
+          {guidesOpen ? (
+            <div id="canvas-guides">
+              <GuideControls value={guides} onChange={setGuides} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {reduced ? (
         <div className="rounded-field bg-surface-2 px-3 py-2">

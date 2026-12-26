@@ -539,7 +539,11 @@ describe("template memakai ide strukturnya di CSS keluaran", () => {
   const css = (id: string) => generateCss(t(id));
 
   it("Tab Nama: nama absolut di atas bubble dengan latar warna peran, bubble diberi ruang di atas", () => {
-    const c = section(css("crystal"), "Nama sebagai tab");
+    // Template bawaan sudah tidak memakai tab; mesinnya tetap didukung, jadi diuji dengan desain yang diatur ke mode tab.
+    const d = t("balon-krem");
+    d.nameStyle.tab = { mode: "tab", text: "#0B1726", radius: 7 };
+    d.nameStyle.colors.owner = "#E3F2FD";
+    const c = section(generateCss(d), "Nama sebagai tab");
     // Chip (nama + lencana) yang absolut, supaya lencana menempel di tab.
     expect(c).toMatch(/yt-live-chat-author-chip \{[^}]*position: absolute[^}]*bottom: calc\(100%/);
     expect(c).toMatch(/\[author-type="owner"\] #author-name[^{]*\{[^}]*background: #E3F2FD/);
@@ -557,6 +561,14 @@ describe("template memakai ide strukturnya di CSS keluaran", () => {
     expect(tab).toMatch(/#chat-badges \{[^}]*order: -2/);
     expect(tab).toMatch(/#before-content-buttons \{[^}]*flex: 1 1 0[^}]*background: #1D6A72/);
     expect(c).toMatch(/box-shadow: inset 2px 2px 0 #FFFFFF, inset -2px -2px 0 #6E7378/);
+  });
+
+  it("Jendela: tombol #1 memakai em supaya ikut skala, huruf besar nama ditengahkan dengan bantalan simetris", () => {
+    const tab = section(generateCss(designFromTemplate("window")), "Nama sebagai tab");
+    const button = tab.match(/#before-content-buttons button,[^{]*\{([^}]*)\}/)![1];
+    expect(button).toMatch(/font-size: 0\.585em/);
+    expect(button).not.toMatch(/\dpx/);
+    expect(tab).toMatch(/text-box: trim-both cap alphabetic !important;\n  padding-top: (calc\([^;]+\)) !important;\n  padding-bottom: \1 !important/);
   });
 
   it("Jendela: teks tombol #1 minimal 7:1 di atas isinya", () => {
@@ -612,8 +624,8 @@ describe("template memakai ide strukturnya di CSS keluaran", () => {
   });
 
   it("tiap template bergelembung membedakan moderator dan owner lewat struktur bubble, bukan hanya warna nama", () => {
-    for (const tpl of ["crystal", "window", "sticky"]) expect(t(tpl).nameStyle.tab.mode, tpl).not.toBe("none");
-    for (const tpl of ["window", "terminal", "clock", "mascot", "sticky", "ticket", "comic"]) {
+    for (const tpl of ["window", "sticky"]) expect(t(tpl).nameStyle.tab.mode, tpl).not.toBe("none");
+    for (const tpl of ["window", "terminal", "clock", "mascot", "sticky", "ticket", "comic", "crystal", "balon-krem", "manga", "balon-arang", "balon-hutan", "balon-senja", "balon-salju"]) {
       const d = t(tpl);
       expect(d.roleBubbles.moderator, `${tpl} moderator`).not.toBeNull();
       expect(d.roleBubbles.owner, `${tpl} owner`).not.toBeNull();

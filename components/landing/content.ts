@@ -6,7 +6,7 @@ export const REPO = "https://github.com/yanzoshawty/lazycustom";
 export const CTA_LABEL = "Buka editor";
 /** Tombol utama "Buka editor" (hero dan penutup): isian aksen penuh, bersudut ekor balon (motif identitas). */
 export const PRIMARY_CTA =
-  "bubble-tail inline-flex h-12 items-center justify-center whitespace-nowrap bg-accent px-6 text-base font-semibold text-on-accent transition hover:brightness-110 active:translate-y-px";
+  "bubble-tail seal inline-flex h-12 items-center justify-center whitespace-nowrap bg-accent px-6 text-base font-semibold text-on-accent";
 
 export const CHAPTERS: ReadonlyArray<{ id: "peran" | "template" | "pasang"; no: "01" | "02" | "03"; title: string }> = [
   { id: "peran", no: "01", title: "Per peran" },
@@ -31,9 +31,7 @@ export const INSTALL: Array<{ title: string; body: string }> = [
 ];
 
 /** Keluarga gaya dari README, urut seperti di bab Template. Tiap id template muncul tepat sekali (dites). */
-export const TEMPLATE_FAMILIES: ReadonlyArray<{ id: "block" | "rows" | "shape" | "plain"; label: string; line: string; templateIds: readonly string[] }> = [
-  { id: "block", label: "Nama jadi blok", line: "Nama keluar dari baris teks: tab di atas bubble, title bar jendela, atau selotip di kertas.", templateIds: ["crystal", "window", "sticky"] },
-  { id: "rows", label: "Kolom dan baris", line: "Pesan sebagai baris log yang rapi, jam dan peran punya kolom sendiri.", templateIds: ["terminal", "clock"] },
-  { id: "shape", label: "Bentuk bubble", line: "Bentuk bubble yang bercerita: tiket bergigit, balon komik berekor, kartu krem bersiku.", templateIds: ["ticket", "comic", "mascot"] },
-  { id: "plain", label: "Polos", line: "Teks saja tanpa bubble, untuk layar stream yang sudah penuh.", templateIds: ["plain"] },
+export const TEMPLATE_FAMILIES: ReadonlyArray<{ id: "dark" | "light"; label: string; line: string; templateIds: readonly string[] }> = [
+  { id: "dark", label: "Balon gelap", line: "Balon pekat untuk layar terang atau ramai: tinta biru, arang tanpa warna, hijau hutan, ungu senja.", templateIds: ["crystal", "balon-arang", "balon-hutan", "balon-senja"] },
+  { id: "light", label: "Balon terang", line: "Balon kertas dan putih untuk latar gelap: krem bersegel terakota, atau salju dengan avatar di kanan, atau panel manga bertinta tebal.", templateIds: ["balon-krem", "balon-salju", "manga"] },
 ];

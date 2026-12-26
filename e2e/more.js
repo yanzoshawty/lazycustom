@@ -71,7 +71,7 @@ function ok(name, cond, detail = "") {
   await p.waitForTimeout(500);
   await p.fill("#design-name", "Desain Dibagikan");
   await p.getByRole("tab", { name: "Templates" }).click();
-  await p.getByRole("button", { name: `Pakai template ${T.clock.name}` }).click();
+  await p.getByRole("button", { name: `Pakai template ${T["balon-krem"].name}` }).click();
   await p.getByRole("tab", { name: "Designs" }).click();
   await p.getByRole("button", { name: "Buat link Share" }).click();
   const link = await p.getByLabel("Link Share desain").inputValue();
@@ -87,10 +87,10 @@ function ok(name, cond, detail = "") {
   const other = await newPage();
   await other.p.goto(link, { waitUntil: "load" });
   await other.p.waitForTimeout(1200);
-  ok(`membuka link Share: desain ${T.clock.name} dengan nama asli`, (await other.p.inputValue("#design-name")) === "Desain Dibagikan");
+  ok(`membuka link Share: desain ${T["balon-krem"].name} dengan nama asli`, (await other.p.inputValue("#design-name")) === "Desain Dibagikan");
   ok("pemberitahuan desain dari link Share muncul", (await other.p.getByText(/dibuka sebagai desain baru/).count()) === 1);
   ok("alamat dibersihkan dari hash", !(await other.p.evaluate(() => location.hash)));
-  ok(`CSS desain terbagi memakai font Chakra Petch (${T.clock.name})`, (await cssText(other.p)).includes("family=Chakra+Petch"));
+  ok(`CSS desain terbagi memakai font Fraunces (${T["balon-krem"].name})`, (await cssText(other.p)).includes("family=Fraunces"));
   ok("desain bersama tersimpan sebagai desain baru", await (async () => { await other.p.getByRole("tab", { name: "Designs" }).click(); return (await other.p.getByText("My Designs (2/20)").count()) === 1; })());
   await other.ctx.close();
 
@@ -144,6 +144,8 @@ function ok(name, cond, detail = "") {
   await p.goto(BASE, { waitUntil: "load" });
   ok("tema bawaan gelap", await p.evaluate(() => document.documentElement.classList.contains("dark")));
   await p.getByRole("button", { name: "Mode gelap" }).click();
+  // Tema berganti di callback View Transition, bukan langsung saat klik.
+  await p.waitForFunction(() => !document.documentElement.classList.contains("dark")).catch(() => {});
   ok("toggle beralih ke terang", !(await p.evaluate(() => document.documentElement.classList.contains("dark"))));
   await p.reload({ waitUntil: "load" });
   ok("pilihan tema terang bertahan setelah reload", !(await p.evaluate(() => document.documentElement.classList.contains("dark"))));
@@ -156,16 +158,22 @@ function ok(name, cond, detail = "") {
   const fr = await frameOf(p);
   await p.getByRole("tab", { name: "Layers" }).click();
   await p.getByRole("button", { name: /^Animation/ }).click();
+  const replay = async () => {
+    // Pesan lama diganti lewat postMessage: tandai, lalu tunggu tandanya hilang supaya yang diukur pesan baru.
+    await fr.evaluate(() => { document.getElementById("items").lastElementChild.dataset.lama = "1"; });
+    await p.getByRole("button", { name: "Message", exact: true }).click();
+    await fr.waitForFunction(() => !document.querySelector("[data-lama]"));
+  };
   for (const [label, name] of [["Fade", "lc-fade"], ["Slide up", "lc-slide-up"], ["Slide from left", "lc-slide-left"], ["Slide from right", "lc-slide-right"], ["Pop", "lc-pop"], ["Zoom", "lc-zoom"], ["Blur in", "lc-blur-in"], ["None (tanpa animasi)", "none"]]) {
     await props(p).getByLabel("Gaya animasi").selectOption({ label });
-    await p.getByRole("button", { name: "Message", exact: true }).click();
+    await replay();
     const anim = await fr.evaluate(() => getComputedStyle(document.getElementById("items").lastElementChild).animationName);
     ok(`animasi ${label} benar-benar berjalan di pesan baru`, anim === name, anim);
   }
   // animasi bergerak sungguhan: transform/opacity berubah selama durasi
   await props(p).getByLabel("Gaya animasi").selectOption({ label: "Slide up" });
   await props(p).getByLabel("Durasi").fill("1000");
-  await p.getByRole("button", { name: "Message", exact: true }).click();
+  await replay();
   const samples = await fr.evaluate(async () => {
     const el = document.getElementById("items").lastElementChild;
     const out = [];

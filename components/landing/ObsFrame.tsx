@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 /**
  * Bingkai jendela bergaya OBS: bar judul dengan label sumber, lalu bidang papan catur transparan seperti kanvas siaran.
  * Chat diletakkan di atas latar itu supaya pengunjung melihatnya seperti overlay di siaran, bukan kotak lepas.
+ * Bidangnya potret 9:16 seperti layar HP (sumber chat di OBS tinggi dan sempit); lebar bingkai ditentukan induknya.
  */
 export function ObsFrame({ children, label }: { children: ReactNode; label: string }) {
   return (
@@ -18,7 +19,7 @@ export function ObsFrame({ children, label }: { children: ReactNode; label: stri
         <span className="truncate text-xs font-medium text-ink-2">{label}</span>
       </div>
       {/* Papan catur transparan, bukan foto atau gradasi: menunjukkan bahwa latar chat di OBS memang transparan. */}
-      <div className="obs-grid relative">{children}</div>
+      <div className="obs-grid relative aspect-[9/16]">{children}</div>
     </div>
   );
 }

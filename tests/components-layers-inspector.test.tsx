@@ -199,3 +199,15 @@ describe("Inspector", () => {
     expect(h.design.animation.style).toBe("blur-in");
   });
 });
+
+describe("Inspector: skala otomatis", () => {
+  it("petunjuk hanya tampil saat autoScale mati", () => {
+    const d = ringedDesign();
+    const show = (autoScale: boolean) => render(<Inspector design={{ ...d, row: { ...d.row, autoScale } }} layer="row" edit={() => undefined} />);
+    const { unmount } = show(true);
+    expect(screen.queryByText(/autoScale mati/)).toBeNull();
+    unmount();
+    show(false);
+    expect(screen.getByText("autoScale mati: ukuran px tidak ikut canvas")).toBeInTheDocument();
+  });
+});

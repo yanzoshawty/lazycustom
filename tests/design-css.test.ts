@@ -501,3 +501,85 @@ describe("jarak lencana ke nama", () => {
     expect(bad).toEqual([]);
   });
 });
+
+describe("rata tengah dan posisi vertikal", () => {
+  const LIST = "yt-live-chat-item-list-renderer";
+  const withDesign = (fn: (d: Design) => void): string => {
+    const d = clone();
+    fn(d);
+    return generateCss(d);
+  };
+
+  it("align center memusatkan baris dan teks", () => {
+    const of = (align: Design["row"]["align"]) => withDesign((d) => { d.row.align = align; });
+    const row = /yt-live-chat-text-message-renderer\[author-type="verified"\] \{[^}]*justify-content: center/;
+    const content = /yt-live-chat-text-message-renderer #content \{[^}]*justify-content: center[^}]*text-align: center/;
+    for (const re of [row, content]) {
+      expect(of("center")).toMatch(re);
+      expect(of("left")).not.toMatch(re);
+      expect(of("right")).not.toMatch(re);
+    }
+  });
+  it("align center dengan avatar di atas memusatkan lintang", () => {
+    const css = withDesign((d) => { d.row.align = "center"; d.row.avatarPosition = "top"; });
+    expect(css).toMatch(/flex-direction: column[^;]*;\s*justify-content: flex-start[^;]*;\s*align-items: center/);
+  });
+  it("vertical top, center, bottom", () => {
+    const top = withDesign((d) => { d.canvas.vertical = "top"; });
+    expect(top).toMatch(new RegExp(`${LIST}[^{]*\\{[^}]*justify-content: flex-start !important`));
+    const mid = withDesign((d) => { d.canvas.vertical = "center"; });
+    expect(mid).toMatch(new RegExp(`${LIST}[^{]*\\{[^}]*justify-content: center !important`));
+    const bot = withDesign((d) => { d.canvas.vertical = "bottom"; });
+    expect(bot).not.toContain(LIST);
+    // Deklarasi dengan dua !important tidak sah dan dibuang browser.
+    for (const css of [top, mid]) expect(css).not.toMatch(/!important\s*!important/);
+  });
+  it("autoScale: tidak ada panjang px tersisa di seluruh CSS canvas baru, dan px yang disengaja terdeteksi", () => {
+    // Batas bawah garis tipis max(1px, ...) memang px; string dan url() bukan panjang.
+    const pxDecls = (css: string) => {
+      const bad: string[] = [];
+      postcss.parse(css).walkDecls((decl) => {
+        const v = decl.value.replace(/"(?:[^"\\]|\\.)*"|url\([^)]*\)|max\(1px,/g, "");
+        if (/[1-9]\d*(\.\d+)?px\b|\.\d+px\b/.test(v)) bad.push(`${decl.prop}: ${decl.value}`);
+      });
+      return bad;
+    };
+    const css = (autoScale: boolean) => withDesign((d) => { d.canvas = { preset: "landscape", width: 1920, height: 1080, vertical: "top" }; d.row = { ...d.row, align: "right", maxWidth: 40, refWidth: 1000, autoScale }; });
+    expect(pxDecls(css(true))).toEqual([]);
+    expect(css(true)).toMatch(/font-size: [\d.]+vw/);
+    expect(pxDecls(css(false)).length).toBeGreaterThan(20);
+    expect(pxDecls(`${css(true)}\na { padding: 7px; }`)).toEqual(["padding: 7px"]);
+  });
+});
+
+describe("kartu mengikuti kolom bubble", () => {
+  const CARDS = ["yt-live-chat-paid-message-renderer", "yt-live-chat-membership-item-renderer", "yt-live-chat-paid-sticker-renderer"];
+  /** margin dan max-width tiap #card. */
+  const cards = (fn: (d: Design) => void) => {
+    const d = clone();
+    fn(d);
+    const root = postcss.parse(generateCss(d));
+    return CARDS.map((c) => {
+      const out: Record<string, string> = {};
+      root.walkRules(`${c} #card`, (r) => r.walkDecls(/^(margin|max-width)$/, (x) => void (out[x.prop] = x.value)));
+      return out;
+    });
+  };
+  const all = (o: Record<string, string>) => CARDS.map(() => o);
+
+  it("potret bawah kiri atau kanan: kartu selebar canvas seperti sebelumnya", () => {
+    expect(cards((d) => { d.row.maxWidth = 60; })).toEqual(all({ margin: "0" }));
+    expect(cards((d) => { d.row.maxWidth = 60; d.row.align = "right"; })).toEqual(all({ margin: "0" }));
+  });
+  it.each([
+    ["left", "0 auto 0 0"],
+    ["center", "0 auto"],
+    ["right", "0 0 0 auto"],
+  ] as const)("lanskap %s: lebar kolom dan sisi yang sama dengan bubble", (align, margin) => {
+    expect(cards((d) => { d.canvas.preset = "landscape"; d.row.maxWidth = 40; d.row.align = align; })).toEqual(all({ margin, "max-width": "40%" }));
+  });
+  it("posisi vertikal atau rata tengah di potret juga mengaktifkannya", () => {
+    expect(cards((d) => { d.canvas.vertical = "top"; d.row.maxWidth = 60; })).toEqual(all({ margin: "0 auto 0 0", "max-width": "60%" }));
+    expect(cards((d) => { d.row.align = "center"; d.row.maxWidth = 60; })).toEqual(all({ margin: "0 auto", "max-width": "60%" }));
+  });
+});

@@ -36,6 +36,18 @@ describe("garis panduan", () => {
     expect(stored()).toEqual({ x: [200], y: [300], rulers: true });
     expect(lines().map((l) => l.getAttribute("aria-valuenow"))).toEqual(["200", "300"]);
   });
+  it("posisi pointer dikonversi ke px canvas: dikurangi origin canvas lalu dibagi skala", () => {
+    // Kontainer 562px: dikurangi bingkai 2 dan penggaris 20 menyisakan 540 untuk canvas 1080, skala 0.5.
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(562);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const layer = this.getAttribute("data-testid") === "guide-layer";
+      return (layer ? { left: 100, top: 40 } : { right: 99, bottom: 39 }) as unknown as DOMRect;
+    });
+    render(<Editor />);
+    drag(top(), [200, 190]);
+    drag(left(), [350, 90]);
+    expect(stored()).toMatchObject({ x: [500], y: [300] });
+  });
   it("klik tanpa gerak atau lepas di penggaris tidak membuat garis; tarik kembali menghapus", () => {
     render(<Editor />);
     pointer(top(), "pointerdown", 0, 0);
@@ -97,6 +109,16 @@ describe("pesan ke iframe", () => {
     expect(sent()).toEqual({ type: "guides", x: [], y: [] });
     expect(screen.queryByRole("button", { name: /^Penggaris atas/ })).toBeNull();
     expect(stored()).toMatchObject({ x: [2000, 100], y: [50, 960], rulers: false });
+  });
+  it("di bawah 768px tidak ada penggaris dan garis yang dikirim kosong", () => {
+    vi.spyOn(window, "matchMedia").mockImplementation((q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList);
+    localStorage.setItem("lc-guides", '{"x":[100],"y":[50]}');
+    render(<Editor />);
+    const post = vi.spyOn(frame().contentWindow!, "postMessage");
+    fromFrame({ type: "lc-ready" });
+    expect(screen.queryByRole("button", { name: /^Penggaris/ })).toBeNull();
+    expect(lines()).toHaveLength(0);
+    expect(post.mock.calls.map(([m]) => m)).toContainEqual({ type: "guides", x: [], y: [] });
   });
   it("jarak ke empat tepi dari lc-gzbox, hilang saat null atau iframe siap lagi", () => {
     render(<Editor />);

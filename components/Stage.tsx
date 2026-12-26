@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowsClockwise, FrameCorners, GridFour } from "@phosphor-icons/react";
 import type { ImageGeometry, ImagePatch } from "@/lib/design/image-target";
 import { LAYER_IDS } from "@/lib/design/layers";
@@ -132,6 +132,17 @@ export function Stage({
   const [guidesOpen, setGuidesOpen] = useState(false);
   const [canvasOpen, setCanvasOpen] = useState(false);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const [panelsHeight, setPanelsHeight] = useState(0);
+  const measurePanels = useCallback((el: HTMLDivElement | null) => {
+    if (!el || typeof ResizeObserver === "undefined") return;
+    // 10px: jarak antar baris di kolom ini.
+    const ro = new ResizeObserver(() => setPanelsHeight(el.offsetHeight + 10));
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      setPanelsHeight(0);
+    };
+  }, []);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const readyRef = useRef(false);
   const reduced = useSyncExternalStore(subscribeReduced, getReduced, () => false);
@@ -224,6 +235,10 @@ export function Stage({
     if (status === "ready") postToFrame(frameRef.current, { type: "pos", on: guides.rulers });
   }, [guides.rulers, status]);
 
+  /** Pesan yang sedang tampil. Berbeda dari segmen saat gambar di bubble lain sedang diatur. */
+  const shownKind = focusKind ?? segment;
+  const replay = () => postToFrame(frameRef.current, { type: "show", kind: shownKind });
+
   function retry() {
     setStatus("loading");
     setFailRef(null);
@@ -235,7 +250,7 @@ export function Stage({
       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
         <button
           type="button"
-          onClick={() => (status === "failed" ? retry() : postToFrame(frameRef.current, { type: "show", kind: segment }))}
+          onClick={() => (status === "failed" ? retry() : replay())}
           className={`${toolButton} px-2.5`}
         >
           <ArrowsClockwise size={16} weight="bold" aria-hidden="true" />
@@ -272,7 +287,8 @@ export function Stage({
             aria-pressed={segment === kind}
             onClick={() => {
               onSegment(kind);
-              postToFrame(frameRef.current, { type: "show", kind });
+              // Pindah segmen sudah dikirim lewat pesan focus di atas; di sini hanya mengulang segmen yang sama.
+              if (kind === shownKind) replay();
             }}
             className="h-9 shrink-0 whitespace-nowrap rounded-field border border-line bg-surface px-2.5 text-xs font-semibold text-ink-2 transition hover:border-accent hover:text-accent active:scale-95 aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent"
           >
@@ -290,21 +306,10 @@ export function Stage({
         </div>
       ) : null}
 
-      {canvasOpen ? (
-        <div id="canvas-panel">
-          <CanvasPanel design={{ canvas, row: { align } }} onSize={onCanvas} onPosition={onPosition} />
-        </div>
-      ) : null}
-
-      {guidesOpen ? (
-        <div id="canvas-guides">
-          <GuideControls value={guides} onChange={setGuides} />
-        </div>
-      ) : null}
-
       <CanvasFrame
         width={canvas.width}
         height={canvas.height}
+        reserved={panelsHeight}
         onScale={setScale}
         overlay={<GuideOverlay opts={guides} width={canvas.width} pos={guides.rulers ? pos : null} />}
       >
@@ -322,6 +327,27 @@ export function Stage({
           className="block border-0 bg-transparent"
         />
       </CanvasFrame>
+
+      {/* Desktop: di bawah canvas, yang mengecil sebesar panel. Layar sempit: mengambang di bawah area yang menempel,
+          supaya area itu tidak ikut meninggi dan canvas tetap terlihat saat diatur. */}
+      {canvasOpen || guidesOpen ? (
+        <div
+          ref={measurePanels}
+          data-testid="stage-panels"
+          className="grid gap-2.5 overflow-y-auto overscroll-contain max-xl:absolute max-xl:inset-x-0 max-xl:top-full max-xl:max-h-[calc(100dvh-100%)] max-xl:border-b max-xl:border-line max-xl:bg-bg max-xl:px-3 max-xl:py-2.5 sm:max-xl:px-5 xl:max-h-[max(180px,calc(100dvh-550px))]"
+        >
+          {canvasOpen ? (
+            <div id="canvas-panel">
+              <CanvasPanel design={{ canvas, row: { align } }} onSize={onCanvas} onPosition={onPosition} />
+            </div>
+          ) : null}
+          {guidesOpen ? (
+            <div id="canvas-guides">
+              <GuideControls value={guides} onChange={setGuides} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {reduced ? (
         <div className="rounded-field bg-surface-2 px-3 py-2">

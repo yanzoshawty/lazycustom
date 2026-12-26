@@ -460,7 +460,7 @@ export const designSchema = z.object({
   row: z.object({
     gap: z.number().int().min(0).max(48),
     align: z.enum(["left", "center", "right"]),
-    maxWidth: z.number().int().min(50).max(100),
+    maxWidth: z.number().int().min(40).max(100),
     /** Ukuran chat ikut lebar Browser Source: semua panjang px dikonversi ke vw terhadap lebar acuan. */
     autoScale: z.boolean().default(true),
     /** Lebar panel (px) tempat desain ini terlihat persis seperti nilai px-nya. */

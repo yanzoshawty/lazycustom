@@ -66,6 +66,9 @@ const TABS: Array<{ id: MobileTab; label: string; Icon: Icon }> = [
 const iconButton =
   "inline-flex size-11 shrink-0 items-center justify-center rounded-field border border-line-strong bg-surface text-ink-2 transition hover:border-accent hover:text-accent active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line-strong disabled:hover:text-ink-2";
 
+/** Jenis pesan yang memuat gambar milik satu bubble. */
+const pinKind = (scope: ImageScope): SendKind => (scope === "default" ? "viewer" : scope);
+
 /** Nama desain: boleh kosong sementara saat mengetik, nilai valid terakhir dipertahankan. */
 function NameField({ name }: { name: string }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -230,13 +233,15 @@ function EditorInner() {
           ? "viewer"
           : scope
         : null;
-  const imageKind: SendKind | null = imageEdit?.kind === "pin" ? (imageEdit.scope === "default" ? "viewer" : imageEdit.scope) : null;
+  const imageKind: SendKind | null = activeImageEdit?.kind === "pin" ? pinKind(activeImageEdit.scope) : null;
   // Layer pesan yang dipilih (di Layers, Roles, atau Elements) menggeser segmen; layer non-pesan menahan segmen terakhir.
   const segment: SendKind = layerKind ?? pickedSegment;
   if (layerKind && layerKind !== pickedSegment) setPickedSegment(layerKind);
   const focusKind: SendKind = imageKind ?? segment;
   const pickSegment = useCallback((kind: SendKind) => {
     setPickedSegment(kind);
+    // Gambar di bubble hanya ada di pesan jenisnya, jadi pindah segmen mengakhiri pengaturannya.
+    setImageEdit((cur) => (cur?.kind === "pin" && pinKind(cur.scope) !== kind ? null : cur));
     if (kind === "superchat" || kind === "membership" || kind === "sticker") setSelected(kind);
     else {
       setScope(kind === "viewer" ? "default" : kind);

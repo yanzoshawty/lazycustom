@@ -1,3 +1,4 @@
+import { applyCanvasPreset, setCanvasSize } from "@/lib/design/canvas";
 import { generateCss } from "@/lib/design/css";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { designFromTemplate, DEFAULT_DESIGN } from "@/lib/design/templates";
@@ -340,5 +341,47 @@ describe("penyimpanan", () => {
     designStore.reportShareProblem("SHARE_INVALID");
     expect(snap().issue).toBe("SHARE_INVALID");
     expect(snap().issueRef).toBe("LC-TEST");
+  });
+});
+
+describe("canvas milik OBS user", () => {
+  const landscape = () => designStore.update((d) => ({ ...applyCanvasPreset(d, "landscape"), canvas: { ...applyCanvasPreset(d, "landscape").canvas, vertical: "top" as const } }));
+
+  it("menerapkan template mempertahankan ukuran dan posisi vertikal, lebar baris ikut aturan lanskap, dan bisa di-undo", () => {
+    boot();
+    landscape();
+    const before = snap().design;
+    designStore.applyTemplate("balon-krem");
+    expect(snap().design).toMatchObject({
+      templateId: "balon-krem",
+      canvas: { preset: "landscape", width: 1920, height: 1080, vertical: "top" },
+      row: { maxWidth: 40, align: designFromTemplate("balon-krem").row.align },
+    });
+    designStore.undo();
+    expect(snap().design).toEqual(before);
+  });
+
+  it("ukuran kustom dipertahankan dan lebar baris template tidak disentuh", () => {
+    boot();
+    designStore.update((d) => setCanvasSize(d, 900, 700));
+    designStore.applyTemplate("balon-krem");
+    expect(snap().design).toMatchObject({ canvas: { preset: "custom", width: 900, height: 700 }, row: { maxWidth: 100 } });
+  });
+
+  it("desain baru memakai canvas bawaan", () => {
+    boot();
+    landscape();
+    designStore.newDesign("balon-krem");
+    expect(snap().design.canvas).toEqual(DEFAULT_DESIGN.canvas);
+  });
+
+  it("desain lanskap terbaca lagi setelah halaman dimuat ulang", () => {
+    const off = boot();
+    landscape();
+    vi.advanceTimersByTime(400);
+    off();
+    boot();
+    expect(snap().issue).toBeNull();
+    expect(snap().design).toMatchObject({ canvas: { preset: "landscape" }, row: { maxWidth: 40 } });
   });
 });

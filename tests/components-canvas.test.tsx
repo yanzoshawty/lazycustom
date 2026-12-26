@@ -37,17 +37,75 @@ describe("Stage: satu pesan tanpa simulasi", () => {
     expect(button("Ulangi masuk")).toBeInTheDocument();
   });
 
-  it("klik segmen dan Ulangi masuk mengirim show untuk segmen aktif, tanpa pesan simulasi", () => {
-    render(<Editor />);
-    const post = vi.spyOn(frame().contentWindow!, "postMessage");
-    fireEvent.click(button("Super Chat"));
-    expect(post).toHaveBeenCalledWith({ type: "show", kind: "superchat" }, "*");
-    post.mockClear();
-    fireEvent.click(button("Ulangi masuk"));
-    expect(post.mock.calls).toEqual([[{ type: "show", kind: "superchat" }, "*"]]);
+  /** Jenis pesan yang diminta tampil, berurutan. show dan focus sama-sama membangun ulang pesannya. */
+  const spyShown = () => {
     fromFrame({ type: "lc-ready" });
-    const types = post.mock.calls.map(([m]) => (m as { type: string }).type);
-    for (const t of ["send", "play", "pause", "speed", "restart", "clear"]) expect(types).not.toContain(t);
+    const post = vi.spyOn(frame().contentWindow!, "postMessage");
+    return () => {
+      const sent = post.mock.calls.map(([m]) => m as { type: string; kind?: string });
+      post.mockClear();
+      for (const m of sent) expect(["send", "play", "pause", "speed", "restart", "clear"]).not.toContain(m.type);
+      return sent.filter((m) => m.type === "show" || m.type === "focus").map((m) => m.kind);
+    };
+  };
+
+  it("klik segmen, klik segmen yang sama, dan Ulangi masuk masing-masing membangun pesan tepat sekali", () => {
+    render(<Editor />);
+    const shown = spyShown();
+    fireEvent.click(button("Super Chat"));
+    expect(shown()).toEqual(["superchat"]);
+    fireEvent.click(button("Super Chat"));
+    expect(shown()).toEqual(["superchat"]);
+    fireEvent.click(button("Ulangi masuk"));
+    expect(shown()).toEqual(["superchat"]);
+  });
+
+  describe("saat gambar di bubble Default diatur", () => {
+    const arranging = () => screen.queryByText(/Mengatur gambar di canvas/);
+    const startArranging = () => {
+      render(<Editor />);
+      act(() =>
+        designStore.update((d) => ({
+          ...d,
+          bubble: { ...d.bubble, decorations: [{ id: "pin1", kind: "image-pin", url: "https://example.com/a.png", anchor: "top-left", width: 32, offsetX: 0, offsetY: 0 }] },
+        })),
+      );
+      const shown = spyShown();
+      fireEvent.click(screen.getAllByRole("button", { name: "Atur di canvas" })[0]);
+      expect(arranging()).not.toBeNull();
+      shown();
+      return shown;
+    };
+
+    it("pindah ke segmen lain mengakhiri pengaturan dan menampilkan segmen itu", () => {
+      const shown = startArranging();
+      fireEvent.click(button("Super Chat"));
+      expect(shown()).toEqual(["superchat"]);
+      expect(arranging()).toBeNull();
+      expect(button("Super Chat")).toHaveAttribute("aria-pressed", "true");
+    });
+
+    it("segmen yang sama dan Ulangi masuk tetap menampilkan pesan pemilik gambar", () => {
+      const shown = startArranging();
+      fireEvent.click(button("Message"));
+      expect(shown()).toEqual(["viewer"]);
+      // Memilih layer lain tidak menggeser pesan selama gambar diatur, jadi Ulangi masuk harus mengikuti pesan itu.
+      fireEvent.click(screen.getByRole("tab", { name: "Layers" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Super Chat.+/ }));
+      shown();
+      fireEvent.click(button("Ulangi masuk"));
+      expect(shown()).toEqual(["viewer"]);
+      expect(arranging()).not.toBeNull();
+    });
+
+    it("gambar yang dihapus tidak menahan pesan di segmen lama", () => {
+      const shown = startArranging();
+      act(() => designStore.update((d) => ({ ...d, bubble: { ...d.bubble, decorations: [] } })));
+      expect(arranging()).toBeNull();
+      fireEvent.click(screen.getByRole("tab", { name: "Layers" }));
+      fireEvent.click(screen.getByRole("button", { name: /^Super Chat.+/ }));
+      expect(shown()).toEqual(["superchat"]);
+    });
   });
 });
 
@@ -150,6 +208,22 @@ describe("CanvasFrame", () => {
     render(<CanvasFrame width={1080} height={1920}>isi</CanvasFrame>);
     expect(box().style.transform).toBe("scale(1)");
     expect([box().style.width, box().style.height]).toEqual(["1080px", "1920px"]);
+  });
+
+  it("panel yang terbuka di desktop mengurangi tinggi canvas, di layar sempit tidak", () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(4000);
+    window.innerHeight = 1000;
+    const media = vi.spyOn(window, "matchMedia");
+    const height = (wide: boolean) => {
+      media.mockReturnValue({ matches: wide } as MediaQueryList);
+      const { unmount } = render(<CanvasFrame width={1000} height={1000} reserved={200}>isi</CanvasFrame>);
+      const h = parseFloat(box().parentElement!.style.height);
+      unmount();
+      return h;
+    };
+    expect(height(true)).toBe(498);
+    expect(height(false)).toBeCloseTo(268);
+    window.innerHeight = 768;
   });
 
   it("mengecilkan isi supaya muat dan melaporkan skalanya", () => {

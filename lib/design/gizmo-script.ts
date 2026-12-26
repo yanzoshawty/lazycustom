@@ -86,7 +86,16 @@ function show(kind){
   gzDrag=null;
   if(gz)imgsel(gz,gz.ref);
 }
-function setFocus(kind){show(C.kinds.indexOf(kind)<0?'viewer':kind);}
+/* Di editor: ganti pesannya. Saat simulasi berjalan: sembunyikan jenis lain, aliran chat tetap jalan. */
+function setFocus(kind){
+  if(C.kinds.indexOf(kind)<0)kind=null;
+  if(!C.sim){show(kind||'viewer');return;}
+  focusKind=kind;
+  var hide=[];
+  for(var k in KIND_SEL){if(kind&&k!==kind)hide.push(KIND_SEL[k]);}
+  document.getElementById('lc-focus').textContent=kind?hide.join(',')+'{display:none!important}':'';
+  if(kind&&!items.querySelector(KIND_SEL[kind]))add(kind);
+}
 function roleOf(t){
   var el=t&&t.nodeType===1?t:(t&&t.parentElement);
   if(!el||!el.closest)return null;

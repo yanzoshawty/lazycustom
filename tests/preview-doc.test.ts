@@ -18,8 +18,8 @@ type LC = {
 };
 
 const opened: JSDOM[] = [];
-function open(mode: PreviewMode = "live", css = generateCss(DEFAULT_DESIGN)) {
-  const dom = new JSDOM(buildPreviewDoc(css, mode), { runScripts: "dangerously", pretendToBeVisual: true });
+function open(mode: PreviewMode = "live", css = generateCss(DEFAULT_DESIGN), opts?: Parameters<typeof buildPreviewDoc>[2]) {
+  const dom = new JSDOM(buildPreviewDoc(css, mode, opts), { runScripts: "dangerously", pretendToBeVisual: true });
   opened.push(dom);
   const w = dom.window as unknown as Window & { __lc: LC; MessageEvent: typeof MessageEvent };
   return { dom, w, doc: w.document, lc: w.__lc };
@@ -199,6 +199,59 @@ describe("mode live: satu pesan", () => {
     await wait(50);
     expect(doc.querySelectorAll("#lc-gz")).toHaveLength(1);
     expect(doc.getElementById("lc-gz")!.style.display).toBe("block");
+  });
+});
+
+describe("mode live dengan simulate (landing)", () => {
+  const openSim = () => {
+    vi.useFakeTimers();
+    return open("live", undefined, { simulate: true });
+  };
+  const shown = (w: Win, doc: Document) => [...doc.getElementById("items")!.children].filter((el) => w.getComputedStyle(el).display !== "none");
+  const kinds = (els: Element[]) => new Set(els.map((el) => el.getAttribute("author-type") ?? el.tagName.toLowerCase()));
+
+  it("chat campuran mengalir dan terus bertambah", () => {
+    const { w, doc, lc } = openSim();
+    vi.advanceTimersByTime(4 * 260);
+    expect(lc.count()).toBe(4);
+    vi.advanceTimersByTime(10_000);
+    expect(lc.count()).toBeGreaterThan(8);
+    expect(kinds(shown(w, doc)).size).toBeGreaterThan(2);
+  });
+
+  it("focus hanya menampilkan satu jenis, pesan berikutnya juga jenis itu, dan null mengembalikan campuran", () => {
+    const { w, doc, lc } = openSim();
+    vi.advanceTimersByTime(3000);
+    post(w, { type: "focus", kind: "owner" });
+    const awal = shown(w, doc).length;
+    const total = lc.count();
+    expect(awal).toBeGreaterThan(0);
+    vi.advanceTimersByTime(6000);
+    expect(lc.count()).toBeGreaterThan(total);
+    expect(shown(w, doc).length - awal).toBe(lc.count() - total);
+    expect(kinds(shown(w, doc))).toEqual(new Set(["owner"]));
+    post(w, { type: "focus", kind: null });
+    expect(shown(w, doc)).toHaveLength(lc.count());
+  });
+
+  it("pause menghentikan, play melanjutkan, clear dan restart mengulang chat", () => {
+    const { w, lc } = openSim();
+    vi.advanceTimersByTime(3000);
+    post(w, { type: "pause" });
+    const before = lc.count();
+    vi.advanceTimersByTime(10_000);
+    expect(lc.count()).toBe(before);
+    post(w, { type: "send", kind: "member" });
+    expect(lc.count()).toBe(before + 1);
+    post(w, { type: "speed", ms: 300 });
+    post(w, { type: "play" });
+    vi.advanceTimersByTime(1000);
+    expect(lc.count()).toBeGreaterThanOrEqual(before + 3);
+    post(w, { type: "clear" });
+    expect(lc.count()).toBe(0);
+    post(w, { type: "restart" });
+    vi.advanceTimersByTime(4 * 260);
+    expect(lc.count()).toBeGreaterThanOrEqual(4);
   });
 });
 

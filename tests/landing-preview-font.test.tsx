@@ -32,6 +32,7 @@ describe("preview landing tanpa Google Fonts", () => {
     await waitFor(() => expect(container.querySelector("iframe")).not.toBeNull());
     const doc = container.querySelector("iframe")!.getAttribute("srcdoc")!;
     expect(doc).toContain("yt-live-chat");
+    expect(doc, "chat di landing tetap mengalir, bukan satu pesan seperti di editor").toContain('"sim":true');
     expect(doc).not.toMatch(/fonts\.googleapis\.com|fonts\.gstatic\.com/);
   });
 });

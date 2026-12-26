@@ -10,6 +10,7 @@ import { LAYERS } from "./layers";
  * OBS bisa sedikit berbeda, jadi tetap cek sekali di sana.
  *
  * Mode "live": satu pesan diam yang bisa diklik dan diatur, dikendalikan induk lewat postMessage.
+ * Dengan `simulate`, mode "live" menjalankan simulator chat yang bisa dikendalikan induk (dipakai landing).
  * Mode "sim": simulator chat yang terus berjalan tanpa alat edit, untuk Browser Source di OBS.
  * Mode "thumb": dua pesan statis tanpa animasi, dipakai untuk thumbnail template.
  */
@@ -140,7 +141,7 @@ var list=document.getElementById('list');
 var playing=C.sim;
 var gap=C.gap;
 var timer=null;
-var focusKind='viewer';
+var focusKind=null;
 var cursors={};
 var cycle=0;
 var SEQ=['viewer','viewer','member','viewer','moderator','viewer','superchat','viewer','verified','viewer','owner','viewer','membership','viewer','sticker','viewer','member','viewer'];
@@ -221,14 +222,13 @@ function add(kind){
 function schedule(){
   clearTimeout(timer);
   if(!playing)return;
-  timer=setTimeout(function(){add(SEQ[cycle++%SEQ.length]);schedule();},gap*(0.75+Math.random()*0.5));
+  timer=setTimeout(function(){add(focusKind||SEQ[cycle++%SEQ.length]);schedule();},gap*(0.75+Math.random()*0.5));
 }
 function play(){playing=C.sim;schedule();}
 function pause(){playing=false;clearTimeout(timer);}
 function seed(){
   items.innerHTML='';
-  if(C.edit){show(focusKind);return;}
-  if(!C.sim){add('viewer');add('member');return;}
+  if(!C.sim){if(C.edit)show(focusKind||'viewer');else{add('viewer');add('member');}return;}
   var first=['viewer','member','viewer','superchat'];
   for(var i=0;i<first.length;i++){(function(k,n){setTimeout(function(){add(k);},n*260);})(first[i],i);}
   cycle=0;
@@ -354,12 +354,12 @@ for(var t in tools)window.__lc[t]=tools[t];
 ready();
 `;
 
-export function buildPreviewDoc(css: string, mode: PreviewMode = "live", opts: { speed?: SpeedId } = {}): string {
+export function buildPreviewDoc(css: string, mode: PreviewMode = "live", opts: { speed?: SpeedId; simulate?: boolean } = {}): string {
   const targets: Record<string, string[]> = {};
   for (const l of LAYERS) targets[l.id] = l.targets;
   const cfg = {
     edit: mode === "live",
-    sim: mode === "sim",
+    sim: mode === "sim" || (mode === "live" && !!opts.simulate),
     gap: SPEEDS[opts.speed ?? "normal"],
     targets,
     names: NAMES,
@@ -391,7 +391,7 @@ export function buildPreviewDoc(css: string, mode: PreviewMode = "live", opts: {
     `<style id="lc-style">${safeCss}</style>` +
     (mode === "sim"
       ? ""
-      : `<style id="lc-hover">${mode === "live" ? hoverCss() : ""}</style><style id="lc-hl"></style><style id="lc-free"></style>`) +
+      : `<style id="lc-hover">${mode === "live" ? hoverCss() : ""}</style><style id="lc-hl"></style><style id="lc-free"></style><style id="lc-focus"></style>`) +
     (mode === "live" ? `<style id="lc-gzcss">${GIZMO_CSS}</style>` : "") +
     `<style id="lc-motion"></style>` +
     `</head><body>` +

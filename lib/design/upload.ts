@@ -38,28 +38,6 @@ export function checkImageBytes(bytes: Uint8Array): UploadResult {
   return { ok: true, dataUri, bytes: bytes.length, mime };
 }
 
-function readBuffer(file: File): Promise<ArrayBuffer> {
-  if (typeof file.arrayBuffer === "function") return file.arrayBuffer();
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as ArrayBuffer);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsArrayBuffer(file);
-  });
-}
-
-export async function readImageFile(file: File): Promise<UploadResult> {
-  // Tolak lebih awal dari ukuran yang dilaporkan, supaya file besar tidak dibaca ke memori.
-  if (file.size > MAX_UPLOAD_BYTES) return { ok: false, reason: "TOO_LARGE" };
-  let buffer: ArrayBuffer;
-  try {
-    buffer = await readBuffer(file);
-  } catch {
-    return { ok: false, reason: "READ_FAILED" };
-  }
-  return checkImageBytes(new Uint8Array(buffer));
-}
-
 export const UPLOAD_MESSAGE: Record<Exclude<UploadResult, { ok: true }>["reason"], string> = {
   TOO_LARGE: "Gambar melebihi 100 KB. Kecilkan ukurannya, atau pakai link https.",
   BAD_TYPE: "Format tidak didukung. Pakai PNG, JPEG, GIF, atau WebP (SVG tidak diterima).",

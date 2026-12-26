@@ -1,7 +1,5 @@
 /** Utilitas warna kecil. Semua warna di Lazycustom Livechat disimpan sebagai #RRGGBB. */
 
-export const HEX_RE = /^#[0-9a-f]{6}$/i;
-
 /** Terima "d6336c", "#d63", "#D6336C" dan kembalikan "#D6336C". Null kalau tidak valid. */
 export function normalizeHex(input: string): string | null {
   const t = input.trim().replace(/^#/, "");

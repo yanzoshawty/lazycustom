@@ -1,6 +1,6 @@
 // Uji browser: atur gambar langsung di canvas (drag, resize, keyboard) dan mode fokus per bubble.
 const { chromium } = require("playwright-core");
-const { screenRect } = require("./preview");
+const { view, screenRect } = require("./preview");
 const path = require("path");
 const BASE = process.env.BASE_URL || "http://localhost:3100/";
 const FX = (n) => path.join(__dirname, "fixtures", n);
@@ -183,6 +183,88 @@ function ok(name, cond, detail = "") {
   await layerBtn(/^Bubble/).click();
   await p.waitForTimeout(200);
   ok("memilih Bubble lewat Layers kembali ke tab Default", await props.getByRole("radio", { name: "Default", exact: true }).isChecked());
+
+  // ---------- 6. Penggaris: tarik garis, gambar menempel; menu layer di canvas ----------
+  await p.evaluate(() => localStorage.clear());
+  await p.reload({ waitUntil: "load" });
+  await p.waitForTimeout(600);
+  await p.getByRole("tab", { name: "Layers" }).click();
+  await layerBtn(/^Panel/).click();
+  await props.getByRole("button", { name: "Gambar di depan pesan" }).click();
+  await props.locator('input[type="file"]').first().setInputFiles(FX("logo.png"));
+  await p.waitForTimeout(600);
+
+  const v = await view(p);
+  const canvasH = await p.locator('iframe[title^="Preview chat"]').evaluate((f) => f.offsetHeight);
+  const ruler = await p.getByTestId("ruler-top").boundingBox();
+  await p.mouse.move(ruler.x + ruler.width / 2, ruler.y + ruler.height / 2);
+  await p.mouse.down();
+  await p.mouse.move(ruler.x + ruler.width / 2, v.y + canvasH * v.s * 0.5, { steps: 8 });
+  await p.mouse.up();
+  const line = p.getByRole("separator", { name: /^Garis panduan mendatar/ });
+  ok("menarik dari penggaris atas membuat garis mendatar", (await line.count()) === 1);
+  const guide = Number(await line.getAttribute("aria-valuenow"));
+
+  await props.getByRole("button", { name: "Atur di canvas" }).click();
+  await waitGizmo();
+  await p.waitForTimeout(300);
+  /** Kotak gizmo dalam px canvas. */
+  const gzCanvas = async () => (await frameOf()).evaluate(() => { const r = document.getElementById("lc-gz").getBoundingClientRect(); return { top: r.top, bottom: r.bottom, w: r.width }; });
+  // Faktor skala otomatis yang sebenarnya: lebar gambar di canvas dibagi Lebar desain.
+  const factor = (await gzCanvas()).w / Number(await props.getByLabel("Lebar").inputValue());
+  const tol = factor / 2 + 0.01;
+  /** Seret gambar sampai tepinya 4 px layar dari garis, lalu lepas. */
+  async function dragToGuide(edge) {
+    const from = await gizmoRects();
+    const dy = (guide - (await gzCanvas())[edge]) * v.s + 4;
+    await p.mouse.move(from.center.x, from.center.y);
+    await p.mouse.down();
+    await p.mouse.move(from.center.x, from.center.y + dy, { steps: 10 });
+    await p.waitForTimeout(150);
+    const labels = await p.getByTestId("gap-label").count();
+    await p.mouse.up();
+    await p.waitForTimeout(250);
+    return { labels, off: Math.abs((await gzCanvas())[edge] - guide) };
+  }
+  const top = await dragToGuide("top");
+  ok("jarak ke 4 tepi tampil saat menggeser", top.labels === 4, top.labels);
+  ok("tepi atas gambar menempel ke garis (selisih <= s/2 px canvas)", top.off <= tol && top.off <= 2, JSON.stringify({ guide, off: top.off, factor }));
+  const bottom = await dragToGuide("bottom");
+  ok("tepi bawah gambar menempel ke garis", bottom.off <= tol && bottom.off <= 2, JSON.stringify({ guide, off: bottom.off, factor }));
+
+  // Tepi bawah di garis: pegangan ubah ukuran tertimpa area tangkap garis (8 px). Harus tetap bisa ditangkap.
+  const { handle } = await gizmoRects();
+  const hit = (dy) => p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName === "IFRAME", [handle.x, handle.y + dy]);
+  console.log("     pegangan di garis: tengah " + (await hit(0) ? "bisa" : "TERTUTUP GARIS") + ", 6 px di atas tengah " + (await hit(-6) ? "bisa" : "tertutup"));
+  const w0 = Number(await props.getByLabel("Lebar").inputValue());
+  await p.mouse.move(handle.x, handle.y - 6);
+  await p.mouse.down();
+  await p.mouse.move(handle.x + 30, handle.y + 20, { steps: 8 });
+  await p.mouse.up();
+  await p.waitForTimeout(250);
+  ok("pegangan ubah ukuran masih bisa ditangkap setelah menempel ke garis", Number(await props.getByLabel("Lebar").inputValue()) > w0 && Number(await line.getAttribute("aria-valuenow")) === guide, JSON.stringify({ w0, guide }));
+
+  const menu = p.getByRole("menu", { name: "Menu layer" });
+  await (await frameOf()).locator("#lc-gz").focus();
+  await p.keyboard.press("Shift+F10");
+  await p.waitForTimeout(300);
+  ok("Shift+F10 pada gambar di canvas membuka menu", await menu.isVisible());
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(200);
+  ok("Escape menutup menu tanpa mengakhiri atur gambar", !(await menu.isVisible()) && (await props.getByRole("button", { name: "Selesai mengatur" }).isVisible()));
+  // Dicatat relatif terhadap iframe, karena canvas bergeser saat banner atur gambar hilang.
+  const at = (await gizmoRects()).center, v1 = await view(p);
+  await props.getByRole("button", { name: "Selesai mengatur" }).click();
+  await p.waitForTimeout(300);
+
+  const before = await code();
+  const v2 = await view(p);
+  await p.mouse.click(at.x - v1.x + v2.x, at.y - v1.y + v2.y, { button: "right" });
+  await p.waitForTimeout(300);
+  ok("klik kanan gambar membuka menu layer", await menu.isVisible());
+  await menu.getByRole("menuitem", { name: "Ke belakang panel" }).click();
+  await p.waitForTimeout(300);
+  ok("Ke belakang panel mengubah CSS tersalin", (await code()) !== before);
 
   ok("tidak ada page error sepanjang uji", pageErrors.length === 0, pageErrors.join(" | "));
 

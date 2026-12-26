@@ -54,6 +54,12 @@ kanan). Lihat docs/screenshot.png -->
   (Default/Member/Verified/Moderator/Owner), lalu atur di panel Properties.
 - **Atur gambar langsung di canvas**: geser untuk memindah, tarik titik di sudut untuk mengubah ukuran,
   panah keyboard untuk geser halus. Berlaku untuk image pin di bubble maupun gambar panel.
+- **Penggaris dan menu layer**: di layar 768px ke atas, penggaris di atas dan kiri canvas bisa ditarik menjadi
+  garis panduan (atau tekan Enter pada penggaris), lalu gambar yang digeser menempel ke garis itu dan jarak ke
+  tepi canvas tampil selama menggeser. Klik kanan atau tekan lama pada gambar (keyboard: Shift+F10 saat gambar diatur atau pada barisnya di sidebar) membuka menu untuk
+  memindah ke depan atau belakang pesan, menaikkan, menurunkan, menggandakan, atau menghapus; daftar "Gambar
+  panel" di tab Layers punya menu yang sama dan bisa diurutkan dengan diseret. Garis panduan hanya tersimpan di
+  browser dan tidak ikut ke CSS OBS.
 - **Mode Fokus**: sembunyikan sementara jenis pesan lain di preview supaya yang sedang diedit gampang
   dilihat.
 - **Skala otomatis**: seluruh ukuran chat ikut menyesuaikan saat lebar Browser Source di OBS diubah,

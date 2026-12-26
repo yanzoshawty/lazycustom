@@ -65,5 +65,14 @@ export function setCanvasSize(d: Design, width: number, height: number): Design 
 export function fitScale(avail: { w: number; h: number }, size: { w: number; h: number }): number {
   const ok = (n: number) => n > 0 && Number.isFinite(n);
   if (!ok(avail.w) || !ok(avail.h) || !ok(size.w) || !ok(size.h)) return 1;
-  return clamp(Math.min(avail.w / size.w, avail.h / size.h), 0.05, 1);
+  return clamp(Math.min(avail.w / size.w, avail.h / size.h), 0.02, 1);
+}
+
+/** Ukuran huruf pesan di layar (px) saat preview di-zoom ke pesan. */
+const READABLE = { min: 12, max: 18 } as const;
+
+/** Skala untuk layar sempit: selebar layar selama huruf pesan terbaca, tidak pernah lebih kecil dari seluruh canvas. */
+export function messageScale(avail: { w: number; h: number }, size: { w: number; h: number }, textPx: number): number {
+  const readable = clamp(avail.w / size.w, READABLE.min / textPx, READABLE.max / textPx);
+  return clamp(readable, fitScale(avail, size), 1);
 }

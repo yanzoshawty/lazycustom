@@ -232,6 +232,50 @@ describe("CanvasFrame", () => {
     expect(height(false)).toBeCloseTo(268);
     window.innerHeight = 768;
   });
+  describe("zoom ke pesan di layar sempit", () => {
+    const show = (wide: boolean, props: Partial<Parameters<typeof CanvasFrame>[0]> = {}) => {
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(351);
+      vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(620);
+      vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(220);
+      vi.spyOn(window, "matchMedia").mockReturnValue({ matches: wide } as MediaQueryList);
+      return render(<CanvasFrame width={1080} height={1920} focus={{ textPx: 54, vertical: "bottom", align: "left" }} {...props}>isi</CanvasFrame>);
+    };
+    const view = () => box().parentElement!.parentElement!;
+
+    it("huruf pesan terbaca, bisa digulir, dan mulai dari posisi chat", () => {
+      const { rerender } = show(false);
+      expect(box().style.transform).toBe(`scale(${349 / 1080})`);
+      expect(view().className).toContain("overflow-auto");
+      expect(view().scrollTop).toBe(400);
+      for (const [vertical, top] of [["top", 0], ["center", 200]] as const) {
+        rerender(<CanvasFrame width={1080} height={1920} focus={{ textPx: 54, vertical, align: "left" }}>isi</CanvasFrame>);
+        expect(view().scrollTop).toBe(top);
+      }
+    });
+    it("tanpa focus atau di desktop seluruh canvas terlihat", () => {
+      const { unmount } = show(false, { focus: null });
+      expect(view().className).toContain("overflow-hidden");
+      unmount();
+      show(true);
+      expect(view().className).toContain("overflow-hidden");
+    });
+  });
+
+  it("tombol Lihat semua menampilkan seluruh canvas dan mengubah skala yang dikirim ke iframe", () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(351);
+    render(<Editor />);
+    const zoomed = box().style.transform;
+    const saved = design().canvas;
+    fromFrame({ type: "lc-ready" });
+    const post = vi.spyOn(frame().contentWindow!, "postMessage");
+    fireEvent.click(button("Lihat semua"));
+    expect(button("Lihat semua")).toHaveAttribute("aria-pressed", "true");
+    expect(box().style.transform).not.toBe(zoomed);
+    const scale = Number(/scale\((.+)\)/.exec(box().style.transform)![1]);
+    expect(post.mock.calls.map(([m]) => m)).toContainEqual({ type: "zoom", k: 1 / scale });
+    expect(design().canvas).toBe(saved);
+  });
+
 
   it("mengecilkan isi supaya muat dan melaporkan skalanya", () => {
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(542);

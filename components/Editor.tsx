@@ -370,6 +370,7 @@ function EditorInner() {
             css={css}
             canvas={design.canvas}
             align={design.row.align}
+            textPx={((design.fontSize * design.text.size) / 100) * (design.row.autoScale ? design.canvas.width / design.row.refWidth : 1)}
             onCanvas={editCanvas}
             onPosition={edit}
             selected={selected}

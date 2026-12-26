@@ -86,3 +86,6 @@ Ukuran dan tampilan kontrol, teks label, tampilan kisi posisi, urutan tugas, dan
 3. **Batas halaman simulasi:** halaman memakai DOM tiruan chat YouTube (sama dengan preview), jadi ia menguji ukuran Browser Source, skala, dan posisi horizontal, tetapi tidak membuktikan posisi vertikal di chat YouTube asli. Itu tetap perlu tes di live sungguhan.
 4. Mengganti ukuran canvas tidak mengubah `templateId` menjadi `custom`, kecuali preset ikut mengubah `row.maxWidth`.
 5. **Batas bawah `row.maxWidth` di skema dan slider kini 40** (dulu 50), karena preset Lanskap menulis 40. Sebelum ini desain lanskap yang disimpan gagal dibaca saat halaman dimuat ulang.
+6. **Lanskap juga mengganti `row.refWidth`** 400 menjadi 1000 (dan sebaliknya), dengan aturan pasangan yang sama seperti `maxWidth`. Tanpa ini huruf menjadi 96 px di canvas 1920. Mengetik 1920x1080 di Kustom memakai aturan yang sama.
+7. **Kartu Super Chat, Membership, dan Sticker mengikuti `maxWidth` dan `align`** hanya bila canvas bukan potret, posisi vertikal bukan bawah, atau rata tengah, supaya CSS desain lama tidak berubah.
+8. **Di bawah 1280px preview di-zoom ke pesan**, bisa digeser, dengan tombol "Lihat semua".

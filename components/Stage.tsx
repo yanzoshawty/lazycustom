@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowsClockwise, FrameCorners, GridFour } from "@phosphor-icons/react";
+import { ArrowsClockwise, ArrowsOut, FrameCorners, GridFour } from "@phosphor-icons/react";
 import type { ImageGeometry, ImagePatch } from "@/lib/design/image-target";
 import { LAYER_IDS } from "@/lib/design/layers";
 import type { Design, LayerId } from "@/lib/design/model";
@@ -84,6 +84,8 @@ interface Props {
   /** Ukuran Browser Source dan posisi vertikal chat. Iframe dirender pada ukuran ini lalu diperkecil. */
   canvas: Design["canvas"];
   align: Design["row"]["align"];
+  /** Ukuran huruf pesan dalam piksel canvas, untuk menentukan zoom di layar sempit. */
+  textPx: number;
   onCanvas: CanvasEdit;
   onPosition: CanvasEdit;
   selected: LayerId | null;
@@ -109,6 +111,7 @@ export function Stage({
   css,
   canvas,
   align,
+  textPx,
   onCanvas,
   onPosition,
   selected,
@@ -130,6 +133,7 @@ export function Stage({
   const [failRef, setFailRef] = useState<string | null>(null);
   const [guides, setGuides] = useState<GuideOpts>(NO_GUIDES);
   const [guidesOpen, setGuidesOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const [canvasOpen, setCanvasOpen] = useState(false);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [panelsHeight, setPanelsHeight] = useState(0);
@@ -276,10 +280,19 @@ export function Stage({
           <GridFour size={16} weight="bold" aria-hidden="true" />
           <span className="max-sm:sr-only">Panduan</span>
         </button>
+        <button
+          type="button"
+          onClick={() => setShowAll((s) => !s)}
+          aria-pressed={showAll}
+          className={`${toolButton} px-2.5 aria-pressed:border-accent aria-pressed:text-accent xl:hidden`}
+        >
+          <ArrowsOut size={16} weight="bold" aria-hidden="true" />
+          Lihat semua
+        </button>
       </div>
 
       {/* Satu segmen per jenis pesan: canvas hanya menampilkan pesan segmen ini, dan panel kanan mengedit segmen ini. */}
-      <div role="group" aria-label="Segmen pesan yang diedit" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+      <div role="group" aria-label="Segmen pesan yang diedit" className={`-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 ${imageTarget ? "max-xl:hidden" : ""}`}>
         {SEND_KINDS.map((kind) => (
           <button
             key={kind}
@@ -297,9 +310,11 @@ export function Stage({
         ))}
       </div>
 
+      {/* Layar sempit: banner satu baris menggantikan baris segmen, supaya area yang menempel tidak meninggi. */}
       {imageTarget ? (
-        <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-field border border-accent bg-accent-soft px-3 py-2 text-sm text-ink">
-          <span>Mengatur gambar di canvas. Geser untuk memindah, tarik titik di sudutnya untuk mengubah ukuran.</span>
+        <div role="status" className="flex items-center justify-between gap-2 rounded-field border border-accent bg-accent-soft px-3 text-sm text-ink max-xl:pr-0 xl:flex-wrap xl:py-2">
+          <span className="text-xs xl:hidden">Geser gambar atau tarik titiknya.</span>
+          <span className="max-xl:hidden">Mengatur gambar di canvas. Geser untuk memindah, tarik titik di sudutnya untuk mengubah ukuran.</span>
           <button type="button" onClick={onImageDone} className="h-9 rounded-field bg-accent px-4 text-sm font-semibold text-on-accent transition active:scale-95">
             Selesai
           </button>
@@ -310,6 +325,7 @@ export function Stage({
         width={canvas.width}
         height={canvas.height}
         reserved={panelsHeight}
+        focus={showAll ? null : { textPx, vertical: canvas.vertical, align }}
         onScale={setScale}
         overlay={<GuideOverlay opts={guides} width={canvas.width} pos={guides.rulers ? pos : null} />}
       >

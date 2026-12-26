@@ -48,7 +48,8 @@ kanan). Lihat docs/screenshot.png -->
   `?template=` dengan id template lama dipetakan ke template terdekat. Desain tersimpan dan tautan Share dari
   template lama tetap terbuka dengan gaya lamanya, ditandai sebagai desain custom.
 - **Canvas seukuran Browser Source**: potret, persegi, lanskap, atau kustom, dengan posisi chat 3x3, dan satu
-  pesan per segmen (viewer, member, verified, moderator, owner, Super Chat, Membership, Sticker).
+  pesan per segmen (viewer, member, verified, moderator, owner, Super Chat, Membership, Sticker). Di layar di
+  bawah 1280px preview di-zoom ke pesan dan sisa canvas digeser dengan jari; **Lihat semua** menampilkan seluruh canvas.
 - **Klik langsung di preview untuk mengedit**: klik bubble untuk memilih layer dan tab peran yang sesuai
   (Default/Member/Verified/Moderator/Owner), lalu atur di panel Properties.
 - **Atur gambar langsung di canvas**: geser untuk memindah, tarik titik di sudut untuk mengubah ukuran,
@@ -147,9 +148,9 @@ Uji browser sungguhan ada di `e2e/` (Playwright, dijalankan manual, belum diikat
 ```bash
 npm i -D playwright-core          # sekali saja
 npm run build && npx next start -p 3100
-BASE_URL=http://localhost:3100/editor node e2e/core.js      # satu pesan di canvas, ukuran canvas, klik-pilih layer, drag and drop, dekorasi
+BASE_URL=http://localhost:3100/editor node e2e/core.js      # satu pesan di canvas, ukuran canvas, /simulasi, klik-pilih layer, drag and drop, dekorasi
 BASE_URL=http://localhost:3100/editor node e2e/more.js      # My Designs, Share, file, tema, animasi, keyboard
-BASE_URL=http://localhost:3100/editor node e2e/mobile.js    # overflow di 8 lebar layar, mobile, tap sentuh
+BASE_URL=http://localhost:3100/editor node e2e/mobile.js    # overflow di 8 lebar layar, mobile, tap sentuh, zoom canvas di HP
 BASE_URL=http://localhost:3100/editor node e2e/images.js    # gambar, GIF, upload, bingkai avatar, gambar panel
 BASE_URL=http://localhost:3100/editor node e2e/security.js  # tanpa permintaan ke host luar sebelum setuju, XSS, CSP, header
 BASE_URL=http://localhost:3100/editor node e2e/tools.js     # tools, animasi, efek, label, grid, editor gambar

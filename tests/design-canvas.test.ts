@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyCanvasPreset, CANVAS_LIMITS, fitScale, setCanvasSize } from "@/lib/design/canvas";
+import { applyCanvasPreset, CANVAS_LIMITS, fitScale, messageScale, setCanvasSize } from "@/lib/design/canvas";
 import { DEFAULT_DESIGN } from "@/lib/design/templates";
 import type { Design } from "@/lib/design/model";
 
@@ -79,12 +79,36 @@ describe("fitScale", () => {
     expect(fitScale({ w: 500, h: 500 }, { w: Number.NaN, h: 100 })).toBe(1);
     expect(fitScale({ w: 500, h: 500 }, { w: 100, h: Infinity })).toBe(1);
   });
-  it("aman untuk kontainer nol dan tidak keluar 0.05..1", () => {
+  it("aman untuk kontainer nol dan tidak keluar 0.02..1", () => {
     const s = { w: 1080, h: 1920 };
     expect(fitScale({ w: 0, h: 0 }, s)).toBe(1);
     expect(fitScale({ w: Number.NaN, h: 5 }, s)).toBe(1);
     expect(fitScale({ w: 540, h: 2000 }, s)).toBe(0.5);
     expect(fitScale({ w: 99999, h: 99999 }, s)).toBe(1);
-    expect(fitScale({ w: 1, h: 1 }, s)).toBe(0.05);
+    expect(fitScale({ w: 1, h: 1 }, s)).toBe(0.02);
+  });
+  it("canvas tertinggi tetap muat di layar HP pendek", () => {
+    expect(fitScale({ w: 300, h: 148 }, { w: 200, h: 3840 }) * 3840).toBeLessThanOrEqual(148);
+  });
+});
+
+describe("messageScale", () => {
+  const potret = { w: 1080, h: 1920 };
+  const lanskap = { w: 1920, h: 1080 };
+  it("potret di HP: selebar layar, huruf pesan minimal 12 px", () => {
+    const s = messageScale({ w: 349, h: 217 }, potret, 54);
+    expect(s).toBeCloseTo(349 / 1080);
+    expect(s * 54).toBeGreaterThanOrEqual(12);
+  });
+  it("lanskap di HP: lebih lebar dari layar supaya huruf tetap 12 px", () => {
+    expect(messageScale({ w: 292, h: 170 }, lanskap, 38.4) * 38.4).toBeCloseTo(12);
+  });
+  it("tablet: huruf tidak dibesarkan lewat 18 px", () => {
+    expect(messageScale({ w: 726, h: 274 }, potret, 54) * 54).toBeCloseTo(18);
+  });
+  it("tidak pernah lebih kecil dari seluruh canvas, lebih dari 1, atau NaN", () => {
+    expect(messageScale({ w: 700, h: 700 }, { w: 1080, h: 1080 }, 200)).toBe(fitScale({ w: 700, h: 700 }, { w: 1080, h: 1080 }));
+    expect(messageScale({ w: 300, h: 200 }, { w: 200, h: 3840 }, 5)).toBe(1);
+    expect(messageScale({ w: 0, h: 0 }, potret, 54)).toBe(1);
   });
 });

@@ -36,7 +36,7 @@ import { ErrorNotice } from "./ErrorNotice";
 import { CopyButton, ExportPanel, type CopyState } from "./ExportPanel";
 import { Inspector, type Edit } from "./Inspector";
 import { LayerMenu, type MenuItem } from "./LayerMenu";
-import { LayersPanel } from "./LayersPanel";
+import { LayersPanel, type MenuTarget } from "./LayersPanel";
 import { Logo } from "./Logo";
 import { RemoteImagesPrompt } from "./RemoteImagesPrompt";
 import { Stage, type MenuRequest } from "./Stage";
@@ -80,7 +80,6 @@ const IMAGE_OPS: Array<[string, StackOp]> = [
   ["Hapus", "remove"],
 ];
 
-type MenuTarget = { image: string } | { part: PartId };
 const MENU_PARTS: Record<string, PartId> = { name: "name", badges: "badges", timestamp: "timestamp", text: "message" };
 
 /** Gambar panel di titik itu menang atas bagian pesan. */
@@ -349,6 +348,7 @@ function EditorInner() {
     const target = menuTarget(design, r);
     setMenu(target ? { x: r.x, y: r.y, designId: activeId, target } : null);
   }, []);
+  const openRowMenu = useCallback((target: MenuTarget, x: number, y: number) => setMenu({ x, y, target, designId: designStore.getSnapshot().activeId }), []);
   const closeMenu = useCallback(() => setMenu(null), []);
   // Salinan desain memakai id gambar yang sama, jadi desain aktif ikut diperiksa.
   const items = menu && menu.designId === snap.activeId ? menuItems(design, menu.target, edit) : null;
@@ -487,7 +487,7 @@ function EditorInner() {
               {leftTab === "text" ? <TextPanel design={design} edit={edit} /> : null}
               {leftTab === "uploads" ? <UploadsPanel design={design} edit={edit} onNotice={toast} /> : null}
               {leftTab === "animate" ? <AnimatePanel design={design} edit={edit} onOpenLayer={selectLayer} /> : null}
-              {leftTab === "layers" ? <LayersPanel design={design} selected={selected} onSelect={selectLayer} edit={edit} /> : null}
+              {leftTab === "layers" ? <LayersPanel design={design} selected={selected} onSelect={selectLayer} edit={edit} onMenu={openRowMenu} /> : null}
               {leftTab === "designs" ? <DesignsPanel snap={snap} onNotice={toast} onImportDesign={(d) => requestOpen(d, "file")} /> : null}
             </div>
           </div>

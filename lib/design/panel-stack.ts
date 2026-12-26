@@ -23,6 +23,18 @@ export function fromStackOrder(order: Order): PanelImage[] {
   return [...order.behind, ...[...order.front].reverse()];
 }
 
+/** Penanda "Pesan chat" di daftar baris; di luar pola id gambar. */
+export const CHAT_ROW = "|chat";
+
+/** Susunan baris hasil seret (atas ke bawah) menjadi array gambar, atau null bila satu lapisan jadi lebih dari dua. */
+export function reorderImages(images: PanelImage[], rows: string[]): PanelImage[] | null {
+  const split = rows.indexOf(CHAT_ROW);
+  const pick = (ids: string[], layer: PanelImage["layer"]) => ids.map((id) => ({ ...images.find((i) => i.id === id)!, layer }));
+  const front = pick(rows.slice(0, split), "front");
+  const behind = pick(rows.slice(split + 1), "behind");
+  return front.length > 2 || behind.length > 2 ? null : fromStackOrder({ front, behind });
+}
+
 export function applyOp(design: Design, id: string, op: StackOp, newId: () => string): Design {
   const img = design.panelImages.find((i) => i.id === id);
   if (!img) return design;

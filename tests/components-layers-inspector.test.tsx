@@ -1,11 +1,16 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Editor } from "@/components/Editor";
 import { Inspector, type Edit } from "@/components/Inspector";
 import { LayersPanel } from "@/components/LayersPanel";
 import { LAYERS } from "@/lib/design/layers";
 import { ringedDesign } from "./ringed-design";
 import { designFromTemplate, TEMPLATES } from "@/lib/design/templates";
-import type { Design } from "@/lib/design/model";
+import type { Design, PanelImage } from "@/lib/design/model";
+import { reorderImages, stackOrder } from "@/lib/design/panel-stack";
+import { designStore } from "@/lib/design/store";
+
+vi.mock("@/lib/report", () => ({ report: vi.fn(() => "LC-TEST") }));
 
 /** Edit palsu yang menerapkan fungsi ke desain dan mencatat hasilnya. */
 function harness(start: Design) {
@@ -25,13 +30,13 @@ describe("LayersPanel", () => {
 
   it("menampilkan empat bagian pesan sesuai urutan desain", () => {
     const h = harness(start());
-    render(<LayersPanel design={h.design} selected="bubble" onSelect={() => undefined} edit={h.edit} />);
+    render(<LayersPanel design={h.design} selected="bubble" onSelect={() => undefined} edit={h.edit} onMenu={() => undefined} />);
     expect(partNames()).toEqual(["Timestamp", "Name", "Badges", "Message text"]);
   });
 
   it("tombol panah memindahkan bagian dan menghasilkan urutan yang valid", () => {
     const h = harness(start());
-    render(<LayersPanel design={h.design} selected={null} onSelect={() => undefined} edit={h.edit} />);
+    render(<LayersPanel design={h.design} selected={null} onSelect={() => undefined} edit={h.edit} onMenu={() => undefined} />);
     fireEvent.click(screen.getByRole("button", { name: "Pindahkan Timestamp ke bawah" }));
     expect(h.design.message.order).toEqual(["name", "timestamp", "badges", "message"]);
     fireEvent.click(screen.getByRole("button", { name: "Pindahkan Message text ke atas" }));
@@ -40,14 +45,14 @@ describe("LayersPanel", () => {
 
   it("bagian pertama tidak bisa naik dan yang terakhir tidak bisa turun", () => {
     const h = harness(start());
-    render(<LayersPanel design={h.design} selected={null} onSelect={() => undefined} edit={h.edit} />);
+    render(<LayersPanel design={h.design} selected={null} onSelect={() => undefined} edit={h.edit} onMenu={() => undefined} />);
     expect(screen.getByRole("button", { name: "Pindahkan Timestamp ke atas" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Pindahkan Message text ke bawah" })).toBeDisabled();
   });
 
   it("mata Timestamp dan Badges mengubah visibilitas, Name dan Message tidak punya mata", () => {
     const h = harness(start());
-    render(<LayersPanel design={h.design} selected={null} onSelect={() => undefined} edit={h.edit} />);
+    render(<LayersPanel design={h.design} selected={null} onSelect={() => undefined} edit={h.edit} onMenu={() => undefined} />);
     expect(screen.queryByRole("button", { name: /Sembunyikan Name|Tampilkan Name/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Sembunyikan Message|Tampilkan Message/ })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Tampilkan Timestamp" }));
@@ -59,7 +64,7 @@ describe("LayersPanel", () => {
   it("memilih layer memanggil onSelect dan menandai layer aktif", () => {
     const onSelect = vi.fn();
     const h = harness(start());
-    render(<LayersPanel design={h.design} selected="superchat" onSelect={onSelect} edit={h.edit} />);
+    render(<LayersPanel design={h.design} selected="superchat" onSelect={onSelect} edit={h.edit} onMenu={() => undefined} />);
     fireEvent.click(screen.getByRole("button", { name: /^Membership/ }));
     expect(onSelect).toHaveBeenCalledWith("membership");
     expect(screen.getByRole("button", { name: /^Super Chat/ })).toHaveAttribute("aria-current", "true");
@@ -209,5 +214,92 @@ describe("Inspector: skala otomatis", () => {
     unmount();
     show(false);
     expect(screen.getByText("autoScale mati: ukuran px tidak ikut canvas")).toBeInTheDocument();
+  });
+});
+
+const img = (id: string, layer: PanelImage["layer"]): PanelImage => ({ id, url: "", layer, anchor: "top-left", width: 100, height: 100, offsetX: 0, offsetY: 0, opacity: 100, fit: "contain" });
+const ids = (list: PanelImage[]) => list.map((i) => i.id);
+
+describe("reorderImages (hasil seret baris)", () => {
+  const images = [img("bbb", "behind"), img("ccc", "behind"), img("fff", "front")];
+
+  it("melewati pembatas memindahkan lapisan", () => {
+    const next = reorderImages(images, ["fff", "bbb", "|chat", "ccc"])!;
+    expect(ids(stackOrder(next).front)).toEqual(["fff", "bbb"]);
+    expect(ids(stackOrder(next).behind)).toEqual(["ccc"]);
+    expect(next.find((i) => i.id === "bbb")!.layer).toBe("front");
+  });
+
+  it("ditolak bila satu lapisan jadi lebih dari dua", () => {
+    expect(reorderImages(images, ["|chat", "fff", "bbb", "ccc"])).toBeNull();
+  });
+});
+
+describe("Sidebar Layers di editor", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem("lc-tour-done", "1");
+    designStore._resetForTests();
+  });
+  afterEach(() => designStore._resetForTests());
+
+  const design = () => designStore.getSnapshot().design;
+  const open = (images: PanelImage[] = []) => {
+    render(<Editor />);
+    act(() => designStore.update((d) => ({ ...d, panelImages: images })));
+    fireEvent.click(screen.getByRole("tab", { name: "Layers" }));
+  };
+  const list = () => screen.getByRole("list", { name: "Gambar panel" });
+  const rows = () =>
+    within(list())
+      .getAllByRole("listitem")
+      .map((li) => li.querySelector("button.flex-1")?.textContent ?? li.textContent);
+  const button = (name: string | RegExp) => screen.getByRole("button", { name });
+  const item = (name: string) => screen.getByRole("menuitem", { name });
+  const three = [img("bbb", "behind"), img("fff", "front"), img("ggg", "front")];
+
+  it("urutan daftar: depan, pembatas, belakang", () => {
+    open(three);
+    expect(rows()).toEqual(["Gambar 3", "Gambar 2", "Pesan chat", "Gambar 1"]);
+  });
+
+  it("tombol titik tiga: Ke belakang panel memindahkan baris", () => {
+    open(three);
+    fireEvent.click(button("Gambar 3: menu"));
+    fireEvent.click(item("Ke belakang panel"));
+    expect(design().panelImages.find((i) => i.id === "ggg")!.layer).toBe("behind");
+    expect(rows().indexOf("Pesan chat")).toBe(1);
+  });
+
+  it("lapisan penuh menonaktifkan pindah lapisan", () => {
+    open([...three, img("ccc", "behind")]);
+    fireEvent.contextMenu(button("Gambar 2"));
+    expect(item("Ke belakang panel")).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("klik kanan baris Badges lalu Sembunyikan", () => {
+    open();
+    act(() => designStore.update((d) => ({ ...d, badges: { show: true } })));
+    fireEvent.contextMenu(button(/^\d+Badges$/));
+    fireEvent.click(item("Sembunyikan"));
+    expect(design().badges.show).toBe(false);
+  });
+
+  it("Shift+F10 membuka menu; Naik dan Turun nonaktif di layout grid", () => {
+    open();
+    act(() => designStore.update((d) => ({ ...d, message: { ...d.message, layout: "grid" } })));
+    fireEvent.keyDown(button(/^\d+Name$/), { key: "F10", shiftKey: true });
+    expect(item("Naik")).toHaveAttribute("aria-disabled", "true");
+    expect(item("Turun")).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("klik biasa hanya memilih, urutan tetap", () => {
+    open(three);
+    const before = design();
+    fireEvent.click(button("Gambar 2"));
+    expect(within(screen.getByRole("complementary", { name: "Properties" })).getByRole("heading", { level: 2 })).toHaveTextContent("Panel");
+    fireEvent.click(button(/^\d+Name$/));
+    expect(within(screen.getByRole("complementary", { name: "Properties" })).getByRole("heading", { level: 2 })).toHaveTextContent("Name");
+    expect(design()).toBe(before);
   });
 });

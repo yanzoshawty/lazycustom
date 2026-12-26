@@ -47,7 +47,7 @@ export function RolesChapter() {
           <h3 className="max-lg:order-1 max-w-[18ch] font-title text-4xl font-semibold leading-title tracking-title text-ink md:text-6xl">
             Satu desain untuk semua, bubble khusus per peran
           </h3>
-          <div className="max-lg:order-2 sticky top-16 z-10 -mx-4 bg-bg px-4 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:mt-8 lg:p-0">
+          <div className="max-lg:order-2 sticky top-16 z-10 -mx-4 bg-bg px-4 pb-3 pt-2 sm:-mx-6 sm:px-6 lg:static lg:mx-0 lg:mt-8 lg:bg-transparent lg:p-0">
             <div ref={frame} className="mx-auto w-[min(100%,calc(var(--frame-h)*9/16))] [--frame-h:36dvh] lg:mx-0 lg:[--frame-h:min(60dvh,600px)]">
               <ObsFrame label="Browser Source: chat YouTube">
                 {/* Latar ungu bawaan preview dilepas: bubble tampil langsung di atas kanvas siaran. */}

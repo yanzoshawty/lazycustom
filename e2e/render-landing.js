@@ -95,8 +95,8 @@ async function main() {
       while (items.children.length > 1 && items.getBoundingClientRect().height > list.clientHeight) items.removeChild(items.firstElementChild);
       return items.firstElementChild.getBoundingClientRect().top;
     });
-    // Semua latar halaman dilepas; omitBackground membuat sisa kanvas transparan.
-    await h.addStyleTag({ content: "*,html,body{background:transparent!important;box-shadow:none!important}" });
+    // Semua latar halaman dilepas, termasuk lukisan latar bab (kelas -z-10); omitBackground membuat sisa kanvas transparan.
+    await h.addStyleTag({ content: "*,html,body{background:transparent!important;box-shadow:none!important} .-z-10{display:none!important}" });
     await h.waitForTimeout(200);
     const fb = await hf.boundingBox();
     const cut = Math.max(0, top - 12);

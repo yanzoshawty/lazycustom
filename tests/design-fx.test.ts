@@ -563,6 +563,14 @@ describe("template memakai ide strukturnya di CSS keluaran", () => {
     expect(c).toMatch(/box-shadow: inset 2px 2px 0 #FFFFFF, inset -2px -2px 0 #6E7378/);
   });
 
+  it("Jendela: tombol #1 memakai em supaya ikut skala, huruf besar nama ditengahkan dengan bantalan simetris", () => {
+    const tab = section(generateCss(designFromTemplate("window")), "Nama sebagai tab");
+    const button = tab.match(/#before-content-buttons button,[^{]*\{([^}]*)\}/)![1];
+    expect(button).toMatch(/font-size: 0\.585em/);
+    expect(button).not.toMatch(/\dpx/);
+    expect(tab).toMatch(/text-box: trim-both cap alphabetic !important;\n  padding-top: (calc\([^;]+\)) !important;\n  padding-bottom: \1 !important/);
+  });
+
   it("Jendela: teks tombol #1 minimal 7:1 di atas isinya", () => {
     const tab = section(css("window"), "Nama sebagai tab");
     const m = tab.match(/#before-content-buttons button[^{]*\{[^}]*background: (#[0-9A-F]{6})[^}]*color: (#[0-9A-F]{6})/)!;

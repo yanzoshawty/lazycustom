@@ -57,15 +57,18 @@ function ok(name, cond, detail = "") {
   const canvasBtn = p.getByRole("button", { name: "Canvas", exact: true });
   ok("canvas bawaan Potret 1080x1920", (await frameSize()) === "1080x1920", await frameSize());
   await canvasBtn.click();
-  await p.getByRole("radio", { name: "Lanskap", exact: true }).check({ force: true });
-  await p.waitForTimeout(300);
-  ok("Lanskap: iframe preview berukuran 1920x1080", (await frameSize()) === "1920x1080", await frameSize());
-  await p.getByRole("button", { name: /Copy CSS/ }).first().click();
-  await p.waitForTimeout(250);
-  ok("Lanskap: CSS tersalin memuat max-width: 40%", (await p.evaluate(() => navigator.clipboard.readText())).includes("max-width: 40%"));
-  await p.getByRole("radio", { name: "Potret", exact: true }).check({ force: true });
-  await canvasBtn.click();
-  await p.waitForTimeout(300);
+  try {
+    await p.getByRole("radio", { name: "Lanskap", exact: true }).check({ force: true });
+    await p.waitForTimeout(300);
+    ok("Lanskap: iframe preview berukuran 1920x1080", (await frameSize()) === "1920x1080", await frameSize());
+    await p.getByRole("button", { name: /Copy CSS/ }).first().click();
+    await p.waitForTimeout(250);
+    ok("Lanskap: CSS tersalin memuat max-width: 40%", (await p.evaluate(() => navigator.clipboard.readText())).includes("max-width: 40%"));
+  } finally {
+    await p.getByRole("radio", { name: "Potret", exact: true }).check({ force: true });
+    await canvasBtn.click();
+    await p.waitForTimeout(300);
+  }
   ok("kembali ke Potret: iframe 1080x1920", (await frameSize()) === "1080x1920", await frameSize());
 
   // ---------- 2. Klik elemen di preview memilih layer ----------
@@ -191,6 +194,29 @@ function ok(name, cond, detail = "") {
     const { ctx: c2, p: p2 } = await newPage();
     await p2.goto(BASE + "?template=" + "window", { waitUntil: "load" });
     await p2.waitForTimeout(600);
+    // Jarak huruf besar nama ke tepi atas dan bawah title bar, dalam piksel desain (lebar canvas / 400).
+    for (const k of ["Message", "Member", "Moderator", "Owner"]) {
+      await p2.getByRole("button", { name: k, exact: true }).click();
+      await p2.waitForTimeout(400);
+      const m = await (await frameOf(p2)).evaluate(() => {
+        const k = innerWidth / 400;
+        const name = document.querySelector("#author-name"), bar = name.getBoundingClientRect(), cs = getComputedStyle(name);
+        const range = document.createRange();
+        range.selectNodeContents(name.firstChild);
+        const pen = document.createElement("canvas").getContext("2d");
+        pen.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const h = pen.measureText("H");
+        const baseline = range.getBoundingClientRect().top + h.fontBoundingBoxAscent;
+        const badge = document.querySelector("#before-content-buttons button, #chat-badges yt-live-chat-author-badge-renderer");
+        const b = badge && badge.getBoundingClientRect();
+        return {
+          width: innerWidth, top: (baseline - h.actualBoundingBoxAscent - bar.top) / k, bottom: (bar.bottom - baseline) / k,
+          badge: b && { off: ((b.top + b.bottom) / 2 - (bar.top + bar.bottom) / 2) / k, h: (b.bottom - b.top) / k },
+        };
+      });
+      ok(`Jendela ${k}: huruf nama di tengah title bar (selisih <= 1), jarak atas tidak lebih besar`, m.width === 1080 && Math.abs(m.top - m.bottom) <= 1 && m.top <= m.bottom, JSON.stringify(m));
+      if (k !== "Message") ok(`Jendela ${k}: lencana di sumbu tengah title bar dan ikut skala canvas`, m.badge && Math.abs(m.badge.off) <= 1 && m.badge.h >= 14, JSON.stringify(m));
+    }
     for (const k of ["Moderator", "Owner"]) {
     // Canvas hanya menampilkan segmen terpilih: ukur tiap peran bergantian.
     await p2.getByRole("button", { name: k, exact: true }).click();
@@ -198,7 +224,7 @@ function ok(name, cond, detail = "") {
     const f2 = await frameOf(p2);
     await f2.evaluate(() => document.querySelectorAll("yt-live-chat-text-message-renderer #author-name").forEach((n) => { n.firstChild.textContent = "NamaPanjangSekali_".repeat(6); }));
     await p2.waitForTimeout(300);
-    const measure = () => f2.evaluate(() => [...document.querySelectorAll("yt-live-chat-text-message-renderer")].filter((r) => getComputedStyle(r).display !== "none").map((r) => {
+    const rows = await f2.evaluate(() => [...document.querySelectorAll("yt-live-chat-text-message-renderer")].filter((r) => getComputedStyle(r).display !== "none").map((r) => {
       const k = innerWidth / 400; // hasil dalam piksel desain, supaya batas di bawah tidak bergantung lebar canvas
       const rect = (e) => { const b = e.getBoundingClientRect(); return { x: b.x / k, r: b.right / k, y: b.y / k, cy: (b.y + b.height / 2) / k, b: b.bottom / k, w: b.width }; };
       const box = (q) => { const e = r.querySelector(q); const b = e && rect(e); return b && b.w > 0 ? b : null; };
@@ -206,24 +232,9 @@ function ok(name, cond, detail = "") {
       const msg = rect(r.querySelector("#message-container"));
       return { type: r.getAttribute("author-type"), name: box("#author-name"), badge: box("#chat-badges") || box("#before-content-buttons button"), content, msgTop: msg.y };
     }));
-    const rows = await measure();
-    let inline = rows;
-    if (k === "Owner") {
-      // shortcut: lencana #1 tidak ikut skala di canvas lebar, belum diverifikasi di OBS
-      await p2.getByRole("button", { name: "Canvas", exact: true }).click();
-      await p2.getByRole("radio", { name: "Kustom", exact: true }).check({ force: true });
-      await p2.getByLabel("Lebar (px)").fill("400");
-      await p2.keyboard.press("Enter");
-      await f2.waitForFunction(() => innerWidth === 400);
-      inline = await measure();
-      await p2.getByRole("radio", { name: "Potret", exact: true }).check({ force: true });
-      await f2.waitForFunction(() => innerWidth === 1080);
-      await p2.getByRole("button", { name: "Canvas", exact: true }).click();
-    }
-    for (const [i, r] of rows.entries()) {
-      const one = inline[i];
+    for (const r of rows) {
       const lab = "Jendela " + r.type + ": ";
-      ok(lab + "lencana satu baris dengan nama", one.name && one.badge && Math.abs(one.name.cy - one.badge.cy) < 4, JSON.stringify(one));
+      ok(lab + "lencana satu baris dengan nama", r.name && r.badge && Math.abs(r.name.cy - r.badge.cy) < 4, JSON.stringify(r));
       ok(lab + "lencana tepat setelah nama (kanan nama), di dalam bubble", r.badge && r.badge.x >= r.name.r - 1 && r.badge.r <= r.content.r + 1, JSON.stringify(r));
       ok(lab + "nama dan lencana di title bar, di atas pesan", r.name && r.badge && r.name.b <= r.msgTop && r.badge.b <= r.msgTop && r.name.y <= r.content.y + 4, JSON.stringify(r));
     }

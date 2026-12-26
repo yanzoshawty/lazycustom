@@ -1169,6 +1169,13 @@ function nameBarCss(d: Design): string[] {
       ["line-height", "1.6"],
       ["border-radius", `${outer}px 0 0 0`],
     ]),
+    // line-height menengahkan kotak font, bukan hurufnya. Di sini tinggi huruf besar yang ditengahkan, tinggi bar tetap 1.6em.
+    // shortcut: Chromium di bawah 133 (mungkin CEF di OBS) melewati blok ini dan memakai line-height saja, meleset sekitar 0.6px.
+    `@supports (text-box: trim-both cap alphabetic) {\n${rule(`${M} #author-name`, [
+      ["text-box", "trim-both cap alphabetic"],
+      ["padding-top", "calc(0.8em - 0.5cap)"],
+      ["padding-bottom", "calc(0.8em - 0.5cap)"],
+    ])}\n}`,
   ];
   for (const role of roles) {
     parts.push(
@@ -1193,9 +1200,20 @@ function nameBarCss(d: Design): string[] {
         ["border-radius", `0 ${outer}px 0 0`],
         ["overflow", "hidden"],
       ]),
-      rule(`${M} #before-content-buttons > *`, [["margin", "0"], ["align-self", "center"], ["flex", "none"]]),
+      // flex di kedua pembungkus: tanpa itu tombol duduk di garis dasar baris teks, turun dari tengah bar.
+      rule([`${M} #before-content-buttons > *`, `${M} #before-content-buttons button-view-model`], [["display", "flex"], ["margin", "0"], ["align-self", "center"], ["flex", "none"]]),
       // Tombol #1: isi putih, teks hitam/putih terbaca di atasnya (kontras tidak bergantung warna ungu bawaan).
-      rule([`${M} #before-content-buttons button`, `${M} #before-content-buttons .yt-spec-button-shape-next`], [["background", chipFill], ["color", chipText], ["border-radius", "0.2em"], ["font-weight", "700"]]),
+      rule([`${M} #before-content-buttons button`, `${M} #before-content-buttons .yt-spec-button-shape-next`], [
+        ["background", chipFill],
+        ["color", chipText],
+        ["border-radius", "0.2em"],
+        ["font-weight", "700"],
+        // Ukuran bawaan tombol berupa px tetap: diganti em supaya ikut skala seperti nama dan lencana lain.
+        ["height", "auto"],
+        ["padding", "0 0.55em"],
+        ["font-size", em((0.65 * d.nameStyle.size) / 100)],
+        ["line-height", "1.6"],
+      ]),
     );
   } else {
     parts.push(rule(`${M} #before-content-buttons`, [["display", "none"]]));

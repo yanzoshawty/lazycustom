@@ -32,6 +32,7 @@ function ok(name, cond, detail = "") {
   const M = "yt-live-chat-text-message-renderer";
   const pseudo = (sel, pe, prop) => fr.evaluate(([s, q, pr]) => { const el = [...document.querySelectorAll(s)].pop(); return el ? getComputedStyle(el, q)[pr] : "TIDAK ADA"; }, [sel, pe, prop]);
   const rectOf = (sel) => screenRect(p, sel);
+  const perDesign = async () => (await view(p)).k; // piksel layar per piksel desain, untuk batas dalam piksel desain
 
   // ---------- 1. Bar tools ----------
   const names = await p.getByRole("tab").allTextContents();
@@ -122,7 +123,7 @@ function ok(name, cond, detail = "") {
   await props.getByRole("button", { name: "Nama di atas pesan" }).click();
   await send("Message"); await p.waitForTimeout(200);
   const nm = await rectOf(`${M} #author-name`), ms = await rectOf(`${M} #message`);
-  ok("grid 'Nama di atas pesan': pesan berada di bawah nama", ms.y >= nm.y + nm.h - 2 && Math.abs(ms.x - nm.x) < 12, JSON.stringify({ nm, ms }));
+  ok("grid 'Nama di atas pesan': pesan berada di bawah nama", (ms.y - nm.y - nm.h) / (await perDesign()) >= -2 && Math.abs(ms.x - nm.x) / (await perDesign()) < 12, JSON.stringify({ nm, ms }));
   await props.getByRole("radio", { name: "Free", exact: true }).check({ force: true });
   await p.waitForTimeout(150);
   const free0 = await fr.evaluate((m) => { const e = document.querySelector(m); const c = e.querySelector("#content").getBoundingClientRect(); const n = e.querySelector("#author-name").getBoundingClientRect(); const k = innerWidth / 400; return { cw: Math.round(c.width / k), ch: Math.round(c.height / k), nx: Math.round((n.left - c.left) / k), ny: Math.round((n.top - c.top) / k) }; }, M);
@@ -142,8 +143,9 @@ function ok(name, cond, detail = "") {
   await p.mouse.move(sx, sy); await p.mouse.down(); await p.mouse.move(sx + 15, sy + 5, { steps: 4 }); await p.mouse.move(sx + 40, sy + 12, { steps: 6 }); await p.mouse.up();
   await p.waitForTimeout(400);
   const after = await rectOf(`${M} #author-name`);
-  ok("seret nama dengan mouse di preview memindahkannya sekitar 40px ke kanan", after.x - before.x >= 34 && after.x - before.x <= 46, `${before.x} -> ${after.x}`);
-  const wantX = 60 + 40 / (await view(p)).k; // 40px layar dalam piksel desain
+  const k = await perDesign();
+  ok("seret nama dengan mouse di preview memindahkannya sekitar 40px layar ke kanan", Math.abs(after.x - before.x - 40) / k <= 6, `${before.x} -> ${after.x}`);
+  const wantX = 60 + 40 / k; // 40px layar dalam piksel desain
   const gotX = Number(await nameRow.getByLabel("X").inputValue());
   ok("nilai X di Properties ikut berubah sebesar geseran", Math.abs(gotX - wantX) <= 6, `${gotX}, harusnya sekitar ${Math.round(wantX)}`);
   // geser dengan sentuhan (CDP)
@@ -157,7 +159,7 @@ function ok(name, cond, detail = "") {
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await p.waitForTimeout(400);
   const a2 = await rectOf(`${M} #author-name`);
-  ok("seret nama dengan sentuhan memindahkannya ke kiri sekitar 32px", b2.x - a2.x >= 26 && b2.x - a2.x <= 38, `${b2.x} -> ${a2.x}`);
+  ok("seret nama dengan sentuhan memindahkannya ke kiri sekitar 32px", Math.abs(b2.x - a2.x - 32) / k <= 6, `${b2.x} -> ${a2.x}`);
   await p.evaluate(() => window.scrollTo(0, 0));
   await props.getByRole("switch", { name: /Drag di preview/ }).uncheck({ force: true });
   await props.getByRole("radio", { name: "Inline", exact: true }).check({ force: true });

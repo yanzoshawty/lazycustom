@@ -144,7 +144,8 @@ function ok(name, cond, detail = "") {
   await p.goto(BASE, { waitUntil: "load" });
   ok("tema bawaan gelap", await p.evaluate(() => document.documentElement.classList.contains("dark")));
   await p.getByRole("button", { name: "Mode gelap" }).click();
-  await p.waitForTimeout(300); // tema berganti di callback View Transition, bukan langsung saat klik
+  // Tema berganti di callback View Transition, bukan langsung saat klik.
+  await p.waitForFunction(() => !document.documentElement.classList.contains("dark")).catch(() => {});
   ok("toggle beralih ke terang", !(await p.evaluate(() => document.documentElement.classList.contains("dark"))));
   await p.reload({ waitUntil: "load" });
   ok("pilihan tema terang bertahan setelah reload", !(await p.evaluate(() => document.documentElement.classList.contains("dark"))));
@@ -157,17 +158,22 @@ function ok(name, cond, detail = "") {
   const fr = await frameOf(p);
   await p.getByRole("tab", { name: "Layers" }).click();
   await p.getByRole("button", { name: /^Animation/ }).click();
+  const replay = async () => {
+    // Pesan lama diganti lewat postMessage: tandai, lalu tunggu tandanya hilang supaya yang diukur pesan baru.
+    await fr.evaluate(() => { document.getElementById("items").lastElementChild.dataset.lama = "1"; });
+    await p.getByRole("button", { name: "Message", exact: true }).click();
+    await fr.waitForFunction(() => !document.querySelector("[data-lama]"));
+  };
   for (const [label, name] of [["Fade", "lc-fade"], ["Slide up", "lc-slide-up"], ["Slide from left", "lc-slide-left"], ["Slide from right", "lc-slide-right"], ["Pop", "lc-pop"], ["Zoom", "lc-zoom"], ["Blur in", "lc-blur-in"], ["None (tanpa animasi)", "none"]]) {
     await props(p).getByLabel("Gaya animasi").selectOption({ label });
-    await p.getByRole("button", { name: "Message", exact: true }).click();
+    await replay();
     const anim = await fr.evaluate(() => getComputedStyle(document.getElementById("items").lastElementChild).animationName);
     ok(`animasi ${label} benar-benar berjalan di pesan baru`, anim === name, anim);
   }
   // animasi bergerak sungguhan: transform/opacity berubah selama durasi
   await props(p).getByLabel("Gaya animasi").selectOption({ label: "Slide up" });
   await props(p).getByLabel("Durasi").fill("1000");
-  await p.getByRole("button", { name: "Message", exact: true }).click();
-  await p.waitForTimeout(60); // pesan lama diganti lewat postMessage: tunggu supaya yang diukur pesan baru
+  await replay();
   const samples = await fr.evaluate(async () => {
     const el = document.getElementById("items").lastElementChild;
     const out = [];

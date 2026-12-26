@@ -189,8 +189,10 @@ function gzStart(mode,e){
 }
 function gzMovePatch(d,dx,dy,reanchor){
   var b=G.clampBox(d.bx+dx,d.by+dy,d.w,d.h,d.c.w,d.c.h);
-  var gx=d.guided?guideSnap(b.x,d.w,GUIDES.x,d.c.l):null;
-  var gy=d.guided?guideSnap(b.y,d.h,GUIDES.y,d.c.t):null;
+  /* Klik tanpa gerak tidak boleh menarik gambar ke garis. */
+  var on=d.guided&&(dx!==0||dy!==0);
+  var gx=on?guideSnap(b.x,d.w,GUIDES.x,d.c.l):null;
+  var gy=on?guideSnap(b.y,d.h,GUIDES.y,d.c.t):null;
   /* Garis yang akan mendorong kotak keluar wadah diabaikan. */
   if(gx!==null&&(gx<0||gx>d.c.w-d.w))gx=null;
   if(gy!==null&&(gy<0||gy>d.c.h-d.h))gy=null;
@@ -206,7 +208,7 @@ function gzResizePatch(d,dx,reanchor){
   var hi=Math.min(d.c.w-d.bx,(d.c.h-d.by)/ratio,lim.wmax*d.s);
   w=Math.max(Math.min(w,hi),lim.wmin*d.s);
   /* Hanya tepi kanan yang menempel ke garis. */
-  var edge=d.guided?guideSnap(d.bx+w,0,GUIDES.x,d.c.l):null;
+  var edge=d.guided&&dx!==0?guideSnap(d.bx+w,0,GUIDES.x,d.c.l):null;
   var gw=edge===null?null:edge-d.bx;
   if(gw!==null&&gw>=lim.wmin*d.s&&gw<=hi)w=gw;
   else if(SNAP>0)w=Math.max(lim.wmin*d.s,Math.round(w/d.s/SNAP)*SNAP*d.s);

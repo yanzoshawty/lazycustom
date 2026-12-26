@@ -447,6 +447,20 @@ describe("gizmo: garis panduan", () => {
     }
   });
 
+  it.each([
+    ["kotak", false],
+    ["titik ubah ukuran", true],
+  ])("klik tanpa gerak pada %s tidak menempel ke garis di dekatnya", async (_, resize) => {
+    const t = await setup({ x: [103, 203], y: [103] });
+    const el = resize ? t.gz().querySelector("i")! : t.gz();
+    t.ptr("pointerdown", 0, 0, el);
+    t.ptr("pointermove", 0, 0, el);
+    t.ptr("pointerup", 0, 0, el);
+    await wait(50);
+    expect(t.patch()).toMatchObject({ offsetX: 100, offsetY: 100 });
+    if (resize) expect(t.patch()).toMatchObject({ width: 100 });
+  });
+
   it("nudge keyboard tidak menempel dan tidak melaporkan kotak", async () => {
     const t = await setup({ x: [103], y: [] });
     t.gz().dispatchEvent(new (t.w as unknown as { KeyboardEvent: typeof KeyboardEvent }).KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));

@@ -6,12 +6,14 @@ import type { ImageGeometry, ImagePatch } from "@/lib/design/image-target";
 import { LAYER_IDS } from "@/lib/design/layers";
 import type { Design, LayerId } from "@/lib/design/model";
 import { buildPreviewDoc, SEND_KINDS, type SendKind } from "@/lib/design/preview-doc";
+import { EMPTY_STORE, readGuides, saveGuides, subscribeGuides, type Guides } from "@/lib/guides-store";
 import { report } from "@/lib/report";
 import { ErrorNotice } from "./ErrorNotice";
 import { CanvasFrame } from "./CanvasFrame";
-import { GuideControls, GuideOverlay, NO_GUIDES, type GuideOpts } from "./CanvasGuides";
+import { GuideControls, GuideOverlay, DEFAULT_GUIDES, type GuideOpts } from "./CanvasGuides";
 import { CanvasPanel, type CanvasEdit } from "./CanvasPanel";
 import { ToggleField } from "./controls";
+import type { GizmoBox } from "./Rulers";
 
 const SEND_LABEL: Record<SendKind, string> = {
   viewer: "Message",
@@ -36,6 +38,7 @@ type FrameMessage =
   | { type: "free"; on: boolean }
   | { type: "focus"; kind: SendKind | null }
   | { type: "snap"; px: number }
+  | ({ type: "guides" } & Guides)
   | { type: "pos"; on: boolean }
   | { type: "imgsel"; target: ImageGeometry | null; ref: number };
 
@@ -48,13 +51,18 @@ function postToFrame(frame: HTMLIFrameElement | null, message: FrameMessage): vo
   }
 }
 
-const reducedQuery = "(prefers-reduced-motion: reduce)";
-const subscribeReduced = (cb: () => void) => {
-  const mq = window.matchMedia(reducedQuery);
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
-};
-const getReduced = () => window.matchMedia(reducedQuery).matches;
+const media = (query: string) => ({
+  subscribe: (cb: () => void) => {
+    const mq = window.matchMedia(query);
+    mq.addEventListener("change", cb);
+    return () => mq.removeEventListener("change", cb);
+  },
+  get: () => window.matchMedia(query).matches,
+});
+const reducedMotion = media("(prefers-reduced-motion: reduce)");
+/** Di bawah 768px penggaris dan garis panduan tidak muat. */
+const roomForRulers = media("(min-width: 768px)");
+const off = () => false;
 
 const toolButton =
   "inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-field border border-line-strong bg-surface px-3 text-sm font-semibold text-ink transition hover:border-accent hover:text-accent active:scale-95";
@@ -131,7 +139,11 @@ export function Stage({
   const [run, setRun] = useState(0);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [failRef, setFailRef] = useState<string | null>(null);
-  const [guides, setGuides] = useState<GuideOpts>(NO_GUIDES);
+  const [guides, setGuides] = useState<GuideOpts>(DEFAULT_GUIDES);
+  const stored = useSyncExternalStore(subscribeGuides, readGuides, () => EMPTY_STORE);
+  const wideEnough = useSyncExternalStore(roomForRulers.subscribe, roomForRulers.get, off);
+  const ruled = stored.rulers && wideEnough;
+  const [gzBox, setGzBox] = useState<GizmoBox | null>(null);
   const [guidesOpen, setGuidesOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [canvasOpen, setCanvasOpen] = useState(false);
@@ -149,7 +161,7 @@ export function Stage({
   }, []);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const readyRef = useRef(false);
-  const reduced = useSyncExternalStore(subscribeReduced, getReduced, () => false);
+  const reduced = useSyncExternalStore(reducedMotion.subscribe, reducedMotion.get, off);
   const reduceInFrame = reduced && !forceMotion;
   // Dokumen awal dibuat sekali. Pembaruan berikutnya lewat postMessage supaya iframe
   // tidak dimuat ulang setiap slider digeser.
@@ -165,6 +177,11 @@ export function Stage({
         readyRef.current = true;
         clearTimeout(timer);
         setStatus("ready");
+        // Iframe yang dibangun ulang tidak pernah mengirim null untuk seret yang terputus.
+        setGzBox(null);
+      } else if (data?.type === "lc-gzbox") {
+        const b = (data as { box?: Partial<GizmoBox> | null }).box;
+        setGzBox(b && [b.x, b.y, b.w, b.h].every((n) => Number.isFinite(n)) ? (b as GizmoBox) : null);
       } else if (data?.type === "lc-move") {
         const m = data as { part?: unknown; dx?: unknown; dy?: unknown };
         const parts = ["name", "message", "timestamp", "badges"];
@@ -236,8 +253,14 @@ export function Stage({
     if (status === "ready") postToFrame(frameRef.current, { type: "snap", px: snapPx });
   }, [snapPx, status]);
   useEffect(() => {
-    if (status === "ready") postToFrame(frameRef.current, { type: "pos", on: guides.rulers });
-  }, [guides.rulers, status]);
+    if (status === "ready") postToFrame(frameRef.current, { type: "pos", on: ruled });
+  }, [ruled, status]);
+  // Garis yang tersembunyi (penggaris mati, layar kecil, di luar canvas) tidak boleh menempel.
+  useEffect(() => {
+    if (status !== "ready") return;
+    const within = (lines: number[], max: number) => (ruled ? lines.filter((v) => v <= max) : []);
+    postToFrame(frameRef.current, { type: "guides", x: within(stored.guides.x, canvas.width), y: within(stored.guides.y, canvas.height) });
+  }, [stored.guides, ruled, canvas.width, canvas.height, status]);
 
   /** Pesan yang sedang tampil. Berbeda dari segmen saat gambar di bubble lain sedang diatur. */
   const shownKind = focusKind ?? segment;
@@ -328,7 +351,8 @@ export function Stage({
         /* Gambar panel menempel ke canvas, bukan ke pesan, jadi bisa di luar area zoom selama diatur. */
         focus={showAll || imageTarget?.kind === "panel" ? null : { textPx, vertical: canvas.vertical, align }}
         onScale={setScale}
-        overlay={<GuideOverlay opts={guides} width={canvas.width} pos={guides.rulers ? pos : null} />}
+        overlay={<GuideOverlay opts={guides} width={canvas.width} pos={ruled ? pos : null} />}
+        rulers={ruled ? { guides: stored.guides, box: gzBox, onChange: (next) => saveGuides({ ...stored, guides: next }) } : null}
       >
         <iframe
           key={run}
@@ -360,7 +384,13 @@ export function Stage({
           ) : null}
           {guidesOpen ? (
             <div id="canvas-guides">
-              <GuideControls value={guides} onChange={setGuides} />
+              <GuideControls
+                value={{ ...guides, rulers: stored.rulers }}
+                onChange={(v) => {
+                  setGuides(v);
+                  if (v.rulers !== stored.rulers) saveGuides({ ...stored, rulers: v.rulers });
+                }}
+              />
             </div>
           ) : null}
         </div>

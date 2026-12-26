@@ -240,7 +240,7 @@ describe("CanvasFrame", () => {
       vi.spyOn(window, "matchMedia").mockReturnValue({ matches: wide } as MediaQueryList);
       return render(<CanvasFrame width={1080} height={1920} focus={{ textPx: 54, vertical: "bottom", align: "left" }} {...props}>isi</CanvasFrame>);
     };
-    const view = () => box().parentElement!.parentElement!;
+    const view = () => box().parentElement!.parentElement!.parentElement!;
 
     it("huruf pesan terbaca, bisa digulir, dan mulai dari posisi chat", () => {
       const { rerender } = show(false);

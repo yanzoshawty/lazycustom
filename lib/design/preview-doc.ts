@@ -368,7 +368,7 @@ export function buildPreviewDoc(css: string, mode: PreviewMode = "live", opts: {
   const cfg = {
     edit: mode === "live",
     sim: mode === "sim" || (mode === "live" && !!opts.simulate),
-    gap: SPEEDS[opts.speed ?? "normal"],
+    gap: opts.speed && Object.hasOwn(SPEEDS, opts.speed) ? SPEEDS[opts.speed] : SPEEDS.normal,
     targets,
     names: NAMES,
     texts: TEXTS,

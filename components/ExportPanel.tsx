@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode, type RefObject } from "react";
+import { useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { Check, Copy, LinkSimple } from "@phosphor-icons/react";
 import { copyText } from "@/lib/clipboard";
 import { shortenForDisplay } from "@/lib/design/css";
@@ -155,6 +155,8 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 export function ExportPanel({ css, codeRef, copyState, onCopy, canvas }: Props) {
   const view = shortenForDisplay(css);
   const sizeKb = Math.max(1, Math.round(css.length / 1024));
+  // Server dan hidrasi memakai "", lalu origin asli setelah mount.
+  const origin = useSyncExternalStore(() => () => {}, () => window.location.origin, () => "");
   return (
     <section id="export" aria-labelledby="output-title" className="grid scroll-mt-6 gap-8">
       <div className="grid gap-2">
@@ -193,6 +195,7 @@ export function ExportPanel({ css, codeRef, copyState, onCopy, canvas }: Props) 
           </Step>
           <Step n={3} title="Tambah Browser Source">
             <p className="text-sm text-ink-2">Di OBS, klik tanda + di kotak Sources, pilih Browser, lalu tempel link chat di kolom URL. Atur Width ke {canvas.width} dan Height ke {canvas.height} di properti Browser Source.</p>
+            <p className="text-sm text-ink-2">Belum sedang live? Pakai {origin}/simulasi sebagai URL Browser Source untuk menguji CSS ini dengan chat contoh. Tambahkan ?speed=fast untuk pesan lebih cepat.</p>
           </Step>
           <Step n={4} title="Tempel di Custom CSS">
             <p className="text-sm text-ink-2">Di properti Browser Source yang sama, hapus isi kolom Custom CSS lalu tempel CSS dari langkah 1. Klik OK.</p>

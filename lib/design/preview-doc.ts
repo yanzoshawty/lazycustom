@@ -311,6 +311,7 @@ window.addEventListener('message',function(e){
     case 'show':show(d.kind);break;
     case 'zoom':setZoom(d.k);break;
     case 'imgsel':imgsel(d.target,d.ref);break;
+    case 'guides':setGuides(d.x,d.y);break;
     case 'snap':SNAP=Math.max(0,Math.min(64,Number(d.px)||0));break;
     case 'pos':POSON=!!d.on;if(!POSON)try{window.parent.postMessage({type:'lc-pos',x:null,y:null},'*');}catch(e){}break;
   }

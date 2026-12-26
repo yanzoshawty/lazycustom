@@ -440,6 +440,15 @@ export const designSchema = z.object({
   panel: z.object({ color: hex, opacity: pct }),
   hideChrome: z.boolean(),
   hideTicker: z.boolean(),
+  /** Ukuran Browser Source OBS dan posisi vertikal chat; bawaan potret agar desain lama terbaca sama. */
+  canvas: z
+    .object({
+      preset: z.enum(["portrait", "square", "landscape", "custom"]),
+      width: z.number().int().min(200).max(3840),
+      height: z.number().int().min(100).max(3840),
+      vertical: z.enum(["top", "center", "bottom"]),
+    })
+    .default({ preset: "portrait", width: 1080, height: 1920, vertical: "bottom" }),
   edge: z.enum(["none", "soft", "outline"]),
 
   animation: z.object({
@@ -450,7 +459,7 @@ export const designSchema = z.object({
 
   row: z.object({
     gap: z.number().int().min(0).max(48),
-    align: z.enum(["left", "right"]),
+    align: z.enum(["left", "center", "right"]),
     maxWidth: z.number().int().min(50).max(100),
     /** Ukuran chat ikut lebar Browser Source: semua panjang px dikonversi ke vw terhadap lebar acuan. */
     autoScale: z.boolean().default(true),

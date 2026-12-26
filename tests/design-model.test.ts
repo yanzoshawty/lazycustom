@@ -165,3 +165,23 @@ describe("zod tanpa JIT", () => {
     expect(z.config().jitless).toBe(true);
   });
 });
+
+describe("canvas", () => {
+  const plain = () => JSON.parse(JSON.stringify(designFromTemplate("crystal")));
+  it("desain tanpa canvas mendapat bawaan potret", () => {
+    const raw = plain();
+    delete raw.canvas;
+    const r = parseDesign(raw);
+    expect(r.ok && r.design.canvas).toEqual({ preset: "portrait", width: 1080, height: 1920, vertical: "bottom" });
+  });
+  it("lebar 199 ditolak", () => {
+    const raw = plain();
+    raw.canvas.width = 199;
+    expect(parseDesign(raw).ok).toBe(false);
+  });
+  it("row.align center diterima", () => {
+    const raw = plain();
+    raw.row.align = "center";
+    expect(parseDesign(raw).ok).toBe(true);
+  });
+});

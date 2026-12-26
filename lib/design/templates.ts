@@ -104,6 +104,7 @@ const BASE: Design = {
   panel: { color: "#0F1115", opacity: 0 },
   hideChrome: true,
   hideTicker: true,
+  canvas: { preset: "portrait", width: 1080, height: 1920, vertical: "bottom" },
   edge: "soft",
   animation: { style: "slide-up", duration: 360, easing: "smooth" },
   row: { gap: 8, align: "left", maxWidth: 100, autoScale: true, refWidth: 400, avatarPosition: "left" },

@@ -230,8 +230,8 @@ function gzBind(el){
   el.addEventListener('pointermove',function(e){
     if(!gzDrag||gzDrag.id!==e.pointerId||!gz)return;
     var dx=e.clientX-gzDrag.x0,dy=e.clientY-gzDrag.y0;
-    /* Getar jari saat tekan lama (membuka menu) tidak boleh menggeser gambar. */
-    if(e.pointerType==='touch'&&!gzDrag.moved){
+    /* Getar jari atau pena saat tekan lama (membuka menu) tidak boleh menggeser gambar. */
+    if(e.pointerType&&e.pointerType!=='mouse'&&!gzDrag.moved){
       if(dx*dx+dy*dy<=100*ZOOM*ZOOM)return;
       gzDrag.moved=true;
     }

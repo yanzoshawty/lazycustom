@@ -33,9 +33,8 @@ export function LayerMenu({ x, y, items, onClose }: { x: number; y: number; item
       e.preventDefault();
       all[(to + all.length) % all.length].focus();
     } else if (e.key === "Escape" || e.key === "Tab") {
+      // Editor mengabaikan Escape yang sudah di-preventDefault, jadi pengaturan gambar tidak ikut berakhir.
       e.preventDefault();
-      // Escape di editor juga mengakhiri pengaturan gambar; di sini cukup menutup menu.
-      e.stopPropagation();
       onClose();
     }
   }

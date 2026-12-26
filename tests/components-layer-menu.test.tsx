@@ -129,6 +129,25 @@ describe("menu di editor", () => {
     expect(design().timestamp.show).toBe(false);
   });
 
+  // Next menghidrasi di document, jadi listener React dan listener Editor berada di node yang sama dan
+  // stopPropagation tidak menahannya. Yang bisa diandalkan hanya defaultPrevented.
+  it("Escape yang sudah dipakai menu tidak mengakhiri pengaturan gambar", () => {
+    render(<Editor />);
+    addImages("aaa");
+    fireEvent.click(screen.getByRole("tab", { name: "Layers" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Panel/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Atur di canvas" }));
+    const escape = (used: boolean) => {
+      const e = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+      if (used) e.preventDefault();
+      act(() => void document.dispatchEvent(e));
+    };
+    escape(true);
+    expect(screen.getByRole("button", { name: "Selesai mengatur" })).toBeInTheDocument();
+    escape(false);
+    expect(screen.queryByRole("button", { name: "Selesai mengatur" })).toBeNull();
+  });
+
   it("tanpa target tidak membuka menu", () => {
     render(<Editor />);
     open("panel", 500, 500);

@@ -263,7 +263,8 @@ function EditorInner() {
   const activeImageEdit = imageTarget ? imageEdit : null;
   useEffect(() => {
     if (!activeImageEdit) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setImageEdit(null);
+    // defaultPrevented: Escape sudah dipakai menu layer. stopPropagation tidak cukup, React juga mendengar di document.
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && setImageEdit(null);
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [activeImageEdit]);

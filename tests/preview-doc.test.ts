@@ -621,17 +621,17 @@ describe("menu klik kanan dan tekan lama", () => {
     expect(t.got.filter((m) => m.type === "lc-menu")).toEqual([]);
   });
 
-  it("tekan lama di gizmo membatalkan seret tanpa mengirim patch, walau jari bergetar", async () => {
+  it.each(["touch", "pen"])("tekan lama di gizmo (%s) membatalkan seret tanpa mengirim patch, walau bergetar", async (kind) => {
     const t = setup();
     post(t.w, { type: "imgsel", ref: 0, target: { kind: "panel", scope: "default", id: "a", url: "", anchor: "top-left", width: 50, height: 50, offsetX: 100, offsetY: 100 } });
     await wait(30);
     vi.useFakeTimers();
     const gz = t.doc.getElementById("lc-gz")!;
-    t.fire("pointerdown", gz, 120, 120, "touch");
-    t.fire("pointermove", gz, 124, 123, "touch");
+    t.fire("pointerdown", gz, 120, 120, kind);
+    t.fire("pointermove", gz, 124, 123, kind);
     vi.advanceTimersByTime(600);
-    t.fire("pointermove", gz, 160, 160, "touch");
-    t.fire("pointerup", gz, 160, 160, "touch");
+    t.fire("pointermove", gz, 160, 160, kind);
+    t.fire("pointerup", gz, 160, 160, kind);
     await settle();
     expect(t.got.map((m) => m.type)).toEqual(["lc-menu"]);
   });

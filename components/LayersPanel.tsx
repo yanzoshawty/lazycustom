@@ -2,7 +2,7 @@
 
 import { CaretDown, CaretUp, DotsSixVertical, DotsThreeVertical, Eye, EyeSlash } from "@phosphor-icons/react";
 import { Reorder, useDragControls } from "motion/react";
-import { useRef, type ReactNode } from "react";
+import { useReducer, useRef, type ReactNode } from "react";
 import { layerById, PART_LABELS, PART_LAYER } from "@/lib/design/layers";
 import type { Design, LayerId, PanelImage, PartId } from "@/lib/design/model";
 import { CHAT_ROW, reorderImages, stackOrder } from "@/lib/design/panel-stack";
@@ -84,7 +84,9 @@ function DragRow({
       onDragStart={() => (dragged.current = true)}
       onPointerDown={(e) => {
         dragged.current = false;
-        if (e.pointerType === "mouse" && e.button === 0) controls.start(e);
+        // Getar beberapa px di tombol ikon tidak boleh menelan klik atau memindah baris.
+        const action = (e.target as Element).closest("button[data-nodrag], [data-nodrag] button");
+        if (e.pointerType === "mouse" && e.button === 0 && !action) controls.start(e);
       }}
       onClickCapture={(e) => {
         if (!dragged.current) return;
@@ -114,7 +116,7 @@ function DragRow({
         <DotsSixVertical size={18} weight="bold" aria-hidden="true" />
       </button>
       {children}
-      <button type="button" aria-label={`${label}: menu`} aria-haspopup="menu" onClick={(e) => menuAt(e.currentTarget)} className={iconButton}>
+      <button type="button" aria-label={`${label}: menu`} aria-haspopup="menu" data-nodrag onClick={(e) => menuAt(e.currentTarget)} className={iconButton}>
         <DotsThreeVertical size={18} weight="bold" aria-hidden="true" />
       </button>
     </Reorder.Item>
@@ -124,6 +126,8 @@ function DragRow({
 function ImageList({ images, onSelect, onMenu, edit }: { images: PanelImage[] } & Pick<Props, "onSelect" | "onMenu" | "edit">) {
   const { front, behind } = stackOrder(images);
   const rows = [...front.map((i) => i.id), CHAT_ROW, ...behind.map((i) => i.id)];
+  // Reorder.Group mengabaikan geseran berikutnya sampai dirender ulang, juga setelah susunan yang ditolak.
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
 
   return (
     <section className="grid gap-2 rounded-panel border border-line bg-surface-2/40 p-3" aria-labelledby="images-title">
@@ -137,7 +141,8 @@ function ImageList({ images, onSelect, onMenu, edit }: { images: PanelImage[] } 
         axis="y"
         values={rows}
         onReorder={(next: string[]) => {
-          if (reorderImages(images, next)) edit((d) => ({ ...d, panelImages: reorderImages(d.panelImages, next) ?? d.panelImages }), "panel.order");
+          if (!reorderImages(images, next)) return rerender();
+          edit((d) => ({ ...d, panelImages: reorderImages(d.panelImages, next) ?? d.panelImages }), "panel.order");
         }}
         as="ul"
         aria-labelledby="images-title"
@@ -201,13 +206,13 @@ function PartRow({
         type="button"
         onClick={() => onSelect(layer)}
         aria-current={selected ? "true" : undefined}
-        className="min-w-0 flex-1 truncate rounded-field px-2 py-1.5 text-left text-sm font-semibold text-ink"
+        className="min-h-9 min-w-0 flex-1 truncate rounded-field px-2 py-1.5 text-left text-sm font-semibold text-ink"
       >
         <span className="mr-2 font-mono text-xs font-normal text-ink-3">{index + 1}</span>
         {label}
       </button>
       {/* Baris kedua: enam tombol 36px tidak muat sebaris di sidebar. */}
-      <div className="order-last flex w-full justify-end">
+      <div data-nodrag className="order-last flex w-full justify-end">
         {visible !== null ? (
           <button
             type="button"

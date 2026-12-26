@@ -54,6 +54,13 @@ describe("LayerMenu", () => {
     expect(t.close).toHaveBeenCalledOnce();
   });
 
+  // Setelah tekan lama dilepas, browser sentuh mengirim mousedown tiruan yang memindah fokus ke body.
+  it("mousedown di menu atau latarnya tidak memindah fokus", () => {
+    const t = setup();
+    for (const el of [screen.getByRole("menu"), item("Tiga"), screen.getByTestId("menu-backdrop")]) expect(fireEvent.mouseDown(el)).toBe(false);
+    expect(t.close).not.toHaveBeenCalled();
+  });
+
   it("Escape, Tab, dan klik luar menutup; fokus kembali ke pembuka", () => {
     const t = setup();
     key("Escape");

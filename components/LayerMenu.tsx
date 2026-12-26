@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, type KeyboardEvent, type MouseEvent } from "react";
 
 export type MenuItem = { label: string; disabled?: boolean; run: () => void };
 
@@ -25,6 +25,9 @@ export function LayerMenu({ x, y, items, onClose }: { x: number; y: number; item
     (buttons().find((b) => b.getAttribute("aria-disabled") !== "true") ?? buttons()[0])?.focus();
   }, [x, y]);
 
+  // Setelah tekan lama dilepas, browser sentuh mengirim mousedown tiruan; tanpa ini fokus pindah ke body.
+  const keepFocus = (e: MouseEvent) => e.preventDefault();
+
   function onKeyDown(e: KeyboardEvent) {
     const all = buttons();
     const at = all.indexOf(document.activeElement as HTMLButtonElement);
@@ -42,12 +45,13 @@ export function LayerMenu({ x, y, items, onClose }: { x: number; y: number; item
   return (
     <>
       {/* Menutup lewat klik di luar, termasuk di atas iframe yang tidak meneruskan event ke halaman. */}
-      <div data-testid="menu-backdrop" aria-hidden="true" className="fixed inset-0 z-40" onPointerDown={onClose} />
+      <div data-testid="menu-backdrop" aria-hidden="true" className="fixed inset-0 z-40" onPointerDown={onClose} onMouseDown={keepFocus} />
       <div
         ref={menu}
         role="menu"
         aria-label="Menu layer"
         onKeyDown={onKeyDown}
+        onMouseDown={keepFocus}
         onContextMenu={(e) => e.preventDefault()}
         className="fixed z-50 grid min-w-48 rounded-field border border-line-strong bg-surface p-1 shadow-lg"
       >

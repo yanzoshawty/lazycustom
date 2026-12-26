@@ -34,7 +34,25 @@ describe("setCanvasSize", () => {
   });
 });
 
+describe("setCanvasSize nilai ekstrem", () => {
+  it("lebar 0, tinggi NaN, dan Infinity tetap bilangan bulat dalam batas", () => {
+    for (const [w, h] of [[0, Number.NaN], [Infinity, -Infinity], [0, Infinity]]) {
+      const c = setCanvasSize(DEFAULT_DESIGN, w, h).canvas;
+      expect(Number.isInteger(c.width) && Number.isInteger(c.height)).toBe(true);
+      expect(c.width).toBeGreaterThanOrEqual(CANVAS_LIMITS.minW);
+      expect(c.width).toBeLessThanOrEqual(CANVAS_LIMITS.maxW);
+      expect(c.height).toBeGreaterThanOrEqual(CANVAS_LIMITS.minH);
+      expect(c.height).toBeLessThanOrEqual(CANVAS_LIMITS.maxH);
+    }
+  });
+});
+
 describe("fitScale", () => {
+  it("ukuran kanvas tidak valid mengembalikan 1", () => {
+    expect(fitScale({ w: 500, h: 500 }, { w: 0, h: 100 })).toBe(1);
+    expect(fitScale({ w: 500, h: 500 }, { w: Number.NaN, h: 100 })).toBe(1);
+    expect(fitScale({ w: 500, h: 500 }, { w: 100, h: Infinity })).toBe(1);
+  });
   it("aman untuk kontainer nol dan tidak keluar 0.05..1", () => {
     const s = { w: 1080, h: 1920 };
     expect(fitScale({ w: 0, h: 0 }, s)).toBe(1);

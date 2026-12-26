@@ -501,3 +501,35 @@ describe("jarak lencana ke nama", () => {
     expect(bad).toEqual([]);
   });
 });
+
+describe("rata tengah dan posisi vertikal", () => {
+  const LIST = "yt-live-chat-item-list-renderer";
+  const withDesign = (fn: (d: Design) => void): string => {
+    const d = clone();
+    fn(d);
+    return generateCss(d);
+  };
+
+  it("align center memusatkan baris dan teks", () => {
+    const css = withDesign((d) => { d.row.align = "center"; });
+    expect(css).toMatch(/justify-content: center/);
+    expect(css).toMatch(/text-align: center/);
+  });
+  it("align center dengan avatar di atas memusatkan lintang", () => {
+    const css = withDesign((d) => { d.row.align = "center"; d.row.avatarPosition = "top"; });
+    expect(css).toMatch(/flex-direction: column[^;]*;\s*justify-content: flex-start[^;]*;\s*align-items: center/);
+  });
+  it("vertical top, center, bottom", () => {
+    const top = withDesign((d) => { d.canvas.vertical = "top"; });
+    expect(top).toMatch(new RegExp(`${LIST}[^{]*\\{[^}]*justify-content: flex-start !important`));
+    const mid = withDesign((d) => { d.canvas.vertical = "center"; });
+    expect(mid).toMatch(new RegExp(`${LIST}[^{]*\\{[^}]*justify-content: center !important`));
+    const bot = withDesign((d) => { d.canvas.vertical = "bottom"; });
+    expect(bot).not.toContain(LIST);
+  });
+  it("autoScale tidak menyisakan px mentah pada aturan vertikal", () => {
+    const css = withDesign((d) => { d.canvas.vertical = "top"; d.row.autoScale = true; });
+    const block = css.slice(css.indexOf(LIST));
+    expect(block.split("}")[0]).not.toMatch(/\d+px/);
+  });
+});

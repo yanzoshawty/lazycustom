@@ -31,6 +31,7 @@ export function setCanvasSize(d: Design, width: number, height: number): Design 
 }
 
 export function fitScale(avail: { w: number; h: number }, size: { w: number; h: number }): number {
-  if (!(avail.w > 0) || !(avail.h > 0)) return 1;
+  const ok = (n: number) => n > 0 && Number.isFinite(n);
+  if (!ok(avail.w) || !ok(avail.h) || !ok(size.w) || !ok(size.h)) return 1;
   return clamp(Math.min(avail.w / size.w, avail.h / size.h), 0.05, 1);
 }

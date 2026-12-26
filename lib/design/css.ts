@@ -28,6 +28,7 @@ export const SEL = {
   ticker: "yt-live-chat-ticker-renderer",
   chip: "yt-live-chat-author-chip",
   badge: "yt-live-chat-author-badge-renderer",
+  list: "yt-live-chat-item-list-renderer",
 } as const;
 
 /**
@@ -517,14 +518,15 @@ function panelImageRules(images: PanelImage[]): string[] {
 
 function rowDirection(d: Design): { direction: string; justify: string; alignItems: string } {
   const right = d.row.align === "right";
+  const center = d.row.align === "center";
   const pos = d.row.avatarPosition;
   if (pos === "top") {
-    return { direction: "column", justify: "flex-start", alignItems: right ? "flex-end" : "flex-start" };
+    return { direction: "column", justify: "flex-start", alignItems: center ? "center" : right ? "flex-end" : "flex-start" };
   }
   if (pos === "right") {
-    return { direction: "row-reverse", justify: right ? "flex-start" : "flex-end", alignItems: "flex-start" };
+    return { direction: "row-reverse", justify: center ? "center" : right ? "flex-start" : "flex-end", alignItems: "flex-start" };
   }
-  return { direction: "row", justify: right ? "flex-end" : "flex-start", alignItems: "flex-start" };
+  return { direction: "row", justify: center ? "center" : right ? "flex-end" : "flex-start", alignItems: "flex-start" };
 }
 
 function avatarMargin(pos: Design["row"]["avatarPosition"]): string {
@@ -792,7 +794,7 @@ export function generateCss(d: Design): string {
     ["flex-direction", "row"],
     ["flex-wrap", "wrap"],
     ["align-items", "baseline"],
-    ["justify-content", d.row.align === "right" ? "flex-end" : "flex-start"],
+    ["justify-content", d.row.align === "center" ? "center" : d.row.align === "right" ? "flex-end" : "flex-start"],
     ["column-gap", "0"],
     ["row-gap", "0.1em"],
     ["min-width", "0"],
@@ -803,7 +805,7 @@ export function generateCss(d: Design): string {
     ["margin", "0"],
     ["position", "relative"],
     ["isolation", "isolate"],
-    ["text-align", d.row.align === "right" ? "right" : "left"],
+    ["text-align", d.row.align],
   ];
   const visibleSurface: Surface = b.show
     ? b
@@ -1014,6 +1016,12 @@ export function generateCss(d: Design): string {
   out.push(...fxCss(d, { rule, surfaceDecls, pseudoRules, SEL, flexInset, GAP_HALF }));
   // Setelah fx: aturan ini harus menang atas padding bubble per peran dan kerangka grid.
   out.push(...bubbleTiltCss(d), ...nameTabCss(d));
+
+  // shortcut: belum diverifikasi terhadap DOM YouTube asli, jika tidak jalan di OBS buang kontrol vertikal
+  if (d.canvas.vertical !== "bottom") {
+    const jc = d.canvas.vertical === "top" ? "flex-start" : "center";
+    out.push("/* Posisi vertikal */\n" + rule(SEL.list, [["justify-content", `${jc} !important`]]));
+  }
 
   const css = out.join("\n\n") + "\n";
   return d.row.autoScale ? scaleLengths(css, d.row.refWidth) : css;

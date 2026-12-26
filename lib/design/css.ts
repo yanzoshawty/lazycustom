@@ -602,6 +602,12 @@ function cardCss(kind: CardKind, root: string, c: Card, d: Design): string[] {
     ]),
   );
 
+  // Desain potret bawah kiri/kanan yang sudah beredar tetap memakai kartu selebar canvas, supaya CSS-nya tidak berubah.
+  const inColumn = d.canvas.preset !== "portrait" || d.canvas.vertical !== "bottom" || d.row.align === "center";
+  const column: Decl[] = inColumn
+    ? [["margin", d.row.align === "center" ? "0 auto" : d.row.align === "right" ? "0 0 0 auto" : "0 auto 0 0"], ["max-width", `${d.row.maxWidth}%`]]
+    : [["margin", "0"]];
+
   const pad = `${Math.max(2, Math.round(s.padding * 0.6))}px ${s.padding}px`;
   out.push(
     rule(`${root} #card`, [
@@ -609,7 +615,7 @@ function cardCss(kind: CardKind, root: string, c: Card, d: Design): string[] {
       ["isolation", "isolate"],
       ["overflow", "hidden"],
       ["box-sizing", "border-box"],
-      ["margin", "0"],
+      ...column,
       ...surfaceDecls(s, { fillImageOverride: bodyOverride }).filter(([prop]) => prop !== "padding"),
       // Header dan isi kartu membawa padding sendiri. Sticker tidak punya keduanya, jadi kartunya yang berpadding.
       ["padding", kind === "sticker" ? pad : "0"],

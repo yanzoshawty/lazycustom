@@ -430,7 +430,7 @@ function EditorInner() {
       </CanvasContext.Provider>
 
       <div className="panel mt-10 p-4 sm:p-7">
-        <ExportPanel css={css} codeRef={codeRef} copyState={copyState} onCopy={copyCss} />
+        <ExportPanel css={css} codeRef={codeRef} copyState={copyState} onCopy={copyCss} canvas={design.canvas} />
       </div>
     </div>
   );

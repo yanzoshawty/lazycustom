@@ -256,7 +256,7 @@ function LayerFields({ design: d, layer, edit, dragMode, onDragMode }: Required<
                 max={1200}
                 step={10}
                 unit="px"
-                hint="Isi lebar Browser Source di OBS dengan angka ini agar ukurannya persis seperti preview. Lebih lebar atau lebih sempit akan diskalakan."
+                hint="Angka px di desain dihitung pada lebar ini. Chat ikut membesar atau mengecil mengikuti lebar Browser Source."
                 onChange={(refWidth) => edit((x) => ({ ...x, row: { ...x.row, refWidth } }), "row.refWidth")}
               />
             ) : null}

@@ -16,6 +16,7 @@ interface Props {
   codeRef: RefObject<HTMLPreElement | null>;
   copyState: CopyState;
   onCopy: () => void;
+  canvas: { width: number; height: number };
 }
 
 export function CopyButton({
@@ -151,7 +152,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   );
 }
 
-export function ExportPanel({ css, codeRef, copyState, onCopy }: Props) {
+export function ExportPanel({ css, codeRef, copyState, onCopy, canvas }: Props) {
   const view = shortenForDisplay(css);
   const sizeKb = Math.max(1, Math.round(css.length / 1024));
   return (
@@ -191,7 +192,7 @@ export function ExportPanel({ css, codeRef, copyState, onCopy }: Props) {
             <ChatLinkBuilder />
           </Step>
           <Step n={3} title="Tambah Browser Source">
-            <p className="text-sm text-ink-2">Di OBS, klik tanda + di kotak Sources, pilih Browser, lalu tempel link chat di kolom URL. Atur lebar dan tinggi sesuai layoutmu.</p>
+            <p className="text-sm text-ink-2">Di OBS, klik tanda + di kotak Sources, pilih Browser, lalu tempel link chat di kolom URL. Atur Width ke {canvas.width} dan Height ke {canvas.height} di properti Browser Source.</p>
           </Step>
           <Step n={4} title="Tempel di Custom CSS">
             <p className="text-sm text-ink-2">Di properti Browser Source yang sama, hapus isi kolom Custom CSS lalu tempel CSS dari langkah 1. Klik OK.</p>

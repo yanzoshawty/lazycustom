@@ -350,7 +350,7 @@ export function FillField({ label, value, onChange, allowNone = true }: FillProp
   );
 }
 
-const ANCHOR_LABEL: Record<Anchor, string> = {
+export const ANCHOR_LABEL: Record<Anchor, string> = {
   "top-left": "Kiri atas",
   "top-center": "Tengah atas",
   "top-right": "Kanan atas",

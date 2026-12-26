@@ -233,6 +233,7 @@ function LayerFields({ design: d, layer, edit, dragMode, onDragMode }: Required<
               value={d.row.align}
               options={[
                 { value: "left", label: "Left" },
+                { value: "center", label: "Center" },
                 { value: "right", label: "Right" },
               ]}
               onChange={(align) => edit((x) => ({ ...x, row: { ...x.row, align } }))}

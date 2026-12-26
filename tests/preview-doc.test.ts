@@ -292,6 +292,23 @@ describe("mode live: struktur dan alat edit", () => {
     for (const img of doc.querySelectorAll("img")) expect(img.getAttribute("src")).toMatch(/^data:/);
   });
 
+  it("style penyembunyi fokus hanya ada saat simulasi, editor tidak memerlukannya", () => {
+    expect(open("live").doc.getElementById("lc-focus")).toBeNull();
+    expect(open("live", undefined, { simulate: true }).doc.getElementById("lc-focus")).not.toBeNull();
+  });
+
+  it("zoom membesarkan alat edit sebesar pengecilan canvas, dan nilai asing jatuh ke 1", () => {
+    const { w, doc } = open("live");
+    const k = () => doc.documentElement.style.getPropertyValue("--lc-k");
+    post(w, { type: "zoom", k: 4 });
+    expect(k()).toBe("4");
+    for (const bad of ["x", null, -3, Infinity]) {
+      post(w, { type: "zoom", k: bad });
+      expect(Number(k())).toBeGreaterThanOrEqual(1);
+      expect(Number(k())).toBeLessThanOrEqual(20);
+    }
+  });
+
   it("menerima pembaruan CSS hanya dari jendela induk", () => {
     const { w, doc } = open("live");
     const style = doc.getElementById("lc-style")!;
@@ -316,7 +333,7 @@ describe("mode live: struktur dan alat edit", () => {
     lc.select("bubble");
     const hl = doc.getElementById("lc-hl")!.textContent!;
     expect(hl).toContain("yt-live-chat-text-message-renderer #content");
-    expect(hl).toContain("outline:2px solid");
+    expect(hl).toMatch(/outline:calc\(2px\*var\(--lc-k,1\)\) solid/);
     lc.select(null);
     expect(doc.getElementById("lc-hl")!.textContent).toBe("");
     lc.select("layer-tidak-ada");

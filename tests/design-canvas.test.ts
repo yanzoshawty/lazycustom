@@ -14,6 +14,11 @@ describe("applyCanvasPreset", () => {
     expect(applyCanvasPreset(withMax(70), "landscape").row.maxWidth).toBe(70);
     expect(applyCanvasPreset(withMax(70), "portrait").row.maxWidth).toBe(70);
   });
+  it("baris yang tidak berubah tetap objek yang sama, supaya pemanggil tahu hanya ukurannya yang berganti", () => {
+    const d = withMax(100);
+    expect(applyCanvasPreset(d, "square").row).toBe(d.row);
+    expect(applyCanvasPreset(d, "landscape").row).not.toBe(d.row);
+  });
   it("kembali ke potret atau persegi dari 40 jadi 100", () => {
     expect(applyCanvasPreset(withMax(40), "portrait").row.maxWidth).toBe(100);
     expect(applyCanvasPreset(withMax(40), "square").row.maxWidth).toBe(100);
@@ -35,15 +40,13 @@ describe("setCanvasSize", () => {
 });
 
 describe("setCanvasSize nilai ekstrem", () => {
-  it("lebar 0, tinggi NaN, dan Infinity tetap bilangan bulat dalam batas", () => {
-    for (const [w, h] of [[0, Number.NaN], [Infinity, -Infinity], [0, Infinity]]) {
-      const c = setCanvasSize(DEFAULT_DESIGN, w, h).canvas;
-      expect(Number.isInteger(c.width) && Number.isInteger(c.height)).toBe(true);
-      expect(c.width).toBeGreaterThanOrEqual(CANVAS_LIMITS.minW);
-      expect(c.width).toBeLessThanOrEqual(CANVAS_LIMITS.maxW);
-      expect(c.height).toBeGreaterThanOrEqual(CANVAS_LIMITS.minH);
-      expect(c.height).toBeLessThanOrEqual(CANVAS_LIMITS.maxH);
-    }
+  it.each([
+    [0, Number.NaN, 200, 1920],
+    [Infinity, -Infinity, 3840, 100],
+    [-Infinity, Infinity, 200, 3840],
+    ["abc" as unknown as number, undefined as unknown as number, 1080, 1920],
+  ])("%s x %s jadi %i x %i", (w, h, width, height) => {
+    expect(setCanvasSize(DEFAULT_DESIGN, w, h).canvas).toMatchObject({ width, height });
   });
 });
 

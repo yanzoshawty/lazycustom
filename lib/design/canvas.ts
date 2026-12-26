@@ -18,12 +18,14 @@ export function applyCanvasPreset(d: Design, preset: Exclude<CanvasPreset, "cust
   let maxWidth = d.row.maxWidth;
   if (preset === "landscape" && maxWidth === 100) maxWidth = 40;
   else if (preset !== "landscape" && maxWidth === 40) maxWidth = 100;
-  return { ...d, canvas: { ...d.canvas, preset, width, height }, row: { ...d.row, maxWidth } };
+  return { ...d, canvas: { ...d.canvas, preset, width, height }, row: maxWidth === d.row.maxWidth ? d.row : { ...d.row, maxWidth } };
 }
 
+const size = (v: number, lo: number, hi: number, prev: number) => (typeof v !== "number" || Number.isNaN(v) ? prev : clamp(Math.round(v), lo, hi));
+
 export function setCanvasSize(d: Design, width: number, height: number): Design {
-  const w = Number.isFinite(width) ? clamp(Math.round(width), CANVAS_LIMITS.minW, CANVAS_LIMITS.maxW) : d.canvas.width;
-  const h = Number.isFinite(height) ? clamp(Math.round(height), CANVAS_LIMITS.minH, CANVAS_LIMITS.maxH) : d.canvas.height;
+  const w = size(width, CANVAS_LIMITS.minW, CANVAS_LIMITS.maxW, d.canvas.width);
+  const h = size(height, CANVAS_LIMITS.minH, CANVAS_LIMITS.maxH, d.canvas.height);
   const match = (Object.keys(CANVAS_PRESETS) as Array<keyof typeof CANVAS_PRESETS>).find(
     (k) => CANVAS_PRESETS[k].width === w && CANVAS_PRESETS[k].height === h,
   );

@@ -1,17 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowsClockwise, GridFour, Pause, Play, Trash } from "@phosphor-icons/react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ArrowsClockwise, FrameCorners, GridFour } from "@phosphor-icons/react";
 import type { ImageGeometry, ImagePatch } from "@/lib/design/image-target";
 import { LAYER_IDS } from "@/lib/design/layers";
-import type { LayerId } from "@/lib/design/model";
-import { buildPreviewDoc, SEND_KINDS, SPEEDS, type SendKind, type SpeedId } from "@/lib/design/preview-doc";
+import type { Design, LayerId } from "@/lib/design/model";
+import { buildPreviewDoc, SEND_KINDS, type SendKind } from "@/lib/design/preview-doc";
 import { report } from "@/lib/report";
 import { ErrorNotice } from "./ErrorNotice";
+import { CanvasFrame } from "./CanvasFrame";
 import { GuideControls, GuideOverlay, NO_GUIDES, type GuideOpts } from "./CanvasGuides";
-import { Segmented, ToggleField } from "./controls";
-
-type Width = 320 | 400 | 520;
+import { CanvasPanel, type CanvasEdit } from "./CanvasPanel";
+import { ToggleField } from "./controls";
 
 const SEND_LABEL: Record<SendKind, string> = {
   viewer: "Message",
@@ -29,12 +29,8 @@ const READY_TIMEOUT_MS = 4000;
 type FrameMessage =
   | { type: "css"; css: string }
   | { type: "ping" }
-  | { type: "play" }
-  | { type: "pause" }
-  | { type: "speed"; ms: number }
-  | { type: "send"; kind: SendKind }
-  | { type: "clear" }
-  | { type: "restart" }
+  | { type: "show"; kind: SendKind }
+  | { type: "zoom"; k: number }
   | { type: "select"; layer: LayerId | null }
   | { type: "motion"; reduce: boolean }
   | { type: "free"; on: boolean }
@@ -85,6 +81,11 @@ function cleanPatch(raw: unknown): ImagePatch | null {
 
 interface Props {
   css: string;
+  /** Ukuran Browser Source dan posisi vertikal chat. Iframe dirender pada ukuran ini lalu diperkecil. */
+  canvas: Design["canvas"];
+  align: Design["row"]["align"];
+  onCanvas: CanvasEdit;
+  onPosition: CanvasEdit;
   selected: LayerId | null;
   /** role: peran pesan yang diklik di preview (viewer, member, ...), bila ada. */
   onSelect: (layer: LayerId, role?: string | null) => void;
@@ -95,7 +96,7 @@ interface Props {
   /** Segmen yang sedang diedit. Canvas hanya menampilkan pesan jenis ini. */
   segment: SendKind;
   onSegment: (kind: SendKind) => void;
-  /** Gambar yang sedang diatur di canvas. Simulasi chat dijeda selama itu. */
+  /** Gambar yang sedang diatur di canvas. */
   imageTarget?: ImageGeometry | null;
   onImageSet?: (ref: { kind: "pin" | "panel"; scope: string; id: string }, patch: ImagePatch) => void;
   onImageDone?: () => void;
@@ -106,6 +107,10 @@ interface Props {
 
 export function Stage({
   css,
+  canvas,
+  align,
+  onCanvas,
+  onPosition,
   selected,
   onSelect,
   freeDrag = false,
@@ -118,15 +123,14 @@ export function Stage({
   onImageSet,
   onImageDone,
 }: Props) {
-  const [width, setWidth] = useState<Width>(400);
-  const [speed, setSpeed] = useState<SpeedId>("normal");
-  const [playing, setPlaying] = useState(true);
+  const [scale, setScale] = useState(1);
   const [forceMotion, setForceMotion] = useState(false);
   const [run, setRun] = useState(0);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [failRef, setFailRef] = useState<string | null>(null);
   const [guides, setGuides] = useState<GuideOpts>(NO_GUIDES);
   const [guidesOpen, setGuidesOpen] = useState(false);
+  const [canvasOpen, setCanvasOpen] = useState(false);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const readyRef = useRef(false);
@@ -195,8 +199,8 @@ export function Stage({
   }, [reduceInFrame, status]);
 
   useEffect(() => {
-    if (status === "ready") postToFrame(frameRef.current, { type: "speed", ms: SPEEDS[speed] });
-  }, [speed, status]);
+    if (status === "ready") postToFrame(frameRef.current, { type: "zoom", k: 1 / scale });
+  }, [scale, status]);
 
   useEffect(() => {
     if (status === "ready") postToFrame(frameRef.current, { type: "free", on: freeDrag });
@@ -211,7 +215,8 @@ export function Stage({
   }, [imageTarget, scaleRef, status]);
 
   // Snap grid dan koordinat kursor dijalankan di dalam iframe; di sini hanya mengirim pengaturannya.
-  const snapPx = guides.snap ? guides.grid : 0;
+  // Grid digambar dalam piksel canvas, sedangkan gizmo membulatkan dalam piksel desain.
+  const snapPx = guides.snap ? guides.grid * (scaleRef > 0 ? scaleRef / canvas.width : 1) : 0;
   useEffect(() => {
     if (status === "ready") postToFrame(frameRef.current, { type: "snap", px: snapPx });
   }, [snapPx, status]);
@@ -219,16 +224,9 @@ export function Stage({
     if (status === "ready") postToFrame(frameRef.current, { type: "pos", on: guides.rulers });
   }, [guides.rulers, status]);
 
-  // Selama gambar diatur di canvas, pesan baru berhenti masuk supaya gambarnya tidak bergeser dari bawah kursor.
-  const running = playing && imageTarget === null;
-  useEffect(() => {
-    if (status === "ready") postToFrame(frameRef.current, { type: running ? "play" : "pause" });
-  }, [running, status]);
-
   function retry() {
     setStatus("loading");
     setFailRef(null);
-    setPlaying(true);
     setRun((r) => r + 1);
   }
 
@@ -237,42 +235,21 @@ export function Stage({
       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
         <button
           type="button"
-          onClick={() => setPlaying((p) => !p)}
-          aria-pressed={playing}
-          className={`${toolButton} max-sm:w-9 max-sm:px-0`}
-        >
-          {playing ? <Pause size={16} weight="fill" aria-hidden="true" /> : <Play size={16} weight="fill" aria-hidden="true" />}
-          <span className="max-sm:sr-only">{playing ? "Pause" : "Play"}</span>
-        </button>
-        <Segmented<SpeedId>
-          small
-          hideLabel
-          label="Kecepatan chat"
-          value={speed}
-          onChange={setSpeed}
-          options={[
-            { value: "slow", label: "Slow" },
-            { value: "normal", label: "Normal" },
-            { value: "fast", label: "Fast" },
-          ]}
-        />
-        <button
-          type="button"
-          onClick={() => (status === "failed" ? retry() : postToFrame(frameRef.current, { type: "restart" }))}
-          aria-label="Mulai ulang simulasi"
+          onClick={() => (status === "failed" ? retry() : postToFrame(frameRef.current, { type: "show", kind: segment }))}
           className={`${toolButton} px-2.5`}
         >
           <ArrowsClockwise size={16} weight="bold" aria-hidden="true" />
-          <span className="max-sm:sr-only">Restart</span>
+          <span className="max-sm:sr-only">Ulangi masuk</span>
         </button>
         <button
           type="button"
-          onClick={() => postToFrame(frameRef.current, { type: "clear" })}
-          aria-label="Kosongkan chat"
-          className={`${toolButton} px-2.5 max-sm:hidden`}
+          onClick={() => setCanvasOpen((o) => !o)}
+          aria-expanded={canvasOpen}
+          aria-controls="canvas-panel"
+          className={`${toolButton} px-2.5 aria-expanded:border-accent aria-expanded:text-accent`}
         >
-          <Trash size={16} weight="bold" aria-hidden="true" />
-          <span className="max-sm:sr-only">Clear</span>
+          <FrameCorners size={16} weight="bold" aria-hidden="true" />
+          <span className="max-sm:sr-only">Canvas</span>
         </button>
         <button
           type="button"
@@ -284,20 +261,6 @@ export function Stage({
           <GridFour size={16} weight="bold" aria-hidden="true" />
           <span className="max-sm:sr-only">Panduan</span>
         </button>
-        <div className="hidden lg:block ml-auto">
-          <Segmented<Width>
-            small
-            hideLabel
-            label="Lebar chat di preview"
-            value={width}
-            onChange={setWidth}
-            options={[
-              { value: 320, label: "S" },
-              { value: 400, label: "M" },
-              { value: 520, label: "L" },
-            ]}
-          />
-        </div>
       </div>
 
       {/* Satu segmen per jenis pesan: canvas hanya menampilkan pesan segmen ini, dan panel kanan mengedit segmen ini. */}
@@ -309,7 +272,7 @@ export function Stage({
             aria-pressed={segment === kind}
             onClick={() => {
               onSegment(kind);
-              postToFrame(frameRef.current, { type: "send", kind });
+              postToFrame(frameRef.current, { type: "show", kind });
             }}
             className="h-9 shrink-0 whitespace-nowrap rounded-field border border-line bg-surface px-2.5 text-xs font-semibold text-ink-2 transition hover:border-accent hover:text-accent active:scale-95 aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent"
           >
@@ -327,33 +290,38 @@ export function Stage({
         </div>
       ) : null}
 
+      {canvasOpen ? (
+        <div id="canvas-panel">
+          <CanvasPanel design={{ canvas, row: { align } }} onSize={onCanvas} onPosition={onPosition} />
+        </div>
+      ) : null}
+
       {guidesOpen ? (
         <div id="canvas-guides">
           <GuideControls value={guides} onChange={setGuides} />
         </div>
       ) : null}
 
-      {/* Desktop (xl): bidang potret seperti layar HP, lebar mengikuti S/M/L. Layar sempit: strip pendek yang menempel di atas, supaya
-          pengaturan di bawahnya tetap terlihat. */}
-      <div
-        className="obs-grid relative h-[22dvh] min-h-[150px] w-full overflow-hidden rounded-panel border border-line sm:h-[32dvh] xl:mx-auto xl:h-[max(420px,min(calc(var(--stage-w)*16/9),calc(100dvh-300px)))] xl:max-w-[calc(var(--stage-w)+2px)]"
-        style={{ "--stage-w": `${width}px` } as CSSProperties}
+      <CanvasFrame
+        width={canvas.width}
+        height={canvas.height}
+        onScale={setScale}
+        overlay={<GuideOverlay opts={guides} width={canvas.width} pos={guides.rulers ? pos : null} />}
       >
-        <div className="relative mx-auto h-full max-w-full" style={{ width }}>
-          <iframe
-            key={run}
-            ref={frameRef}
-            title="Preview chat dengan gayamu"
-            srcDoc={initialDoc}
-            onLoad={() => postToFrame(frameRef.current, { type: "ping" })}
-            sandbox="allow-scripts"
-            tabIndex={-1}
-            style={{ colorScheme: "normal" }}
-            className="block h-full w-full border-0 bg-transparent"
-          />
-          <GuideOverlay opts={guides} width={width} pos={guides.rulers ? pos : null} />
-        </div>
-      </div>
+        <iframe
+          key={run}
+          ref={frameRef}
+          title="Preview chat dengan gayamu"
+          srcDoc={initialDoc}
+          onLoad={() => postToFrame(frameRef.current, { type: "ping" })}
+          sandbox="allow-scripts"
+          tabIndex={-1}
+          width={canvas.width}
+          height={canvas.height}
+          style={{ colorScheme: "normal" }}
+          className="block border-0 bg-transparent"
+        />
+      </CanvasFrame>
 
       {reduced ? (
         <div className="rounded-field bg-surface-2 px-3 py-2">

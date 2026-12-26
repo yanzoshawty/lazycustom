@@ -1020,7 +1020,7 @@ export function generateCss(d: Design): string {
   // shortcut: belum diverifikasi terhadap DOM YouTube asli, jika tidak jalan di OBS buang kontrol vertikal
   if (d.canvas.vertical !== "bottom") {
     const jc = d.canvas.vertical === "top" ? "flex-start" : "center";
-    out.push("/* Posisi vertikal */\n" + rule(SEL.list, [["justify-content", `${jc} !important`]]));
+    out.push("/* Posisi vertikal */\n" + rule(SEL.list, [["justify-content", jc]]));
   }
 
   const css = out.join("\n\n") + "\n";

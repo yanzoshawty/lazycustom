@@ -511,9 +511,14 @@ describe("rata tengah dan posisi vertikal", () => {
   };
 
   it("align center memusatkan baris dan teks", () => {
-    const css = withDesign((d) => { d.row.align = "center"; });
-    expect(css).toMatch(/justify-content: center/);
-    expect(css).toMatch(/text-align: center/);
+    const of = (align: Design["row"]["align"]) => withDesign((d) => { d.row.align = align; });
+    const row = /yt-live-chat-text-message-renderer\[author-type="verified"\] \{[^}]*justify-content: center/;
+    const content = /yt-live-chat-text-message-renderer #content \{[^}]*justify-content: center[^}]*text-align: center/;
+    for (const re of [row, content]) {
+      expect(of("center")).toMatch(re);
+      expect(of("left")).not.toMatch(re);
+      expect(of("right")).not.toMatch(re);
+    }
   });
   it("align center dengan avatar di atas memusatkan lintang", () => {
     const css = withDesign((d) => { d.row.align = "center"; d.row.avatarPosition = "top"; });
@@ -526,6 +531,8 @@ describe("rata tengah dan posisi vertikal", () => {
     expect(mid).toMatch(new RegExp(`${LIST}[^{]*\\{[^}]*justify-content: center !important`));
     const bot = withDesign((d) => { d.canvas.vertical = "bottom"; });
     expect(bot).not.toContain(LIST);
+    // Deklarasi dengan dua !important tidak sah dan dibuang browser.
+    for (const css of [top, mid]) expect(css).not.toMatch(/!important\s*!important/);
   });
   it("autoScale tidak menyisakan px mentah pada aturan vertikal", () => {
     const css = withDesign((d) => { d.canvas.vertical = "top"; d.row.autoScale = true; });

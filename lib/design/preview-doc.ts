@@ -129,7 +129,7 @@ const HOVER_LAYERS = ["avatar", "name", "badges", "timestamp", "text", "supercha
 
 function hoverCss(): string {
   const sels = LAYERS.filter((l) => HOVER_LAYERS.includes(l.id)).flatMap((l) => l.targets.map((t) => `${t}:hover`));
-  return `${sels.join(",")}{outline:1px dashed rgba(53,179,245,.85);outline-offset:2px;cursor:pointer}`;
+  return `${sels.join(",")}{outline:calc(1px*var(--lc-k,1)) dashed rgba(53,179,245,.85);outline-offset:calc(2px*var(--lc-k,1));cursor:pointer}`;
 }
 
 /** Dipakai semua mode. __EDIT__ diisi EDIT_JS, kecuali di mode "sim". */
@@ -247,6 +247,13 @@ var hlEl=document.getElementById('lc-hl');
 var freeEl=document.getElementById('lc-free');
 var freeOn=false;
 var motionEl=document.getElementById('lc-motion');
+/* Berapa kali canvas diperkecil di layar. Garis, titik pegang, dan ambang gerak dikalikan ini supaya terasa sama. */
+var ZOOM=1;
+function setZoom(k){
+  k=Number(k)||1;
+  ZOOM=Math.min(20,Math.max(1,k));
+  document.documentElement.style.setProperty('--lc-k',ZOOM);
+}
 function layerOf(t){
   var el=t&&t.nodeType===1?t:(t&&t.parentElement);
   if(!el||!el.closest)return 'panel';
@@ -266,11 +273,11 @@ function layerOf(t){
 }
 function select(layer){
   var sel=layer&&C.targets[layer];
-  hlEl.textContent=sel?sel.join(',')+'{outline:2px solid #35B3F5!important;outline-offset:2px!important}':'';
+  hlEl.textContent=sel?sel.join(',')+'{outline:calc(2px*var(--lc-k,1)) solid #35B3F5!important;outline-offset:calc(2px*var(--lc-k,1))!important}':'';
 }
 function setFree(on){
   freeOn=on;
-  freeEl.textContent=on?'yt-live-chat-text-message-renderer #author-name,yt-live-chat-text-message-renderer #message-container,yt-live-chat-text-message-renderer #timestamp,yt-live-chat-text-message-renderer #chat-badges{cursor:move!important;touch-action:none!important;outline:1px dashed rgba(53,179,245,.7)!important;outline-offset:2px!important}':'';
+  freeEl.textContent=on?'yt-live-chat-text-message-renderer #author-name,yt-live-chat-text-message-renderer #message-container,yt-live-chat-text-message-renderer #timestamp,yt-live-chat-text-message-renderer #chat-badges{cursor:move!important;touch-action:none!important;outline:calc(1px*var(--lc-k,1)) dashed rgba(53,179,245,.7)!important;outline-offset:calc(2px*var(--lc-k,1))!important}':'';
 }
 function dragPartOf(t){
   var el=t&&t.nodeType===1?t:(t&&t.parentElement);
@@ -306,6 +313,7 @@ window.addEventListener('message',function(e){
     case 'free':setFree(!!d.on);break;
     case 'focus':setFocus(d.kind);break;
     case 'show':show(d.kind);break;
+    case 'zoom':setZoom(d.k);break;
     case 'imgsel':imgsel(d.target,d.ref);break;
     case 'snap':SNAP=Math.max(0,Math.min(64,Number(d.px)||0));break;
     case 'pos':POSON=!!d.on;if(!POSON)try{window.parent.postMessage({type:'lc-pos',x:null,y:null},'*');}catch(e){}break;
@@ -326,7 +334,7 @@ if(C.edit){
   document.addEventListener('pointermove',function(e){
     if(!drag||drag.id!==e.pointerId)return;
     var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-    if(!drag.moved&&dx*dx+dy*dy<16)return;
+    if(!drag.moved&&dx*dx+dy*dy<16*ZOOM*ZOOM)return;
     drag.moved=true;
     drag.el.style.setProperty('translate',dx+'px '+dy+'px','important');
   },true);
@@ -343,7 +351,7 @@ if(C.edit){
     var d=down;down=null;
     if(!d||d.id!==e.pointerId||e.button>0)return;
     var dx=e.clientX-d.x,dy=e.clientY-d.y;
-    if(dx*dx+dy*dy>100||Date.now()-d.t>700)return;
+    if(dx*dx+dy*dy>100*ZOOM*ZOOM||Date.now()-d.t>700)return;
     try{window.parent.postMessage({type:'lc-select',layer:layerOf(d.target),role:roleOf(d.target)},'*');}catch(x){}
   },true);
 }else{
@@ -391,7 +399,8 @@ export function buildPreviewDoc(css: string, mode: PreviewMode = "live", opts: {
     `<style id="lc-style">${safeCss}</style>` +
     (mode === "sim"
       ? ""
-      : `<style id="lc-hover">${mode === "live" ? hoverCss() : ""}</style><style id="lc-hl"></style><style id="lc-free"></style><style id="lc-focus"></style>`) +
+      : `<style id="lc-hover">${mode === "live" ? hoverCss() : ""}</style><style id="lc-hl"></style><style id="lc-free"></style>`) +
+    (cfg.edit && cfg.sim ? `<style id="lc-focus"></style>` : "") +
     (mode === "live" ? `<style id="lc-gzcss">${GIZMO_CSS}</style>` : "") +
     `<style id="lc-motion"></style>` +
     `</head><body>` +

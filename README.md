@@ -47,8 +47,8 @@ kanan). Lihat docs/screenshot.png -->
   - *Polos*: tanpa bubble, teks bersih bertepi lembut.
   `?template=` dengan id template lama dipetakan ke template terdekat. Desain tersimpan dan tautan Share dari
   template lama tetap terbuka dengan gaya lamanya, ditandai sebagai desain custom.
-- **Preview live yang bergerak**: simulasi chat dengan Play/Pause, kecepatan, dan tombol kirim pesan contoh
-  (viewer, member, verified, moderator, owner, Super Chat, Membership, Sticker).
+- **Canvas seukuran Browser Source**: potret, persegi, lanskap, atau kustom, dengan posisi chat 3x3, dan satu
+  pesan per segmen (viewer, member, verified, moderator, owner, Super Chat, Membership, Sticker).
 - **Klik langsung di preview untuk mengedit**: klik bubble untuk memilih layer dan tab peran yang sesuai
   (Default/Member/Verified/Moderator/Owner), lalu atur di panel Properties.
 - **Atur gambar langsung di canvas**: geser untuk memindah, tarik titik di sudut untuk mengubah ukuran,

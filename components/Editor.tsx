@@ -28,6 +28,7 @@ import { templateById, templateForLink } from "@/lib/design/templates";
 import { report } from "@/lib/report";
 import { BubbleField } from "./BubbleField";
 import { CanvasContext, type BubbleScope, type CanvasApi } from "./canvas-context";
+import type { CanvasEdit } from "./CanvasPanel";
 import { DesignsPanel } from "./DesignsPanel";
 import { EditorTour, TOUR_KEY } from "./EditorTour";
 import { ErrorNotice } from "./ErrorNotice";
@@ -169,6 +170,14 @@ function EditorInner() {
     }, key);
   }, []);
 
+  // Ukuran canvas bukan gaya, jadi template tetap dianggap aktif kecuali lebar baris ikut berubah.
+  const editCanvas = useCallback<CanvasEdit>((fn) => {
+    designStore.update((d) => {
+      const next = fn(d);
+      return next.row === d.row ? next : { ...next, templateId: "custom" };
+    });
+  }, []);
+
   // Bubble yang sedang diedit (utama atau satu peran), mode fokus, dan gambar yang diatur di canvas.
   const [scope, setScope] = useState<BubbleScope>("default");
   // Segmen yang diedit: canvas hanya menampilkan jenis pesan ini. Mengikuti layer yang dipilih bila itu bagian pesan.
@@ -262,7 +271,9 @@ function EditorInner() {
         const key = part as GridPart;
         const cur = d.message.free.parts[key];
         if (!cur) return d;
-        const next = { ...cur, x: clamp(cur.x + dx, -60, 600), y: clamp(cur.y + dy, -40, 300) };
+        // Geseran datang dalam piksel canvas, koordinat bagian dalam piksel desain.
+        const k = d.row.autoScale ? d.row.refWidth / d.canvas.width : 1;
+        const next = { ...cur, x: clamp(cur.x + dx * k, -60, 600), y: clamp(cur.y + dy * k, -40, 300) };
         return { ...d, message: { ...d.message, free: { ...d.message.free, parts: { ...d.message.free.parts, [key]: next } } } };
       }, `free.${part}.drag`);
     },
@@ -352,6 +363,10 @@ function EditorInner() {
         <div data-tour="preview" className="order-1 sticky top-0 z-20 -mx-3 border-b border-line bg-bg px-3 pb-2.5 pt-2 sm:-mx-5 sm:px-5 xl:order-2 xl:top-4 xl:mx-0 xl:self-start xl:border-0 xl:bg-transparent xl:p-0">
           <Stage
             css={css}
+            canvas={design.canvas}
+            align={design.row.align}
+            onCanvas={editCanvas}
+            onPosition={edit}
             selected={selected}
             onSelect={selectLayer}
             scaleRef={design.row.autoScale ? design.row.refWidth : 0}

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ToggleField } from "./controls";
 
 export interface GuideOpts {
-  /** Ukuran sel grid dalam px; 0 = mati. */
+  /** Ukuran sel grid dalam px canvas; 0 = mati. */
   grid: 0 | 8 | 16 | 24 | 32;
   snap: boolean;
   thirds: boolean;
@@ -64,11 +64,13 @@ export function GuideOverlay({ opts, width, pos }: { opts: GuideOpts; width: num
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const scale = size.w > 0 ? width / size.w : 1; // px desain per px layar
+  const scale = size.w > 0 ? width / size.w : 1; // px canvas per px layar
   const heightDesign = size.h * scale;
   const cell = `${(opts.grid / width) * 100}cqw`;
-  const xTicks = Array.from({ length: Math.floor(width / 50) + 1 }, (_, i) => i * 50);
-  const yTicks = Array.from({ length: Math.floor(heightDesign / 50) + 1 }, (_, i) => i * 50);
+  // Angka tiap 2 garis. Jarak garis melebar saat canvas mengecil supaya angkanya tidak bertumpuk.
+  const step = [50, 100, 250, 500].find((s) => s / scale >= 14) ?? 1000;
+  const xTicks = Array.from({ length: Math.floor(width / step) + 1 }, (_, i) => i * step);
+  const yTicks = Array.from({ length: Math.floor(heightDesign / step) + 1 }, (_, i) => i * step);
   return (
     <div ref={box} aria-hidden="true" className="pointer-events-none absolute inset-0 [container-type:inline-size]" data-testid="guide-overlay">
       {opts.grid > 0 ? (
@@ -104,15 +106,15 @@ export function GuideOverlay({ opts, width, pos }: { opts: GuideOpts; width: num
         <>
           <div className="absolute inset-x-0 top-0 h-4 bg-black/55 text-[9px] leading-none text-white/80">
             {xTicks.map((x) => (
-              <span key={x} className="absolute top-0 border-l border-white/50 pl-0.5" style={{ left: `${(x / width) * 100}%`, height: x % 100 === 0 ? "100%" : "40%" }}>
-                {x % 100 === 0 ? x : ""}
+              <span key={x} className="absolute top-0 border-l border-white/50 pl-0.5" style={{ left: `${(x / width) * 100}%`, height: x % (step * 2) === 0 ? "100%" : "40%" }}>
+                {x % (step * 2) === 0 ? x : ""}
               </span>
             ))}
           </div>
           <div className="absolute inset-y-0 left-0 w-4 bg-black/55 text-[9px] leading-none text-white/80">
             {yTicks.map((y) => (
-              <span key={y} className="absolute left-0 border-t border-white/50 pt-0.5" style={{ top: `${(y / Math.max(heightDesign, 1)) * 100}%`, width: y % 100 === 0 ? "100%" : "40%" }}>
-                {y % 100 === 0 ? <span className="[writing-mode:vertical-rl]">{y}</span> : ""}
+              <span key={y} className="absolute left-0 border-t border-white/50 pt-0.5" style={{ top: `${(y / Math.max(heightDesign, 1)) * 100}%`, width: y % (step * 2) === 0 ? "100%" : "40%" }}>
+                {y % (step * 2) === 0 ? <span className="[writing-mode:vertical-rl]">{y}</span> : ""}
               </span>
             ))}
           </div>

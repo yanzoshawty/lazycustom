@@ -7,5 +7,5 @@ export default defineConfig([
   ...nextTs,
   // Kode vendor React Bits disalin apa adanya dari registry supaya mudah diperbarui.
   { files: ["components/reactbits/**"], rules: { "react-hooks/set-state-in-effect": "off" } },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "coverage/**", "e2e/**", "shots/**", "lazycustom-v2-fresh/**"]),
+  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "coverage/**", "e2e/**", "shots/**"]),
 ]);

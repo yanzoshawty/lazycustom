@@ -190,6 +190,13 @@ describe("Stage: posisi chat", () => {
     }
   });
 });
+describe("Stage: catatan posisi vertikal", () => {
+  it("catatan belum teruji tampil di panel Canvas", () => {
+    openPanel();
+    expect(within(screen.getByRole("group", { name: "Pengaturan canvas" })).getByText("Posisi atas dan tengah belum teruji di chat YouTube asli. Jika tidak bergeser di OBS, pakai Bawah.")).toBeInTheDocument();
+  });
+});
+
 
 describe("Stage: geser bagian di canvas", () => {
   it("jarak geser dalam piksel canvas dikonversi ke piksel desain", () => {

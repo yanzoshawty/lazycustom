@@ -109,6 +109,7 @@ export function CanvasPanel({ design, onSize, onPosition }: Props) {
             );
           })}
         </div>
+        <p className="max-w-[40ch] text-xs text-ink-3">Posisi atas dan tengah belum teruji di chat YouTube asli. Jika tidak bergeser di OBS, pakai Bawah.</p>
       </div>
     </div>
   );

@@ -195,6 +195,7 @@ export function ExportPanel({ css, codeRef, copyState, onCopy, canvas }: Props) 
           </Step>
           <Step n={3} title="Tambah Browser Source">
             <p className="text-sm text-ink-2">Di OBS, klik tanda + di kotak Sources, pilih Browser, lalu tempel link chat di kolom URL. Atur Width ke {canvas.width} dan Height ke {canvas.height} di properti Browser Source.</p>
+            <p className="text-sm text-ink-2">Posisi atas dan tengah belum teruji di chat YouTube asli. Jika tidak bergeser di OBS, pakai Bawah.</p>
             <p className="text-sm text-ink-2">Belum sedang live? Pakai {origin}/simulasi sebagai URL Browser Source untuk menguji CSS ini dengan chat contoh. Tambahkan ?speed=fast untuk pesan lebih cepat.</p>
           </Step>
           <Step n={4} title="Tempel di Custom CSS">

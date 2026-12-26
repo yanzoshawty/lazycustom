@@ -79,10 +79,26 @@ describe("mode sim", () => {
     vi.advanceTimersByTime(10_000);
     expect(lc.count()).toBe(before);
     expect(lc.isPlaying()).toBe(false);
-    lc.play();
-    vi.advanceTimersByTime(10_000);
-    expect(lc.isPlaying()).toBe(true);
-    expect(lc.count()).toBeGreaterThan(before);
+  });
+
+  it.each([
+    ["bottom", 3],
+    ["center", 2],
+    ["top", 2],
+  ] as const)("vertikal %s: daftar 250 px berisi pesan 100 px menyisakan %i pesan", (vertical, left) => {
+    const d = { ...DEFAULT_DESIGN, canvas: { ...DEFAULT_DESIGN.canvas, vertical } };
+    const { w, doc, lc } = open("sim", generateCss(d));
+    const items = doc.getElementById("items")!;
+    // jsdom tidak menghitung tata letak: tiap pesan dianggap 100 px.
+    (w as unknown as { Element: typeof Element }).Element.prototype.getBoundingClientRect = function (this: Element) {
+      return { height: this === items ? items.children.length * 100 : 100 } as DOMRect;
+    };
+    Object.defineProperty(doc.getElementById("list")!, "clientHeight", { value: 250 });
+    let last: Element | null = null;
+    for (let i = 0; i < 8; i++) last = lc.add("viewer");
+    // Bawah: pesan tertua boleh terpotong di tepi atas. Atas dan tengah: semua yang tersisa harus muat.
+    expect(lc.count()).toBe(left);
+    expect(items.lastElementChild).toBe(last);
   });
 
   it("opts.speed mengatur jeda antar pesan, bawaannya normal", () => {

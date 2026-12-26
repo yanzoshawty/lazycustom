@@ -13,6 +13,10 @@ describe("ExportPanel langkah 3", () => {
     expect(screen.getByText(/Width ke 1920/)).toBeTruthy();
     expect(screen.getByText(/Height ke 1080/)).toBeTruthy();
   });
+  it("memberi tahu bahwa posisi atas dan tengah belum teruji", () => {
+    show(1080, 1920);
+    expect(screen.getByText("Posisi atas dan tengah belum teruji di chat YouTube asli. Jika tidak bergeser di OBS, pakai Bawah.")).toBeTruthy();
+  });
   it("menyebut ukuran canvas potret", () => {
     show(1080, 1920);
     expect(screen.getByText(/Width ke 1080 dan Height ke 1920/)).toBeTruthy();

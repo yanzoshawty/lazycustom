@@ -205,10 +205,13 @@ function build(kind){
 }
 function trim(){
   // Pesan lama dibuang hanya kalau sudah sepenuhnya keluar dari area terlihat, seperti chat asli.
+  // Daftar rata atas atau tengah meluber ke bawah, jadi seluruh daftar harus muat supaya pesan terbaru utuh.
+  // Rata dibaca dari CSS yang berlaku karena di /simulasi CSS-nya dipasang OBS.
+  var bottom=getComputedStyle(list).justifyContent==='flex-end';
   // Dibuang lebih awal membuat frame sempit berkedip kosong saat pesan baru mulai muncul.
   while(items.children.length>1){
     var first=items.firstElementChild;
-    if(items.getBoundingClientRect().height-first.getBoundingClientRect().height<=list.clientHeight)break;
+    if(items.getBoundingClientRect().height-(bottom?first.getBoundingClientRect().height:0)<=list.clientHeight)break;
     items.removeChild(first);
   }
   while(items.children.length>40){items.removeChild(items.firstElementChild);}

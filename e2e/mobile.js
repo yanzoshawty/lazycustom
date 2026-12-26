@@ -1,4 +1,5 @@
 const { chromium } = require("playwright-core");
+const { screenCenter } = require("./preview");
 const BASE = process.env.BASE_URL || "http://localhost:3100/";
 const results = [];
 function ok(name, cond, detail = "") {
@@ -93,12 +94,10 @@ const overflowProbe = () => {
   await p.getByRole("button", { name: /^Panel/ }).first().click();
   await p.waitForTimeout(200);
   // klik langsung di preview (sentuh)
-  await p.getByRole("button", { name: "Pause", exact: true }).or(p.getByRole("button", { name: "Play", exact: true })).first().click();
   await p.getByRole("tab", { name: "Templates" }).click();
-  // Frame sempit hanya memuat sedikit pesan, jadi kirim pesan biasa dulu supaya pasti ada teks untuk disentuh.
   await p.getByRole("button", { name: "Message", exact: true }).click();
   await p.waitForTimeout(300);
-  await fr.locator("yt-live-chat-text-message-renderer #message").last().tap({ force: true });
+  await p.touchscreen.tap(...(await screenCenter(p, "yt-live-chat-text-message-renderer #message")));
   await p.waitForTimeout(300);
   ok("tap pada teks di preview membuka Properties untuk Message text", (await p.getByRole("tab", { name: "Properties" }).getAttribute("aria-selected")) === "true" && (await p.locator('aside[aria-label="Properties"] h2').textContent()).trim() === "Message text");
 

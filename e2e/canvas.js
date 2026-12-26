@@ -1,5 +1,6 @@
 // Uji browser: atur gambar langsung di canvas (drag, resize, keyboard) dan mode fokus per bubble.
 const { chromium } = require("playwright-core");
+const { screenRect } = require("./preview");
 const path = require("path");
 const BASE = process.env.BASE_URL || "http://localhost:3100/";
 const FX = (n) => path.join(__dirname, "fixtures", n);
@@ -23,24 +24,11 @@ function ok(name, cond, detail = "") {
   const layerBtn = (re) => p.locator('aside[aria-label^="Templates"]').getByRole("button", { name: re });
   const code = () => p.locator("pre code").first().textContent();
 
-  /** Rect layar dari #lc-gz (gizmo) dan tombol resize-nya, gabungan offset iframe + posisi fixed di dalamnya. */
+  /** Rect layar dari #lc-gz (gizmo) dan titik resize-nya. */
   async function gizmoRects() {
-    const ifb = await p.locator('iframe[title^="Preview chat"]').boundingBox();
-    const fr = await frameOf();
-    const r = await fr.evaluate(() => {
-      const g = document.getElementById("lc-gz");
-      if (!g) return null;
-      const gb = g.getBoundingClientRect();
-      const i = g.querySelector("i").getBoundingClientRect();
-      return { g: { x: gb.x, y: gb.y, w: gb.width, h: gb.height }, i: { x: i.x + i.width / 2, y: i.y + i.height / 2 } };
-    });
-    if (!r) return null;
-    return {
-      center: { x: ifb.x + r.g.x + r.g.w / 2, y: ifb.y + r.g.y + r.g.h / 2 },
-      handle: { x: ifb.x + r.i.x, y: ifb.y + r.i.y },
-      w: r.g.w,
-      h: r.g.h,
-    };
+    const g = await screenRect(p, "#lc-gz");
+    const i = await screenRect(p, "#lc-gz i");
+    return { center: { x: g.x + g.w / 2, y: g.y + g.h / 2 }, handle: { x: i.x + i.w / 2, y: i.y + i.h / 2 }, w: g.w, h: g.h };
   }
   const waitGizmo = async () => {
     const fr = await frameOf();
@@ -182,11 +170,9 @@ function ok(name, cond, detail = "") {
   ok("segmen Moderator menggantikan owner", kindsMod.length > 0 && new Set(kindsMod).size === 1 && kindsMod[0] !== kindsOwner[0], JSON.stringify({ kindsOwner, kindsMod }));
 
   // ---------- 5. Klik bubble Member di preview memilih tab peran Member ----------
-  await p.getByRole("button", { name: "Kosongkan chat" }).click();
   await p.getByRole("button", { name: "Member", exact: true }).click();
   await p.waitForTimeout(300);
-  const fr2 = await frameOf();
-  const box = await fr2.locator('yt-live-chat-text-message-renderer[author-type="member"] #content').first().boundingBox();
+  const box = await screenRect(p, 'yt-live-chat-text-message-renderer[author-type="member"] #content');
   await p.mouse.click(box.x + 5, box.y + 5);
   await p.waitForTimeout(300);
   ok("klik bubble Member membuka Properties Bubble", (await props.locator("h2").first().textContent())?.trim() === "Bubble");

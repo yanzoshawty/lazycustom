@@ -2,6 +2,7 @@
 // layout grid dan bebas (termasuk geser di preview), bubble per peran, dan editor gambar dengan canvas sungguhan.
 const { chromium } = require("playwright-core");
 const { list: LIST, T } = require("./templates");
+const { view, screenRect, screenCenter } = require("./preview");
 const path = require("path");
 const BASE = process.env.BASE_URL || "http://localhost:3100/";
 const FX = (n) => path.join(__dirname, "fixtures", n);
@@ -28,12 +29,9 @@ function ok(name, cond, detail = "") {
   const code = () => p.locator("pre code").first().textContent();
   const tab = (n) => p.getByRole("tab", { name: n, exact: true }).click();
   const send = (k) => p.getByRole("button", { name: k, exact: true }).click();
-  const pause = async () => { const b = p.getByRole("button", { name: "Pause", exact: true }); if (await b.isVisible()) await b.click(); };
-  const clear = () => p.getByRole("button", { name: "Kosongkan chat" }).click();
   const M = "yt-live-chat-text-message-renderer";
   const pseudo = (sel, pe, prop) => fr.evaluate(([s, q, pr]) => { const el = [...document.querySelectorAll(s)].pop(); return el ? getComputedStyle(el, q)[pr] : "TIDAK ADA"; }, [sel, pe, prop]);
-  const rectOf = (sel) => fr.evaluate((s) => { const e = [...document.querySelectorAll(s)].pop(); if (!e) return null; const r = e.getBoundingClientRect(); return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; }, sel);
-  await pause();
+  const rectOf = (sel) => screenRect(p, sel);
 
   // ---------- 1. Bar tools ----------
   const names = await p.getByRole("tab").allTextContents();
@@ -48,7 +46,7 @@ function ok(name, cond, detail = "") {
   await tab("Animate");
   await tabpanel.getByRole("button", { name: "Rise", exact: true }).click();
   ok("Animate all Rise masuk ke CSS untuk elemen", /lc-el-rise/.test(await code()) && /#author-name \{[^}]*animation: lc-el-rise/.test(await code()));
-  await clear(); await send("Message"); await p.waitForTimeout(80);
+  await send("Message"); await p.waitForTimeout(80);
   const names1 = await fr.evaluate(() => getComputedStyle([...document.querySelectorAll("yt-live-chat-text-message-renderer #author-name")].pop()).animationName);
   const msgDelay = await fr.evaluate(() => getComputedStyle([...document.querySelectorAll("yt-live-chat-text-message-renderer #message-container")].pop()).animationDelay);
   ok("animasi nama dan pesan benar-benar berjalan di preview", names1.includes("lc-el-rise"), names1);
@@ -60,7 +58,7 @@ function ok(name, cond, detail = "") {
   await tabpanel.getByRole("button", { name: "Float", exact: true }).click();
   await tabpanel.getByRole("button", { name: "Glitch", exact: true }).click();
   ok("efek Float dan Glitch masuk ke CSS", /lc-fx-float-0/.test(await code()) && /lc-fx-glitch-1/.test(await code()));
-  await clear(); await send("Message"); await p.waitForTimeout(400);
+  await send("Message"); await p.waitForTimeout(400);
   const tf = await fr.evaluate(async () => { const el = [...document.querySelectorAll("yt-live-chat-text-message-renderer #content")].pop(); const s = new Set(); for (let i = 0; i < 12; i++) { s.add(getComputedStyle(el).transform); await new Promise((r) => setTimeout(r, 110)); } return s.size; });
   ok("efek Float menggerakkan bubble (transform berubah seiring waktu)", tf > 1, tf);
   const combined = await fr.evaluate(() => getComputedStyle([...document.querySelectorAll("yt-live-chat-text-message-renderer #author-name")].pop()).animationName);
@@ -71,12 +69,14 @@ function ok(name, cond, detail = "") {
   // ---------- 4. Label dan teks sendiri ----------
   await tab("Text");
   await tabpanel.getByRole("button", { name: "LIVE", exact: true }).click();
-  await clear(); await send("Message"); await p.waitForTimeout(150);
+  await send("Message"); await p.waitForTimeout(150);
   ok("label LIVE tampil sebagai pseudo-element di preview", (await pseudo(`${M} yt-live-chat-author-chip`, "::before", "content")) === '"LIVE"');
   ok("label memakai warna latar yang diatur", (await pseudo(`${M} yt-live-chat-author-chip`, "::before", "backgroundColor")) === "rgb(225, 29, 72)");
   await tabpanel.getByRole("radio", { name: "Member", exact: true }).check({ force: true });
-  await clear(); await send("Message"); await send("Member"); await p.waitForTimeout(150);
+  // Canvas hanya memuat satu pesan: baca tiap peran bergantian.
+  await send("Message"); await p.waitForTimeout(150);
   const viewerLbl = await fr.evaluate((m) => getComputedStyle(document.querySelector(m + ":not([author-type]) yt-live-chat-author-chip"), "::before").content, M);
+  await send("Member"); await p.waitForTimeout(150);
   const memberLbl = await fr.evaluate((m) => getComputedStyle(document.querySelector(m + '[author-type="member"] yt-live-chat-author-chip'), "::before").content, M);
   ok("label khusus Member tidak muncul di Viewer", viewerLbl === "none" && memberLbl === '"LIVE"', `${viewerLbl} / ${memberLbl}`);
   // teks jahat tidak bisa merusak CSS
@@ -100,16 +100,16 @@ function ok(name, cond, detail = "") {
   ok("Halftone ditambahkan ke bubble dan masuk CSS", /radial-gradient\(circle/.test(await code()));
   await tabpanel.getByRole("radio", { name: "Chamfer", exact: true }).check({ force: true });
   // Template bawaan memakai nama teks biasa: jadikan tab dulu supaya kasus tab teruji.
-  await fr.locator(`${M} #author-name`).last().click({ force: true, timeout: 5000 });
+  await p.mouse.click(...(await screenCenter(p, `${M} #author-name`)));
   await props.getByRole("radio", { name: "Tab", exact: true }).check({ force: true });
   await tab("Elements");
-  await clear(); await send("Message"); await p.waitForTimeout(150);
+  await send("Message"); await p.waitForTimeout(150);
   // Nama berupa tab di luar bubble: bentuk dilepas supaya tab tidak terpotong, dan panel menjelaskannya.
   ok("Chamfer saat nama berupa tab: clip-path dilepas dan alasannya tampil", (await pseudo(`${M} #content`, null, "clipPath")) === "none" && (await tabpanel.getByRole("status").filter({ hasText: "tidak dipakai di bubble utama" }).count()) === 1);
-  await fr.locator(`${M} #author-name`).last().click({ force: true, timeout: 5000 });
+  await p.mouse.click(...(await screenCenter(p, `${M} #author-name`)));
   await props.getByRole("radio", { name: "Teks", exact: true }).check({ force: true });
   await tab("Elements");
-  await clear(); await send("Message"); await p.waitForTimeout(150);
+  await send("Message"); await p.waitForTimeout(150);
   ok("bentuk Chamfer memakai clip-path di preview saat nama bukan tab", (await pseudo(`${M} #content`, null, "clipPath")).startsWith("polygon"));
   await tabpanel.getByRole("radio", { name: "Super Chat", exact: true }).check({ force: true });
   await tabpanel.getByRole("button", { name: /Stripes/ }).click();
@@ -120,36 +120,37 @@ function ok(name, cond, detail = "") {
   await p.locator('aside[aria-label^="Templates"]').getByRole("button", { name: /^Message row/ }).click();
   await props.getByRole("radio", { name: "Grid", exact: true }).check({ force: true });
   await props.getByRole("button", { name: "Nama di atas pesan" }).click();
-  await clear(); await send("Message"); await p.waitForTimeout(200);
+  await send("Message"); await p.waitForTimeout(200);
   const nm = await rectOf(`${M} #author-name`), ms = await rectOf(`${M} #message`);
   ok("grid 'Nama di atas pesan': pesan berada di bawah nama", ms.y >= nm.y + nm.h - 2 && Math.abs(ms.x - nm.x) < 12, JSON.stringify({ nm, ms }));
   await props.getByRole("radio", { name: "Free", exact: true }).check({ force: true });
   await p.waitForTimeout(150);
-  const free0 = await fr.evaluate((m) => { const e = document.querySelector(m); const c = e.querySelector("#content").getBoundingClientRect(); const n = e.querySelector("#author-name").getBoundingClientRect(); return { cw: Math.round(c.width), ch: Math.round(c.height), nx: Math.round(n.left - c.left), ny: Math.round(n.top - c.top) }; }, M);
+  const free0 = await fr.evaluate((m) => { const e = document.querySelector(m); const c = e.querySelector("#content").getBoundingClientRect(); const n = e.querySelector("#author-name").getBoundingClientRect(); const k = innerWidth / 400; return { cw: Math.round(c.width / k), ch: Math.round(c.height / k), nx: Math.round((n.left - c.left) / k), ny: Math.round((n.top - c.top) / k) }; }, M);
   ok("layout Free: ukuran bubble terkunci dan nama di koordinat awal", free0.cw === 340 && free0.ch === 72 && free0.nx === 10 && free0.ny === 8, JSON.stringify(free0));
   // geser lewat slider (keyboard-accessible)
   const nameRow = props.getByText("Name", { exact: true }).locator("xpath=ancestor::details[1]");
   await nameRow.locator("summary").click();
   await nameRow.getByLabel("X").fill("60");
   await p.waitForTimeout(200);
-  const free1 = await fr.evaluate((m) => { const e = document.querySelector(m); return Math.round(e.querySelector("#author-name").getBoundingClientRect().left - e.querySelector("#content").getBoundingClientRect().left); }, M);
+  const free1 = await fr.evaluate((m) => { const e = document.querySelector(m); return Math.round((e.querySelector("#author-name").getBoundingClientRect().left - e.querySelector("#content").getBoundingClientRect().left) / (innerWidth / 400)); }, M);
   ok("slider X memindahkan nama ke koordinat baru", free1 === 60, free1);
   // geser langsung di preview dengan mouse
   await props.getByRole("switch", { name: /Drag di preview/ }).check({ force: true });
   await p.waitForTimeout(200);
   const before = await rectOf(`${M} #author-name`);
-  const frBox = await (await p.locator('iframe[title^="Preview chat"]').elementHandle()).boundingBox();
-  const sx = frBox.x + before.x + before.w / 2, sy = frBox.y + before.y + before.h / 2;
+  const sx = before.x + before.w / 2, sy = before.y + before.h / 2;
   await p.mouse.move(sx, sy); await p.mouse.down(); await p.mouse.move(sx + 15, sy + 5, { steps: 4 }); await p.mouse.move(sx + 40, sy + 12, { steps: 6 }); await p.mouse.up();
   await p.waitForTimeout(400);
   const after = await rectOf(`${M} #author-name`);
   ok("seret nama dengan mouse di preview memindahkannya sekitar 40px ke kanan", after.x - before.x >= 34 && after.x - before.x <= 46, `${before.x} -> ${after.x}`);
-  ok("nilai X di Properties ikut berubah (sekitar 100)", Number(await nameRow.getByLabel("X").inputValue()) >= 94, await nameRow.getByLabel("X").inputValue());
+  const wantX = 60 + 40 / (await view(p)).k; // 40px layar dalam piksel desain
+  const gotX = Number(await nameRow.getByLabel("X").inputValue());
+  ok("nilai X di Properties ikut berubah sebesar geseran", Math.abs(gotX - wantX) <= 6, `${gotX}, harusnya sekitar ${Math.round(wantX)}`);
   // geser dengan sentuhan (CDP)
   const cdp = await ctx.newCDPSession(p);
   const b2 = await rectOf(`${M} #author-name`);
   // Tepi kiri nama: setelah seretan mouse, nama sudah menumpuk di atas lencana, jadi titik tengahnya bisa mengenai lencana.
-  const tx = frBox.x + b2.x + 6, ty = frBox.y + b2.y + 3; // bagian atas nama, di atas kotak pesan yang menimpanya di bawah
+  const tx = b2.x + 6, ty = b2.y + 3; // bagian atas nama, di atas kotak pesan yang menimpanya di bawah
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: tx, y: ty, id: 0 }] });
   await p.waitForTimeout(60);
   for (let i = 1; i <= 8; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: tx - i * 4, y: ty, id: 0 }] }); await p.waitForTimeout(24); }
@@ -167,8 +168,11 @@ function ok(name, cond, detail = "") {
   await props.getByRole("switch", { name: /Custom bubble untuk Member/ }).check({ force: true });
   await props.getByRole("radio", { name: "Solid", exact: true }).first().check({ force: true });
   await props.getByLabel("Warna", { exact: true }).first().fill("#FF0000");
-  await clear(); await send("Message"); await send("Member"); await p.waitForTimeout(250);
-  const bgs = await fr.evaluate((m) => ({ v: getComputedStyle(document.querySelector(m + ":not([author-type]) #content")).backgroundImage, m: getComputedStyle(document.querySelector(m + '[author-type="member"] #content')).backgroundImage }), M);
+  const bgOf = (sel) => fr.evaluate((s) => getComputedStyle(document.querySelector(s)).backgroundImage, sel);
+  await send("Message"); await p.waitForTimeout(250);
+  const bgs = { v: await bgOf(`${M}:not([author-type]) #content`) };
+  await send("Member"); await p.waitForTimeout(250);
+  bgs.m = await bgOf(`${M}[author-type="member"] #content`);
   ok("bubble Member merah, bubble Viewer tetap dari template", bgs.m.includes("rgba(255, 0, 0") && !bgs.v.includes("rgba(255, 0, 0"), JSON.stringify(bgs).slice(0, 160));
 
   // ---------- 8. Uploads dan editor gambar (canvas sungguhan) ----------

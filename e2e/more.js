@@ -144,6 +144,7 @@ function ok(name, cond, detail = "") {
   await p.goto(BASE, { waitUntil: "load" });
   ok("tema bawaan gelap", await p.evaluate(() => document.documentElement.classList.contains("dark")));
   await p.getByRole("button", { name: "Mode gelap" }).click();
+  await p.waitForTimeout(300); // tema berganti di callback View Transition, bukan langsung saat klik
   ok("toggle beralih ke terang", !(await p.evaluate(() => document.documentElement.classList.contains("dark"))));
   await p.reload({ waitUntil: "load" });
   ok("pilihan tema terang bertahan setelah reload", !(await p.evaluate(() => document.documentElement.classList.contains("dark"))));
@@ -166,6 +167,7 @@ function ok(name, cond, detail = "") {
   await props(p).getByLabel("Gaya animasi").selectOption({ label: "Slide up" });
   await props(p).getByLabel("Durasi").fill("1000");
   await p.getByRole("button", { name: "Message", exact: true }).click();
+  await p.waitForTimeout(60); // pesan lama diganti lewat postMessage: tunggu supaya yang diukur pesan baru
   const samples = await fr.evaluate(async () => {
     const el = document.getElementById("items").lastElementChild;
     const out = [];

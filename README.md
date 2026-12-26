@@ -147,7 +147,7 @@ Uji browser sungguhan ada di `e2e/` (Playwright, dijalankan manual, belum diikat
 ```bash
 npm i -D playwright-core          # sekali saja
 npm run build && npx next start -p 3100
-BASE_URL=http://localhost:3100/editor node e2e/core.js      # simulasi, klik-pilih layer, drag and drop, dekorasi
+BASE_URL=http://localhost:3100/editor node e2e/core.js      # satu pesan di canvas, ukuran canvas, klik-pilih layer, drag and drop, dekorasi
 BASE_URL=http://localhost:3100/editor node e2e/more.js      # My Designs, Share, file, tema, animasi, keyboard
 BASE_URL=http://localhost:3100/editor node e2e/mobile.js    # overflow di 8 lebar layar, mobile, tap sentuh
 BASE_URL=http://localhost:3100/editor node e2e/images.js    # gambar, GIF, upload, bingkai avatar, gambar panel

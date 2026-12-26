@@ -78,3 +78,10 @@ Tata letak yang diatur streamer di canvas hanya benar kalau Browser Source di OB
 ## Diserahkan ke pembangun
 
 Ukuran dan tampilan kontrol, teks label, tampilan kisi posisi, urutan tugas, dan nama berkas tes.
+
+## Perubahan setelah persetujuan (2026-12-26)
+
+1. **Posisi horizontal tidak jadi field baru.** `row.align` sudah mengatur kolom chat kiri atau kanan, jadi diperluas dengan `center`. Dua field untuk hal yang sama akan saling bertentangan dan membuat CSS desain lama berubah. Posisi vertikal disimpan di `canvas.vertical`. Bagi pemilik tidak ada bedanya: tetap kisi 3x3.
+2. **Simulasi chat tidak dihapus, dipindah.** Permintaan pemilik: bila OBS bisa dipakai untuk simulasi live chat, tambahkan fiturnya. Mode simulator di `preview-doc.ts` menjadi mode `sim` dan disajikan di `/simulasi`. Halaman itu dipasang sebagai URL Browser Source di OBS, lalu CSS ekspor ditempel di Custom CSS, sehingga CSS bisa diuji di OBS tanpa menunggu sedang live. Editor tetap satu pesan.
+3. **Batas halaman simulasi:** halaman memakai DOM tiruan chat YouTube (sama dengan preview), jadi ia menguji ukuran Browser Source, skala, dan posisi horizontal, tetapi tidak membuktikan posisi vertikal di chat YouTube asli. Itu tetap perlu tes di live sungguhan.
+4. Mengganti ukuran canvas tidak mengubah `templateId` menjadi `custom`, kecuali preset ikut mengubah `row.maxWidth`.

@@ -1,6 +1,6 @@
 const { chromium } = require("playwright-core");
 const { T, DEFAULT } = require("./templates");
-const { screenRect, screenCenter } = require("./preview");
+const { view, screenRect, screenCenter } = require("./preview");
 const fs = require("fs");
 const BASE = process.env.BASE_URL || "http://localhost:3100/";
 const results = [];
@@ -64,6 +64,45 @@ function ok(name, cond, detail = "") {
     await p.getByRole("button", { name: /Copy CSS/ }).first().click();
     await p.waitForTimeout(250);
     ok("Lanskap: CSS tersalin memuat max-width: 40%", (await p.evaluate(() => navigator.clipboard.readText())).includes("max-width: 40%"));
+    const fontPx = await fr.evaluate(() => parseFloat(getComputedStyle(document.querySelector("#message")).fontSize));
+    ok("Lanskap: huruf pesan paling besar 48 px canvas", fontPx <= 48, fontPx);
+
+    // Kartu mengikuti kolom bubble. Pesan dibuat panjang supaya bubble selebar kolomnya, lalu rect dihitung dalam px canvas.
+    await p.getByRole("button", { name: "Kanan bawah", exact: true }).click();
+    const v = await view(p);
+    const inCanvas = async (sel) => { const r = await screenRect(p, sel); return { x: (r.x - v.x) / v.s, w: r.w / v.s, h: r.h / v.s, b: (r.y + r.h - v.y) / v.s }; };
+    await fr.evaluate(() => { document.querySelector("#message").textContent = "pesan panjang ".repeat(30); });
+    await p.waitForTimeout(700);
+    const bubble = await inCanvas("yt-live-chat-text-message-renderer #content");
+    await p.getByRole("button", { name: "Super Chat", exact: true }).click();
+    await p.waitForTimeout(900);
+    const card = await inCanvas("yt-live-chat-paid-message-renderer #card");
+    ok("Lanskap kanan: x dan lebar kartu Super Chat sama dengan kolom bubble", Math.abs(card.x - bubble.x) <= 4 && Math.abs(card.w - bubble.w) <= 4, JSON.stringify({ bubble, card }));
+    console.log("     ukuran Lanskap:", JSON.stringify({ fontPx, bubble, card }));
+    await p.getByRole("button", { name: "Message", exact: true }).click();
+
+    // Posisi atas di /simulasi: pesan terbaru tetap utuh setelah daftar penuh.
+    for (const [cell, name] of [["Kanan atas", "Atas"], ["Kanan tengah", "Tengah"]]) {
+      await p.getByRole("button", { name: cell, exact: true }).click();
+      await p.getByRole("button", { name: /Copy CSS/ }).first().click();
+      await p.waitForTimeout(250);
+      const sim = await ctx.newPage();
+      await sim.setViewportSize({ width: 1920, height: 1080 });
+      await sim.goto(new URL("/simulasi?speed=fast", BASE).href);
+      await sim.addStyleTag({ content: await p.evaluate(() => navigator.clipboard.readText()) });
+      await sim.evaluate(() => {
+        window.__masuk = 0;
+        new MutationObserver((ms) => ms.forEach((m) => (window.__masuk += m.addedNodes.length))).observe(document.getElementById("items"), { childList: true });
+      });
+      await sim.waitForFunction(() => window.__masuk >= 20, null, { timeout: 40000 });
+      await sim.evaluate(() => window.__lc.pause());
+      await sim.waitForTimeout(900);
+      const r = await sim.evaluate(() => ({ bottom: document.getElementById("items").lastElementChild.getBoundingClientRect().bottom, top: document.getElementById("items").firstElementChild.getBoundingClientRect().top, tinggi: innerHeight, pesan: window.__lc.count() }));
+      ok(`/simulasi vertikal ${name}: pesan terbaru utuh setelah 20 pesan`, r.bottom <= r.tinggi && r.top >= 0, JSON.stringify(r));
+      console.log(`     /simulasi ${name}:`, JSON.stringify(r));
+      await sim.close();
+    }
+    await p.getByRole("button", { name: "Kiri bawah", exact: true }).click();
   } finally {
     await p.getByRole("radio", { name: "Potret", exact: true }).check({ force: true });
     await canvasBtn.click();

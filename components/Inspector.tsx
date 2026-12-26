@@ -259,7 +259,9 @@ function LayerFields({ design: d, layer, edit, dragMode, onDragMode }: Required<
                 hint="Angka px di desain dihitung pada lebar ini. Chat ikut membesar atau mengecil mengikuti lebar Browser Source."
                 onChange={(refWidth) => edit((x) => ({ ...x, row: { ...x.row, refWidth } }), "row.refWidth")}
               />
-            ) : null}
+            ) : (
+              <p className="text-sm text-ink-2">autoScale mati: ukuran px tidak ikut canvas</p>
+            )}
           </Section>
           {d.message.layout === "grid" || d.message.layout === "free" ? (
             <BubbleLayoutEditor design={d} edit={edit} dragMode={dragMode} onDragMode={onDragMode} />

@@ -11,10 +11,8 @@ type LC = {
   count: () => number;
   layerOf: (el: Element) => string;
   select: (l: string | null) => void;
-  play: () => void;
   pause: () => void;
   isPlaying: () => boolean;
-  seed: () => void;
 };
 
 const opened: JSDOM[] = [];
@@ -70,7 +68,7 @@ describe("mode sim", () => {
     expect(lc.count()).toBeGreaterThan(awal);
   });
 
-  it("Pause menghentikan penambahan dan Play melanjutkannya", () => {
+  it("Pause menghentikan penambahan", () => {
     vi.useFakeTimers();
     const { lc } = open("sim");
     vi.advanceTimersByTime(1200);
@@ -137,25 +135,21 @@ describe("mode sim", () => {
     lc.add("viewer");
     const before = doc.getElementById("lc-style")!.textContent;
     post(w, { type: "css", css: "body{color:red}" });
-    post(w, { type: "clear" });
+    post(w, { type: "pause" });
     expect(doc.getElementById("lc-style")!.textContent).toBe(before);
-    expect(lc.count()).toBe(1);
+    expect(lc.isPlaying()).toBe(true);
   });
 });
 
 describe("mode live: satu pesan", () => {
   const messages = (doc: Document) => [...doc.getElementById("items")!.children];
 
-  it("tetap satu pesan viewer dan tidak pernah memasang timer, walau diminta play", () => {
+  it("tetap satu pesan viewer dan tidak pernah memasang timer", () => {
     vi.useFakeTimers();
-    const { w, doc, lc } = open("live");
+    const { doc, lc } = open("live");
     vi.advanceTimersByTime(5000);
     expect(lc.count()).toBe(1);
     expect(messages(doc)[0].matches("yt-live-chat-text-message-renderer:not([author-type])")).toBe(true);
-    post(w, { type: "speed", ms: 300 });
-    post(w, { type: "play" });
-    vi.advanceTimersByTime(5000);
-    expect(lc.count()).toBe(1);
     expect(lc.isPlaying()).toBe(false);
   });
 
@@ -194,11 +188,11 @@ describe("mode live: satu pesan", () => {
     expect(messages(doc)[0].getAttribute("author-type")).toBeNull();
   });
 
-  it("restart membuat ulang pesan yang sama supaya animasi masuk terulang", () => {
+  it("show jenis yang sama membuat ulang pesan yang sama supaya animasi masuk terulang", () => {
     const { w, doc } = open("live");
     post(w, { type: "show", kind: "superchat" });
     const before = messages(doc)[0];
-    post(w, { type: "restart" });
+    post(w, { type: "show", kind: "superchat" });
     expect(messages(doc)).toHaveLength(1);
     expect(messages(doc)[0]).not.toBe(before);
     expect(messages(doc)[0].outerHTML).toBe(before.outerHTML);
@@ -250,24 +244,13 @@ describe("mode live dengan simulate (landing)", () => {
     expect(shown(w, doc)).toHaveLength(lc.count());
   });
 
-  it("pause menghentikan, play melanjutkan, clear dan restart mengulang chat", () => {
+  it("pause menghentikan chat", () => {
     const { w, lc } = openSim();
     vi.advanceTimersByTime(3000);
     post(w, { type: "pause" });
     const before = lc.count();
     vi.advanceTimersByTime(10_000);
     expect(lc.count()).toBe(before);
-    post(w, { type: "send", kind: "member" });
-    expect(lc.count()).toBe(before + 1);
-    post(w, { type: "speed", ms: 300 });
-    post(w, { type: "play" });
-    vi.advanceTimersByTime(1000);
-    expect(lc.count()).toBeGreaterThanOrEqual(before + 3);
-    post(w, { type: "clear" });
-    expect(lc.count()).toBe(0);
-    post(w, { type: "restart" });
-    vi.advanceTimersByTime(4 * 260);
-    expect(lc.count()).toBeGreaterThanOrEqual(4);
   });
 });
 
@@ -318,10 +301,13 @@ describe("mode live: struktur dan alat edit", () => {
     const k = () => doc.documentElement.style.getPropertyValue("--lc-k");
     post(w, { type: "zoom", k: 4 });
     expect(k()).toBe("4");
+    // Canvas 3840 px di HP pendek: skala terkecil 0.02.
+    post(w, { type: "zoom", k: 50 });
+    expect(k()).toBe("50");
     for (const bad of ["x", null, -3, Infinity]) {
       post(w, { type: "zoom", k: bad });
       expect(Number(k())).toBeGreaterThanOrEqual(1);
-      expect(Number(k())).toBeLessThanOrEqual(20);
+      expect(Number(k())).toBeLessThanOrEqual(50);
     }
   });
 
@@ -338,7 +324,7 @@ describe("mode live: struktur dan alat edit", () => {
   it("mengabaikan pesan yang bentuknya salah", () => {
     const { w, doc } = open("live");
     const before = doc.getElementById("lc-style")!.textContent;
-    for (const data of [null, "teks", 5, { type: "css", css: 123 }, { type: "tidak-ada" }, { type: "send", kind: "<script>" }]) {
+    for (const data of [null, "teks", 5, { type: "css", css: 123 }, { type: "tidak-ada" }, { type: "show", kind: "<script>" }]) {
       w.dispatchEvent(new w.MessageEvent("message", { data, source: w }));
     }
     expect(doc.getElementById("lc-style")!.textContent).toBe(before);

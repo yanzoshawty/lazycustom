@@ -139,7 +139,6 @@ var C=__CFG__;
 var items=document.getElementById('items');
 var list=document.getElementById('list');
 var playing=C.sim;
-var gap=C.gap;
 var timer=null;
 var focusKind=null;
 var cursors={};
@@ -205,10 +204,10 @@ function build(kind){
 }
 function trim(){
   // Pesan lama dibuang hanya kalau sudah sepenuhnya keluar dari area terlihat, seperti chat asli.
+  // Dibuang lebih awal membuat frame sempit berkedip kosong saat pesan baru mulai muncul.
   // Daftar rata atas atau tengah meluber ke bawah, jadi seluruh daftar harus muat supaya pesan terbaru utuh.
   // Rata dibaca dari CSS yang berlaku karena di /simulasi CSS-nya dipasang OBS.
   var bottom=getComputedStyle(list).justifyContent==='flex-end';
-  // Dibuang lebih awal membuat frame sempit berkedip kosong saat pesan baru mulai muncul.
   while(items.children.length>1){
     var first=items.firstElementChild;
     if(items.getBoundingClientRect().height-(bottom?first.getBoundingClientRect().height:0)<=list.clientHeight)break;
@@ -225,9 +224,8 @@ function add(kind){
 function schedule(){
   clearTimeout(timer);
   if(!playing)return;
-  timer=setTimeout(function(){add(focusKind||SEQ[cycle++%SEQ.length]);schedule();},gap*(0.75+Math.random()*0.5));
+  timer=setTimeout(function(){add(focusKind||SEQ[cycle++%SEQ.length]);schedule();},C.gap*(0.75+Math.random()*0.5));
 }
-function play(){playing=C.sim;schedule();}
 function pause(){playing=false;clearTimeout(timer);}
 function seed(){
   items.innerHTML='';
@@ -237,7 +235,7 @@ function seed(){
   cycle=0;
   setTimeout(schedule,first.length*260);
 }
-window.__lc={add:add,count:function(){return items.children.length;},play:play,pause:pause,isPlaying:function(){return playing;},seed:seed};
+window.__lc={add:add,count:function(){return items.children.length;},pause:pause,isPlaying:function(){return playing;}};
 __EDIT__
 seed();
 })();
@@ -254,7 +252,7 @@ var motionEl=document.getElementById('lc-motion');
 var ZOOM=1;
 function setZoom(k){
   k=Number(k)||1;
-  ZOOM=Math.min(20,Math.max(1,k));
+  ZOOM=Math.min(50,Math.max(1,k));
   document.documentElement.style.setProperty('--lc-k',ZOOM);
 }
 function layerOf(t){
@@ -305,12 +303,7 @@ window.addEventListener('message',function(e){
   switch(d.type){
     case 'css':if(typeof d.css==='string')styleEl.textContent=d.css;break;
     case 'ping':ready();break;
-    case 'play':play();break;
     case 'pause':pause();break;
-    case 'speed':gap=Math.min(6000,Math.max(300,Number(d.ms)||1400));break;
-    case 'send':if(C.kinds.indexOf(d.kind)>=0)add(d.kind);break;
-    case 'clear':items.innerHTML='';break;
-    case 'restart':seed();break;
     case 'select':select(typeof d.layer==='string'?d.layer:null);break;
     case 'motion':motionEl.textContent=d.reduce?C.motionCss:'';break;
     case 'free':setFree(!!d.on);break;

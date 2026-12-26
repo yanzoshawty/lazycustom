@@ -44,7 +44,6 @@ describe("Stage: satu pesan tanpa simulasi", () => {
     return () => {
       const sent = post.mock.calls.map(([m]) => m as { type: string; kind?: string });
       post.mockClear();
-      for (const m of sent) expect(["send", "play", "pause", "speed", "restart", "clear"]).not.toContain(m.type);
       return sent.filter((m) => m.type === "show" || m.type === "focus").map((m) => m.kind);
     };
   };
@@ -190,13 +189,13 @@ describe("Stage: posisi chat", () => {
     }
   });
 });
+
 describe("Stage: catatan posisi vertikal", () => {
   it("catatan belum teruji tampil di panel Canvas", () => {
     openPanel();
     expect(within(screen.getByRole("group", { name: "Pengaturan canvas" })).getByText("Posisi atas dan tengah belum teruji di chat YouTube asli. Jika tidak bergeser di OBS, pakai Bawah.")).toBeInTheDocument();
   });
 });
-
 
 describe("Stage: geser bagian di canvas", () => {
   it("jarak geser dalam piksel canvas dikonversi ke piksel desain", () => {
@@ -232,6 +231,7 @@ describe("CanvasFrame", () => {
     expect(height(false)).toBeCloseTo(268);
     window.innerHeight = 768;
   });
+
   describe("zoom ke pesan di layar sempit", () => {
     const show = (wide: boolean, props: Partial<Parameters<typeof CanvasFrame>[0]> = {}) => {
       vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(351);
@@ -275,7 +275,6 @@ describe("CanvasFrame", () => {
     expect(post.mock.calls.map(([m]) => m)).toContainEqual({ type: "zoom", k: 1 / scale });
     expect(design().canvas).toBe(saved);
   });
-
 
   it("mengecilkan isi supaya muat dan melaporkan skalanya", () => {
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(542);

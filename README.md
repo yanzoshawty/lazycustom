@@ -1,4 +1,4 @@
-# Lazycustom Livechat
+# CSS LAZY
 
 **Custom CSS chat live YouTube untuk OBS, gratis dan tanpa akun.**
 
@@ -6,7 +6,7 @@
 [![Lisensi: MIT](https://img.shields.io/badge/lisensi-MIT-blue)](./LICENSE)
 
 Banyak streamer dan VTuber ingin chat overlay yang enak dilihat, tapi custom CSS berbayar sering di luar
-jangkauan, apalagi buat yang masih menabung dulu. Lazycustom Livechat dibuat supaya siapa pun bisa dapat CSS chat
+jangkauan, apalagi buat yang masih menabung dulu. CSS LAZY dibuat supaya siapa pun bisa dapat CSS chat
 yang rapi tanpa keluar uang: pilih template atau desain sendiri, atur langsung di preview yang mendekati
 tampilan asli, lalu tempel hasilnya ke Browser Source di OBS. Tidak ada akun, tidak ada API key, tidak ada
 biaya.

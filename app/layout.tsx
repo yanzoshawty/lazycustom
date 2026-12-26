@@ -12,7 +12,7 @@ const hanken = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Lazycustom Livechat: desain chat live YouTube untuk OBS",
+  title: "CSS LAZY: desain chat live YouTube untuk OBS",
   description:
     "Desain bubble chat live YouTube per peran, dari viewer sampai owner, lalu tempel CSS-nya ke OBS. Gratis, tanpa akun.",
 };

@@ -1,5 +1,5 @@
 /**
- * Logo Lazycustom Livechat: balon chat hanya bergaris, tanpa isi warna, dengan "CSS" di baris pertama dan
+ * Logo CSS LAZY: balon chat hanya bergaris, tanpa isi warna, dengan "CSS" di baris pertama dan
  * "LAZY" di baris kedua. Sama dengan app/icon.svg. Garis memakai currentColor (putih di tema gelap, tinta di
  * tema terang) supaya tetap terbaca di kedua tema; huruf digambar sebagai garis, bukan font, agar tajam sampai
  * ukuran favicon.
@@ -14,17 +14,17 @@ export function LogoMark({ size = 28 }: { size?: number }) {
 }
 
 /**
- * Wordmark: "Livechat" dicetak lebih ringan supaya nama utama tetap terbaca pertama.
- * compact: di bawah sm hanya simbol (header editor yang padat). short: di bawah sm hanya "Lazycustom".
+ * Wordmark: "LAZY" dicetak lebih ringan supaya ada jeda visual dari "CSS".
+ * compact: di bawah sm hanya simbol (header editor yang padat).
  * Disembunyikan dengan display none, bukan sr-only: link pembungkusnya sudah punya aria-label, dan teks
  * sr-only yang absolut ikut bergeser saat font dimuat (tercatat sebagai layout shift).
  */
-export function Logo({ compact = false, short = false }: { compact?: boolean; short?: boolean }) {
+export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5">
       <LogoMark />
       <span className={`font-display text-lg leading-none tracking-tight text-ink sm:text-xl ${compact ? "max-sm:hidden" : "max-[359px]:hidden"}`}>
-        <span className="font-bold">Lazycustom</span> <span className={`font-medium text-ink-2 ${short ? "max-sm:hidden" : ""}`}>Livechat</span>
+        <span className="font-bold">CSS</span> <span className="font-medium text-ink-2">LAZY</span>
       </span>
     </span>
   );

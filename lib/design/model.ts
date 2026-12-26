@@ -9,7 +9,7 @@ z.config({ jitless: true });
 export { TEMPLATE_IDS, LEGACY_TEMPLATE_IDS, DEFAULT_ELEMENTS, DEFAULT_AFFIXES, DEFAULT_GRID, DEFAULT_FREE, ROLE_IDS, DEFAULT_ROLE_BUBBLES };
 
 /**
- * Model desain Lazycustom Livechat (format v2). Satu objek JSON tervalidasi yang menjadi sumber
+ * Model desain CSS LAZY (format v2). Satu objek JSON tervalidasi yang menjadi sumber
  * kebenaran untuk generator CSS, preview, penyimpanan, dan link Share.
  * Semua nilai dibatasi ketat supaya tidak ada input bebas yang bisa menyusup ke CSS.
  */

@@ -727,7 +727,7 @@ export function generateCss(d: Design): string {
   const imp = fontImport(d.font);
   const M = SEL.text;
 
-  out.push("/* Lazycustom Livechat: tempel di OBS, Browser Source, kolom Custom CSS */");
+  out.push("/* CSS LAZY: tempel di OBS, Browser Source, kolom Custom CSS */");
   // @import harus jadi aturan pertama di stylesheet.
   if (imp) out.push(imp);
 

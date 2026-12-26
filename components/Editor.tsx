@@ -320,7 +320,7 @@ function EditorInner() {
       {tourOpen ? <EditorTour onClose={() => setTourOpen(false)} /> : null}
       <header className="flex flex-wrap items-center gap-2 py-3">
         <div className="flex items-center gap-1">
-          <Link href="/" aria-label="Lazycustom Livechat, ke halaman utama" className="inline-flex h-11 items-center rounded-field">
+          <Link href="/" aria-label="CSS LAZY, ke halaman utama" className="inline-flex h-11 items-center rounded-field">
             <Logo compact />
           </Link>
           <a href="#export" className="hidden h-11 items-center rounded-field px-3 text-sm font-semibold text-ink-2 transition hover:text-accent md:inline-flex">

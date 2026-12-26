@@ -65,7 +65,7 @@ describe("teks bab akhir", () => {
 
   it("Why tetap memakai teks pernyataan yang sama", () => {
     render(<Why />);
-    expect(screen.getByRole("heading", { level: 2, name: /Custom CSS berbayar sering di luar jangkauan streamer yang masih menabung\. Lazycustom Livechat dibuat supaya siapa pun bisa punya chat overlay yang rapi tanpa keluar uang\./ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: /Custom CSS berbayar sering di luar jangkauan streamer yang masih menabung\. CSS LAZY dibuat supaya siapa pun bisa punya chat overlay yang rapi tanpa keluar uang\./ })).toBeInTheDocument();
   });
 
   it("urutan judul: h1, bab 01, pernyataan, bab 02, bab 03 dengan empat langkah, penutup", () => {

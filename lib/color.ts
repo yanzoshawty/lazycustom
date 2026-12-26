@@ -1,4 +1,4 @@
-/** Utilitas warna kecil. Semua warna di Lazycustom Livechat disimpan sebagai #RRGGBB. */
+/** Utilitas warna kecil. Semua warna di CSS LAZY disimpan sebagai #RRGGBB. */
 
 /** Terima "d6336c", "#d63", "#D6336C" dan kembalikan "#D6336C". Null kalau tidak valid. */
 export function normalizeHex(input: string): string | null {

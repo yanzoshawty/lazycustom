@@ -108,7 +108,7 @@ export function Intro() {
           ))}
         </ul>
         <p className="intro-brand mt-8 font-title text-3xl font-semibold tracking-tight text-ink">
-          Lazycustom <span className="font-serif-accent font-normal italic">Livechat</span>
+          CSS <span className="font-serif-accent font-normal italic">LAZY</span>
         </p>
         <div className="h-0.5 bg-line">
           <div className="intro-line h-full origin-left bg-crystal" />

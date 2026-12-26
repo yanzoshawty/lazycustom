@@ -33,7 +33,7 @@ function ok(name, cond, detail = "") {
   await p.goto(BASE, { waitUntil: "load" });
   await p.waitForTimeout(600);
   let fr = await frameOf(p);
-  ok(`halaman tampil dengan judul dan template default ${DEFAULT.name}`, (await p.title()).includes("Lazycustom Livechat") && (await p.inputValue("#design-name")) === DEFAULT.name);
+  ok(`halaman tampil dengan judul dan template default ${DEFAULT.name}`, (await p.title()).includes("CSS LAZY") && (await p.inputValue("#design-name")) === DEFAULT.name);
   const count = () => fr.evaluate(() => window.__lc.count());
   const lastText = () => fr.evaluate(() => document.getElementById("items").lastElementChild.textContent);
   ok("canvas memuat tepat satu pesan", (await count()) === 1, await count());

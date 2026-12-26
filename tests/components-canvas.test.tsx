@@ -276,6 +276,29 @@ describe("CanvasFrame", () => {
     expect(design().canvas).toBe(saved);
   });
 
+  it("mengatur gambar panel menampilkan seluruh canvas, lalu zoom kembali; gambar bubble tetap zoom", () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(351);
+    render(<Editor />);
+    act(() =>
+      designStore.update((d) => ({
+        ...d,
+        panelImages: [{ id: "panel-a", url: "https://example.com/a.png", layer: "front", anchor: "top-right", width: 120, height: 120, offsetX: 12, offsetY: 12, opacity: 100, fit: "contain" }],
+        bubble: { ...d.bubble, decorations: [{ id: "pin1", kind: "image-pin", url: "https://example.com/a.png", anchor: "top-left", width: 32, offsetX: 0, offsetY: 0 }] },
+      })),
+    );
+    const zoomed = () => screen.queryByRole("region", { name: /^Canvas, geser/ }) !== null;
+    expect(zoomed()).toBe(true);
+    fireEvent.click(screen.getAllByRole("button", { name: "Atur di canvas" })[0]);
+    expect(zoomed()).toBe(true);
+    fireEvent.click(button("Selesai"));
+    fireEvent.click(screen.getByRole("tab", { name: "Layers" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Panel/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Atur di canvas" }));
+    expect(zoomed()).toBe(false);
+    fireEvent.click(button("Selesai"));
+    expect(zoomed()).toBe(true);
+  });
+
   it("mengecilkan isi supaya muat dan melaporkan skalanya", () => {
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(542);
     window.innerHeight = 4000;

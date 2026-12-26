@@ -258,6 +258,21 @@ const overflowProbe = () => {
     ok(lab + "gizmo mengikuti jari dan canvas tidak ikut bergulir", Math.abs(g1.x - g0.x - 24) <= 2 && Math.abs((await view(p)).y - v.y) < 1, JSON.stringify({ g0, g1, offX, k: v.k }));
     if (process.env.SHOTS) await p.screenshot({ path: `${process.env.SHOTS}/hp-${w}-gizmo.png` });
     await p.getByRole("button", { name: "Selesai", exact: true }).click();
+
+    // Gambar panel menempel di pojok canvas, jauh dari pesan: selama diatur seluruh canvas harus terlihat.
+    await p.getByRole("tab", { name: "Layers" }).click();
+    await p.getByRole("button", { name: /^Panel/ }).first().click();
+    await pr.getByRole("button", { name: "Gambar di depan pesan" }).click();
+    await pr.locator('input[type="file"]').first().setInputFiles(path.join(__dirname, "fixtures", "logo.png"));
+    await p.waitForTimeout(600);
+    await pr.getByRole("button", { name: "Atur di canvas" }).click();
+    await p.waitForTimeout(500);
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await p.waitForTimeout(200);
+    const view0 = await p.locator("div:has(> .obs-grid)").boundingBox();
+    const pg = await screenRect(p, "#lc-gz");
+    ok(lab + "gizmo gambar panel berada di dalam stage", pg.w > 0 && inside(pg, view0), JSON.stringify({ view0, pg }));
+    await p.getByRole("button", { name: "Selesai", exact: true }).click();
     if (process.env.SHOTS) {
       await p.waitForTimeout(300);
       await p.screenshot({ path: `${process.env.SHOTS}/hp-${w}-zoom.png` });

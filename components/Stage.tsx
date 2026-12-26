@@ -325,7 +325,8 @@ export function Stage({
         width={canvas.width}
         height={canvas.height}
         reserved={panelsHeight}
-        focus={showAll ? null : { textPx, vertical: canvas.vertical, align }}
+        /* Gambar panel menempel ke canvas, bukan ke pesan, jadi bisa di luar area zoom selama diatur. */
+        focus={showAll || imageTarget?.kind === "panel" ? null : { textPx, vertical: canvas.vertical, align }}
         onScale={setScale}
         overlay={<GuideOverlay opts={guides} width={canvas.width} pos={guides.rulers ? pos : null} />}
       >

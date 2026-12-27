@@ -12,6 +12,7 @@ function loadGeometry(): {
   pickAnchor: (x: number, y: number, w: number, h: number, cw: number, ch: number) => string;
   clampBox: (x: number, y: number, w: number, h: number, cw: number, ch: number) => { x: number; y: number };
   clamp: (v: number, lo: number, hi: number) => number;
+  snapAxis: (start: number, size: number, lines: number[], tol: number) => number | null;
 } {
   const fn = new Function(`${GEOMETRY_JS}\nreturn G;`);
   return fn();
@@ -81,5 +82,23 @@ describe("clamp", () => {
     expect(G.clamp(5, 0, 10)).toBe(5);
     expect(G.clamp(-5, 0, 10)).toBe(0);
     expect(G.clamp(50, 0, 10)).toBe(10);
+  });
+});
+
+describe("snapAxis", () => {
+  it("tepi awal, tengah, dan akhir bisa menempel ke garis", () => {
+    expect(G.snapAxis(97, 40, [100], 8)).toBe(100);
+    expect(G.snapAxis(77, 40, [100], 8)).toBe(80);
+    expect(G.snapAxis(63, 40, [100], 8)).toBe(60);
+  });
+
+  it("di luar toleransi atau tanpa garis: null", () => {
+    expect(G.snapAxis(109, 40, [100], 8)).toBeNull();
+    expect(G.snapAxis(100, 40, [], 8)).toBeNull();
+  });
+
+  it("dua garis: pilih yang terdekat", () => {
+    expect(G.snapAxis(100, 40, [94, 103], 8)).toBe(103);
+    expect(G.snapAxis(100, 40, [143, 99], 8)).toBe(99);
   });
 });

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fitScale, messageScale } from "@/lib/design/canvas";
+import { RULER, Rulers, type RulerProps } from "./Rulers";
 
 /** Bingkai 1px di tiap sisi. */
 const BORDER = 2;
@@ -28,11 +29,13 @@ interface Props {
   /** Di layar sempit: perbesar sampai huruf pesan (textPx, piksel canvas) terbaca, mulai dari posisi chat. Sisa canvas digulir. */
   focus?: { textPx: number; vertical: "top" | "center" | "bottom"; align: "left" | "center" | "right" } | null;
   onScale?: (scale: number) => void;
+  /** Penggaris di luar canvas beserta garis panduan. Null berarti disembunyikan. */
+  rulers?: RulerProps | null;
   children: ReactNode;
 }
 
 /** Merender isi pada ukuran piksel aslinya, lalu memperkecilnya supaya muat di kolom. */
-export function CanvasFrame({ width, height, overlay, reserved = 0, focus = null, onScale, children }: Props) {
+export function CanvasFrame({ width, height, overlay, reserved = 0, focus = null, onScale, rulers = null, children }: Props) {
   const outer = useRef<HTMLDivElement>(null);
   const [avail, setAvail] = useState({ w: 0, h: 0, narrow: false });
 
@@ -52,7 +55,9 @@ export function CanvasFrame({ width, height, overlay, reserved = 0, focus = null
 
   const zoom = avail.narrow ? focus : null;
   const size = { w: width, h: height };
-  const scale = zoom ? messageScale(avail, size, zoom.textPx) : fitScale(avail, size);
+  const ruler = rulers ? RULER : 0;
+  const room = { w: avail.w - ruler, h: avail.h - ruler };
+  const scale = zoom ? messageScale(room, size, zoom.textPx) : fitScale(room, size);
   useEffect(() => onScale?.(scale), [scale, onScale]);
 
   const { vertical, align } = zoom ?? {};
@@ -69,11 +74,15 @@ export function CanvasFrame({ width, height, overlay, reserved = 0, focus = null
       {...(zoom ? { role: "region", "aria-label": "Canvas, geser untuk melihat bagian lain", tabIndex: 0 } : null)}
       className={`max-h-[max(150px,27dvh)] w-full xl:max-h-[max(240px,calc(100dvh-300px))] ${zoom ? "overflow-auto [scrollbar-width:none]" : "overflow-hidden"}`}
     >
-      <div className="obs-grid relative mx-auto box-content overflow-hidden rounded-panel border border-line" style={{ width: width * scale, height: height * scale }}>
-        <div data-testid="canvas-box" style={{ width, height, transform: `scale(${scale})`, transformOrigin: "top left" }}>
-          {children}
+      {/* Struktur selalu sama dengan atau tanpa penggaris, supaya iframe tidak dimuat ulang. display inline: globals.css menjadikan .grid flex. */}
+      <div className="mx-auto w-max" style={rulers ? { display: "grid", gridTemplate: `${RULER}px auto / ${RULER}px auto` } : undefined}>
+        {rulers ? <Rulers width={width} height={height} scale={scale} {...rulers} /> : null}
+        <div className="obs-grid relative box-content overflow-hidden rounded-panel border border-line" style={{ width: width * scale, height: height * scale, gridArea: rulers ? "2 / 2" : undefined }}>
+          <div data-testid="canvas-box" style={{ width, height, transform: `scale(${scale})`, transformOrigin: "top left" }}>
+            {children}
+          </div>
+          {overlay}
         </div>
-        {overlay}
       </div>
     </div>
   );

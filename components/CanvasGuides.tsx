@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { ToggleField } from "./controls";
 
 export interface GuideOpts {
@@ -12,7 +11,7 @@ export interface GuideOpts {
   rulers: boolean;
 }
 
-export const NO_GUIDES: GuideOpts = { grid: 0, snap: false, thirds: false, safe: false, rulers: false };
+export const DEFAULT_GUIDES: GuideOpts = { grid: 0, snap: false, thirds: false, safe: false, rulers: true };
 export const GRID_SIZES = [0, 8, 16, 24, 32] as const;
 
 /** Panel pilihan panduan: grid + snap, sepertiga, area aman, penggaris. */
@@ -40,7 +39,7 @@ export function GuideControls({ value, onChange }: { value: GuideOpts; onChange:
       <ToggleField label="Tempel ke grid (snap)" hint={value.grid === 0 ? "Pilih ukuran grid dulu." : "Posisi dan lebar gambar yang digeser menempel ke kelipatan grid."} checked={value.snap} onChange={(v) => set("snap", v && value.grid > 0)} />
       <ToggleField label="Sepertiga dan tengah" hint="Garis bagi tiga dan garis tengah untuk menata komposisi." checked={value.thirds} onChange={(v) => set("thirds", v)} />
       <ToggleField label="Area aman OBS" hint="Bingkai putus-putus 5 dan 10 persen dari tepi: chat di dalamnya tidak terpotong layar." checked={value.safe} onChange={(v) => set("safe", v)} />
-      <ToggleField label="Penggaris dan koordinat" hint="Skala px di tepi canvas, dan posisi kursor saat melintas di preview." checked={value.rulers} onChange={(v) => set("rulers", v)} />
+      <ToggleField label="Penggaris dan koordinat" hint="Skala px di atas dan kiri canvas, garis panduan yang bisa ditarik darinya, dan posisi kursor. Disembunyikan di layar kecil." checked={value.rulers} onChange={(v) => set("rulers", v)} />
     </div>
   );
 }
@@ -53,26 +52,9 @@ const EDGE = "rgb(255 213 74 / 0.9)";
  * dan lebar OBS yang diwakilinya, jadi garisnya tetap pas walau iframe menyusut di layar sempit.
  */
 export function GuideOverlay({ opts, width, pos }: { opts: GuideOpts; width: number; pos: { x: number; y: number } | null }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: width, h: 0 });
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    setSize({ w: el.clientWidth, h: el.clientHeight });
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(() => setSize({ w: el.clientWidth, h: el.clientHeight }));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const scale = size.w > 0 ? width / size.w : 1; // px canvas per px layar
-  const heightDesign = size.h * scale;
   const cell = `${(opts.grid / width) * 100}cqw`;
-  // Angka tiap 2 garis. Jarak garis melebar saat canvas mengecil supaya angkanya tidak bertumpuk.
-  const step = [50, 100, 250, 500].find((s) => s / scale >= 14) ?? 1000;
-  const xTicks = Array.from({ length: Math.floor(width / step) + 1 }, (_, i) => i * step);
-  const yTicks = Array.from({ length: Math.floor(heightDesign / step) + 1 }, (_, i) => i * step);
   return (
-    <div ref={box} aria-hidden="true" className="pointer-events-none absolute inset-0 [container-type:inline-size]" data-testid="guide-overlay">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 [container-type:inline-size]" data-testid="guide-overlay">
       {opts.grid > 0 ? (
         <div
           className="absolute inset-0"
@@ -102,25 +84,7 @@ export function GuideOverlay({ opts, width, pos }: { opts: GuideOpts; width: num
           <div className="absolute inset-[10%] border border-dashed" style={{ borderColor: LINE }} />
         </>
       ) : null}
-      {opts.rulers ? (
-        <>
-          <div className="absolute inset-x-0 top-0 h-4 bg-black/55 text-[9px] leading-none text-white/80">
-            {xTicks.map((x) => (
-              <span key={x} className="absolute top-0 border-l border-white/50 pl-0.5" style={{ left: `${(x / width) * 100}%`, height: x % (step * 2) === 0 ? "100%" : "40%" }}>
-                {x % (step * 2) === 0 ? x : ""}
-              </span>
-            ))}
-          </div>
-          <div className="absolute inset-y-0 left-0 w-4 bg-black/55 text-[9px] leading-none text-white/80">
-            {yTicks.map((y) => (
-              <span key={y} className="absolute left-0 border-t border-white/50 pt-0.5" style={{ top: `${(y / Math.max(heightDesign, 1)) * 100}%`, width: y % (step * 2) === 0 ? "100%" : "40%" }}>
-                {y % (step * 2) === 0 ? <span className="[writing-mode:vertical-rl]">{y}</span> : ""}
-              </span>
-            ))}
-          </div>
-          {pos ? <div className="absolute bottom-1 right-1 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[11px] text-white">{pos.x}, {pos.y} px</div> : null}
-        </>
-      ) : null}
+      {pos ? <div className="absolute bottom-1 right-1 rounded bg-black/70 px-1.5 py-0.5 font-mono text-[11px] text-white">{pos.x}, {pos.y} px</div> : null}
     </div>
   );
 }

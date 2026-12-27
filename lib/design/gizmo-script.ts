@@ -48,7 +48,18 @@ var G=(function(){
     return {x:Math.max(0,Math.min(x,cw-w)),y:Math.max(0,Math.min(y,ch-h))};
   }
   function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
-  return {toBox:toBox,fromBox:fromBox,pickAnchor:pickAnchor,clampBox:clampBox,clamp:clamp};
+  /* Awal baru supaya tepi awal, tengah, atau akhir pas di garis terdekat dalam tol. null bila tidak ada. */
+  function snapAxis(start,size,lines,tol){
+    var best=null,min=tol;
+    for(var i=0;i<lines.length;i++){
+      for(var k=0;k<=2;k++){
+        var d=lines[i]-(start+size*k/2);
+        if(Math.abs(d)<=min){min=Math.abs(d);best=start+d;}
+      }
+    }
+    return best;
+  }
+  return {toBox:toBox,fromBox:fromBox,pickAnchor:pickAnchor,clampBox:clampBox,clamp:clamp,snapAxis:snapAxis};
 })();
 `;
 
@@ -83,7 +94,7 @@ function show(kind){
   cursors={};clock=CLOCK0;
   add(kind);
   /* Drag yang sedang jalan memakai ukuran pesan lama, jadi dibatalkan. */
-  gzDrag=null;
+  gzEndDrag();
   if(gz)imgsel(gz,gz.ref);
 }
 /* Di editor: ganti pesannya. Saat simulasi berjalan: sembunyikan jenis lain, aliran chat tetap jalan. */
@@ -158,24 +169,49 @@ function gzApply(patch){
 /* Snap grid (design px, 0 = mati): offset dan lebar dibulatkan ke kelipatannya. Diatur lewat pesan 'snap'. */
 var SNAP=0;
 function snapTo(v){return SNAP>0?Math.round(v/SNAP)*SNAP:v;}
+/* Garis panduan (px canvas = px iframe), diatur lewat pesan 'guides'. Hanya berlaku saat seret pointer. */
+var GUIDES={x:[],y:[]};
+function setGuides(x,y){
+  function nums(a){return Array.isArray(a)?a.filter(function(v){return typeof v==='number'&&isFinite(v);}):[];}
+  GUIDES={x:nums(x),y:nums(y)};
+}
+/* Seperti G.snapAxis, tetapi garis digeser ke koordinat wadah (off = posisi wadah di canvas). */
+function guideSnap(start,size,lines,off){
+  return G.snapAxis(start,size,lines.map(function(v){return v-off;}),8*ZOOM);
+}
+function gzBox(box){try{window.parent.postMessage({type:'lc-gzbox',box:box},'*');}catch(e){}}
+function gzEndDrag(){if(gzDrag){gzDrag=null;gzBox(null);}}
 function gzStart(mode,e){
   var c=gzContainer();
   if(!c)return null;
   var z=gzSize(),p=G.toBox(gz.anchor,gz.offsetX,gz.offsetY,z.w,z.h,c.w,c.h,z.s);
-  return {mode:mode,id:e?e.pointerId:0,x0:e?e.clientX:0,y0:e?e.clientY:0,bx:p.x,by:p.y,w:z.w,h:z.h,c:c,s:z.s,anchor:gz.anchor};
+  return {mode:mode,guided:!!e,id:e?e.pointerId:0,x0:e?e.clientX:0,y0:e?e.clientY:0,bx:p.x,by:p.y,w:z.w,h:z.h,c:c,s:z.s,anchor:gz.anchor};
 }
 function gzMovePatch(d,dx,dy,reanchor){
   var b=G.clampBox(d.bx+dx,d.by+dy,d.w,d.h,d.c.w,d.c.h);
+  /* Klik tanpa gerak tidak boleh menarik gambar ke garis. */
+  var on=d.guided&&(dx!==0||dy!==0);
+  var gx=on?guideSnap(b.x,d.w,GUIDES.x,d.c.l):null;
+  var gy=on?guideSnap(b.y,d.h,GUIDES.y,d.c.t):null;
+  /* Garis yang akan mendorong kotak keluar wadah diabaikan. */
+  if(gx!==null&&(gx<0||gx>d.c.w-d.w))gx=null;
+  if(gy!==null&&(gy<0||gy>d.c.h-d.h))gy=null;
+  if(gx!==null)b.x=gx;
+  if(gy!==null)b.y=gy;
   var a=reanchor?G.pickAnchor(b.x,b.y,d.w,d.h,d.c.w,d.c.h):d.anchor;
   var o=G.fromBox(a,b.x,b.y,d.w,d.h,d.c.w,d.c.h,d.s);
-  return {anchor:a,offsetX:snapTo(o.offsetX),offsetY:snapTo(o.offsetY)};
+  return {anchor:a,offsetX:gx!==null?o.offsetX:snapTo(o.offsetX),offsetY:gy!==null?o.offsetY:snapTo(o.offsetY)};
 }
 function gzResizePatch(d,dx,reanchor){
   var lim=gzLimits(),ratio=d.h/d.w;
   var w=d.w+dx;
-  w=Math.min(w,d.c.w-d.bx,(d.c.h-d.by)/ratio,lim.wmax*d.s);
-  w=Math.max(w,lim.wmin*d.s);
-  if(SNAP>0)w=Math.max(lim.wmin*d.s,Math.round(w/d.s/SNAP)*SNAP*d.s);
+  var hi=Math.min(d.c.w-d.bx,(d.c.h-d.by)/ratio,lim.wmax*d.s);
+  w=Math.max(Math.min(w,hi),lim.wmin*d.s);
+  /* Hanya tepi kanan yang menempel ke garis. */
+  var edge=d.guided&&dx!==0?guideSnap(d.bx+w,0,GUIDES.x,d.c.l):null;
+  var gw=edge===null?null:edge-d.bx;
+  if(gw!==null&&gw>=lim.wmin*d.s&&gw<=hi)w=gw;
+  else if(SNAP>0)w=Math.max(lim.wmin*d.s,Math.round(w/d.s/SNAP)*SNAP*d.s);
   var h=w*ratio;
   var a=reanchor?G.pickAnchor(d.bx,d.by,w,h,d.c.w,d.c.h):d.anchor;
   var o=G.fromBox(a,d.bx,d.by,w,h,d.c.w,d.c.h,d.s);
@@ -194,18 +230,25 @@ function gzBind(el){
   el.addEventListener('pointermove',function(e){
     if(!gzDrag||gzDrag.id!==e.pointerId||!gz)return;
     var dx=e.clientX-gzDrag.x0,dy=e.clientY-gzDrag.y0;
+    /* Getar jari atau pena saat tekan lama (membuka menu) tidak boleh menggeser gambar. */
+    if(e.pointerType&&e.pointerType!=='mouse'&&!gzDrag.moved){
+      if(dx*dx+dy*dy<=100*ZOOM*ZOOM)return;
+      gzDrag.moved=true;
+    }
     gzApply(gzDrag.mode==='move'?gzMovePatch(gzDrag,dx,dy,false):gzResizePatch(gzDrag,dx,false));
+    var c=gzDrag.c,z=gzSize(),p=G.toBox(gz.anchor,gz.offsetX,gz.offsetY,z.w,z.h,c.w,c.h,z.s);
+    gzBox({x:c.l+p.x,y:c.t+p.y,w:z.w,h:z.h});
   });
   function end(e){
     if(!gzDrag||gzDrag.id!==e.pointerId)return;
-    var d=gzDrag;gzDrag=null;
+    var d=gzDrag;gzEndDrag();
     if(!gz)return;
     var dx=e.clientX-d.x0,dy=e.clientY-d.y0;
     /* Saat dilepas, pilih anchor terdekat supaya gambar tetap menempel di sisi yang benar bila panjang pesan berubah. */
     gzApply(d.mode==='move'?gzMovePatch(d,dx,dy,true):gzResizePatch(d,dx,true));
   }
   el.addEventListener('pointerup',end);
-  el.addEventListener('pointercancel',function(e){if(gzDrag&&gzDrag.id===e.pointerId)gzDrag=null;});
+  el.addEventListener('pointercancel',function(e){if(gzDrag&&gzDrag.id===e.pointerId)gzEndDrag();});
   el.addEventListener('keydown',function(e){
     if(!gz)return;
     if(e.key==='Escape'){e.preventDefault();gzDone();return;}
@@ -226,7 +269,7 @@ function gzBind(el){
   });
 }
 function gzOff(){
-  gz=null;gzDrag=null;
+  gz=null;gzEndDrag();
   if(gzRaf){cancelAnimationFrame(gzRaf);gzRaf=0;}
   if(gzEl){gzEl.remove();gzEl=null;}
 }

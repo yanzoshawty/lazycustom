@@ -369,6 +369,107 @@ describe("mode live: struktur dan alat edit", () => {
   });
 });
 
+describe("gizmo: garis panduan", () => {
+  type Got = { type: string; patch?: Record<string, unknown>; box?: Record<string, number> | null };
+  // Jendela jsdom 1024x768, gambar panel 100x50 di 100,100.
+  const target = { kind: "panel", scope: "default", id: "a", url: "", anchor: "top-left", width: 100, height: 50, offsetX: 100, offsetY: 100 };
+  async function setup(guides: unknown, zoom = 1) {
+    const { w, doc } = open("live");
+    post(w, { type: "zoom", k: zoom });
+    post(w, { type: "guides", ...(guides as object) });
+    post(w, { type: "imgsel", ref: 0, target });
+    await wait(30);
+    const got: Got[] = [];
+    w.addEventListener("message", (e) => {
+      const d = (e as MessageEvent).data as Got;
+      if (d.type === "lc-image-set" || d.type === "lc-gzbox") got.push(d);
+    });
+    const gz = () => doc.getElementById("lc-gz")!;
+    const ptr = (type: string, x: number, y: number, el: Element = gz()) => {
+      const ev = new (w as unknown as { MouseEvent: typeof MouseEvent }).MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 });
+      Object.assign(ev, { pointerId: 1 });
+      el.dispatchEvent(ev);
+    };
+    const patch = () => Object.assign({}, ...got.filter((m) => m.type === "lc-image-set").map((m) => m.patch));
+    const boxes = () => got.filter((m) => m.type === "lc-gzbox").map((m) => m.box);
+    return { w, doc, gz, ptr, patch, boxes };
+  }
+
+  it("seret menempelkan tepi ke garis dan melaporkan kotaknya, null saat dilepas", async () => {
+    const t = await setup({ x: [203], y: [155] });
+    post(t.w, { type: "snap", px: 10 });
+    t.ptr("pointerdown", 0, 0);
+    t.ptr("pointermove", 100, 0);
+    await wait(50);
+    expect(t.patch()).toMatchObject({ offsetX: 203, offsetY: 105 });
+    expect(t.boxes()).toEqual([{ x: 203, y: 105, w: 100, h: 50 }]);
+    t.ptr("pointerup", 100, 0);
+    await wait(50);
+    expect(t.boxes().at(-1)).toBeNull();
+    expect(t.patch()).toMatchObject({ offsetX: 203 });
+  });
+
+  it("pointercancel juga mengirim kotak null", async () => {
+    const t = await setup({ x: [], y: [] });
+    t.ptr("pointerdown", 0, 0);
+    t.ptr("pointermove", 10, 0);
+    t.ptr("pointercancel", 10, 0);
+    await wait(50);
+    expect(t.boxes().at(-1)).toBeNull();
+  });
+
+  it("ubah ukuran menempelkan tepi kanan ke garis", async () => {
+    const t = await setup({ x: [255], y: [] });
+    post(t.w, { type: "snap", px: 8 });
+    const handle = t.gz().querySelector("i")!;
+    t.ptr("pointerdown", 0, 0, handle);
+    t.ptr("pointermove", 50, 0, handle);
+    await wait(50);
+    expect(t.patch()).toMatchObject({ width: 155 });
+    expect(t.boxes().at(-1)).toMatchObject({ x: 100, w: 155 });
+  });
+
+  it("toleransi mengikuti zoom", async () => {
+    const t = await setup({ x: [220], y: [] }, 3);
+    t.ptr("pointerdown", 0, 0);
+    t.ptr("pointermove", 100, 0);
+    await wait(50);
+    expect(t.patch()).toMatchObject({ offsetX: 220 });
+  });
+
+  it("garis di luar canvas dan data asing tidak menempel", async () => {
+    for (const guides of [{ x: [1027], y: [] }, { x: "922", y: ["x", null] }]) {
+      const t = await setup(guides);
+      t.ptr("pointerdown", 0, 0);
+      t.ptr("pointermove", 820, 0);
+      await wait(50);
+      expect(t.patch()).toMatchObject({ offsetX: 920 });
+    }
+  });
+
+  it.each([
+    ["kotak", false],
+    ["titik ubah ukuran", true],
+  ])("klik tanpa gerak pada %s tidak menempel ke garis di dekatnya", async (_, resize) => {
+    const t = await setup({ x: [103, 203], y: [103] });
+    const el = resize ? t.gz().querySelector("i")! : t.gz();
+    t.ptr("pointerdown", 0, 0, el);
+    t.ptr("pointermove", 0, 0, el);
+    t.ptr("pointerup", 0, 0, el);
+    await wait(50);
+    expect(t.patch()).toMatchObject({ offsetX: 100, offsetY: 100 });
+    if (resize) expect(t.patch()).toMatchObject({ width: 100 });
+  });
+
+  it("nudge keyboard tidak menempel dan tidak melaporkan kotak", async () => {
+    const t = await setup({ x: [103], y: [] });
+    t.gz().dispatchEvent(new (t.w as unknown as { KeyboardEvent: typeof KeyboardEvent }).KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await wait(50);
+    expect(t.patch()).toMatchObject({ offsetX: 101 });
+    expect(t.boxes()).toEqual([]);
+  });
+});
+
 describe("deteksi tap (pengganti click di iframe bersandbox)", () => {
   function selections(w: Window & { MessageEvent: typeof MessageEvent }) {
     const got: string[] = [];
@@ -452,5 +553,86 @@ describe("keamanan dokumen", () => {
     const css = generateCss(DEFAULT_DESIGN);
     const { doc } = open("live", css);
     expect(doc.getElementById("lc-style")!.textContent).toBe(css);
+  });
+});
+
+describe("menu klik kanan dan tekan lama", () => {
+  type Menu = { type: string; x?: number; y?: number; layer?: string };
+  function setup() {
+    const { w, doc, lc } = open("live");
+    const got: Menu[] = [];
+    w.addEventListener("message", (e) => {
+      const d = (e as MessageEvent).data as Menu;
+      if (["lc-menu", "lc-select", "lc-image-set"].includes(d.type)) got.push(d);
+    });
+    post(w, { type: "hits", rects: [{ x: 100, y: 100, w: 50, h: 50 }, { x: "a" }] });
+    const fire = (type: string, el: Element, x: number, y: number, pointerType = "mouse", button = 0) => {
+      const ev = new (w as unknown as { MouseEvent: typeof MouseEvent }).MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button });
+      Object.assign(ev, { pointerId: 1, pointerType });
+      el.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    };
+    return { w, doc, lc, got, fire };
+  }
+  const tick = () => new Promise((r) => setImmediate(r));
+  const settle = async () => {
+    vi.useRealTimers();
+    await wait(30);
+  };
+
+  it("klik kanan di kotak gambar atau bagian pesan mengirim lc-menu; di ruang kosong menu browser dibiarkan", async () => {
+    const t = setup();
+    const name = t.lc.add("viewer").querySelector("#author-name")!;
+    expect(t.fire("contextmenu", t.doc.body, 10, 10)).toBe(false);
+    expect(t.fire("contextmenu", t.doc.body, 120, 130)).toBe(true);
+    expect(t.fire("contextmenu", name, 5, 5)).toBe(true);
+    await tick();
+    await wait(30);
+    expect(t.got).toEqual([
+      { type: "lc-menu", x: 120, y: 130, layer: "panel" },
+      { type: "lc-menu", x: 5, y: 5, layer: "name" },
+    ]);
+  });
+
+  it("tekan lama sentuh 500ms membuka sekali, tanpa memilih layer saat dilepas", async () => {
+    const t = setup();
+    vi.useFakeTimers();
+    t.fire("pointerdown", t.doc.body, 120, 120, "touch");
+    vi.advanceTimersByTime(600);
+    expect(t.fire("contextmenu", t.doc.body, 120, 120, "touch")).toBe(true);
+    t.fire("pointerup", t.doc.body, 120, 120, "touch");
+    await settle();
+    expect(t.got).toEqual([{ type: "lc-menu", x: 120, y: 120, layer: "panel" }]);
+  });
+
+  it("bergerak lebih dari 10px, dilepas lebih cepat, atau memakai mouse tidak membuka menu", async () => {
+    const t = setup();
+    vi.useFakeTimers();
+    t.fire("pointerdown", t.doc.body, 120, 120, "touch");
+    t.fire("pointermove", t.doc.body, 131, 120, "touch");
+    vi.advanceTimersByTime(600);
+    t.fire("pointerup", t.doc.body, 131, 120, "touch");
+    t.fire("pointerdown", t.doc.body, 120, 120, "touch");
+    t.fire("pointercancel", t.doc.body, 120, 120, "touch");
+    vi.advanceTimersByTime(600);
+    t.fire("pointerdown", t.doc.body, 120, 120, "mouse");
+    vi.advanceTimersByTime(600);
+    await settle();
+    expect(t.got.filter((m) => m.type === "lc-menu")).toEqual([]);
+  });
+
+  it.each(["touch", "pen"])("tekan lama di gizmo (%s) membatalkan seret tanpa mengirim patch, walau bergetar", async (kind) => {
+    const t = setup();
+    post(t.w, { type: "imgsel", ref: 0, target: { kind: "panel", scope: "default", id: "a", url: "", anchor: "top-left", width: 50, height: 50, offsetX: 100, offsetY: 100 } });
+    await wait(30);
+    vi.useFakeTimers();
+    const gz = t.doc.getElementById("lc-gz")!;
+    t.fire("pointerdown", gz, 120, 120, kind);
+    t.fire("pointermove", gz, 124, 123, kind);
+    vi.advanceTimersByTime(600);
+    t.fire("pointermove", gz, 160, 160, kind);
+    t.fire("pointerup", gz, 160, 160, kind);
+    await settle();
+    expect(t.got.map((m) => m.type)).toEqual(["lc-menu"]);
   });
 });

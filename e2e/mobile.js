@@ -272,6 +272,21 @@ const overflowProbe = () => {
     const view0 = await p.locator("div:has(> .obs-grid)").boundingBox();
     const pg = await screenRect(p, "#lc-gz");
     ok(lab + "gizmo gambar panel berada di dalam stage", pg.w > 0 && inside(pg, view0), JSON.stringify({ view0, pg }));
+    ok(lab + "penggaris tidak ada di HP", (await p.getByTestId("ruler-top").count()) === 0 && (await p.getByTestId("ruler-left").count()) === 0);
+    const off0 = await pr.getByLabel("Offset X").inputValue() + "," + await pr.getByLabel("Offset Y").inputValue();
+    const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    await touch("touchStart", pg.x + pg.w / 2, pg.y + pg.h / 2);
+    await p.waitForTimeout(800);
+    await touch("touchEnd");
+    await p.waitForTimeout(300);
+    const menu = p.getByRole("menu", { name: "Menu layer" });
+    ok(lab + "tekan lama gambar membuka menu", await menu.isVisible());
+    ok(lab + "tekan lama tidak menggeser gambar", (await pr.getByLabel("Offset X").inputValue() + "," + await pr.getByLabel("Offset Y").inputValue()) === off0, off0);
+    // Fokus harus tetap di menu setelah jari diangkat (Escape dan panah bergantung padanya).
+    ok(lab + "fokus tetap di menu setelah tekan lama dilepas", await p.evaluate(() => !!document.activeElement.closest("[role=menu]")), await p.evaluate(() => document.activeElement.tagName));
+    await p.touchscreen.tap(8, h - 8); // ketuk di luar menu
+    await p.waitForTimeout(300);
+    ok(lab + "ketuk di luar menutup menu, gambar tetap diatur", !(await menu.isVisible()) && (await p.getByRole("button", { name: "Selesai", exact: true }).count()) === 1);
     await p.getByRole("button", { name: "Selesai", exact: true }).click();
     if (process.env.SHOTS) {
       await p.waitForTimeout(300);
@@ -280,6 +295,17 @@ const overflowProbe = () => {
       await p.waitForTimeout(300);
       await p.screenshot({ path: `${process.env.SHOTS}/hp-${w}-semua.png` });
     }
+    // Seret sentuh dari ikon titik di sidebar, melewati pembatas Pesan chat.
+    await p.getByRole("tab", { name: "Layers" }).click();
+    const rows = p.getByRole("list", { name: "Gambar panel" }).locator("li");
+    const order = async () => (await rows.allInnerTexts()).map((t) => t.trim()).join(" | ");
+    const order0 = await order();
+    await rows.last().evaluate((el) => el.scrollIntoView({ block: "end" }));
+    await p.waitForTimeout(300);
+    const grip = await p.getByRole("button", { name: /^Seret Gambar 1 / }).boundingBox();
+    const chat = await rows.last().boundingBox();
+    await swipe(grip.x + grip.width / 2, grip.y + grip.height / 2, 0, chat.y + chat.height - grip.y);
+    ok(lab + "seret sentuh dari ikon titik memindah gambar ke belakang pesan", order0 === "Gambar 1 | Pesan chat" && (await order()) === "Pesan chat | Gambar 1", order0 + " -> " + (await order()));
     await ctx.close();
   }
 

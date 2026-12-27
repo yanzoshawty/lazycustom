@@ -186,17 +186,17 @@ function ok(name, cond, detail = "") {
   ok("urutan baru masuk ke CSS (message order: 2)", /#message-container,[^{]*\{[^}]*order: 2 !important/.test(await cssText(p)));
   // drag & drop dengan mouse
   const handle = p.getByRole("button", { name: "Seret Timestamp untuk mengubah urutan" });
-  const target = p.getByRole("button", { name: "Seret Badges untuk mengubah urutan" });
+  const target = p.getByRole("button", { name: "Seret Message text untuk mengubah urutan" });
   const hb = await handle.boundingBox();
   const tb = await target.boundingBox();
   await p.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
   await p.mouse.down();
   await p.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2 + 10, { steps: 4 });
-  await p.mouse.move(tb.x + tb.width / 2, tb.y + tb.height + 12, { steps: 14 });
+  await p.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2, { steps: 14 });
   await p.mouse.up();
   await p.waitForTimeout(500);
   const dragged = await order();
-  ok("drag and drop memindahkan Timestamp ke bawah", dragged[0] !== "Timestamp" && dragged.indexOf("Timestamp") > 1, dragged.join("|"));
+  ok("drag and drop memindahkan Timestamp ke atas Message text", dragged.join("|") === "Name|Badges|Timestamp|Message text", dragged.join("|"));
   // toggle visibilitas
   await p.getByRole("button", { name: "Tampilkan Timestamp" }).click();
   await p.waitForTimeout(250);
